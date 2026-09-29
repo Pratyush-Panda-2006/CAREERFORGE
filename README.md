@@ -154,6 +154,7 @@ Each showcase template represents an autonomous web application. Contributors ca
 1. **Clone the repository**:
    ```bash
    git clone https://github.com/Pratyush-Panda-2006/CAREERFORGE.git
+   cd CAREERFORGE
    ```
 
 2. **Install dependencies**:
