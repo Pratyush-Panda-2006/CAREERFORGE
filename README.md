@@ -146,7 +146,7 @@ Each showcase template represents an autonomous web application. Contributors ca
 ## 💻 Local Development Setup
 
 ### Prerequisites
-- **Node.js**: v18.0.0 or higher
+- **Node.js**: v18.0.0 or higher (v20 LTS recommended)
 - **npm**: v9.0.0 or higher
 
 ### Installation & Execution
