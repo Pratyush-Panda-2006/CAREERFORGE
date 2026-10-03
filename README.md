@@ -179,7 +179,7 @@ Each showcase template represents an autonomous web application. Contributors ca
    npm run build
    ```
 
-5. **Run manual Leaderboard Sync script**:
+6. **Run manual Leaderboard Sync script**:
    ```bash
    npm run sync-leaderboard
    ```
