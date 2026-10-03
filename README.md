@@ -169,7 +169,12 @@ Each showcase template represents an autonomous web application. Contributors ca
    Open `http://localhost:5173` to view the core React platform.  
    Open `http://localhost:5173/showcase/[project-slug]/index.html` to view any static showcase template.
 
-4. **Verify production build**:
+4. **Run linter checks**:
+   ```bash
+   npm run lint
+   ```
+
+5. **Verify production build**:
    ```bash
    npm run build
    ```
