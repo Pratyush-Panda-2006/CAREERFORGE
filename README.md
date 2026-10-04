@@ -174,7 +174,7 @@ Each showcase template represents an autonomous web application. Contributors ca
    npm run lint
    ```
 
-5. **Verify production build**:
+5. **Verify & preview production build**:
    ```bash
    npm run build
    npm run preview
