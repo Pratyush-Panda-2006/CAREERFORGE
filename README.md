@@ -177,6 +177,7 @@ Each showcase template represents an autonomous web application. Contributors ca
 5. **Verify production build**:
    ```bash
    npm run build
+   npm run preview
    ```
 
 6. **Run manual Leaderboard Sync script**:
