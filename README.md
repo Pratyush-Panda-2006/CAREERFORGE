@@ -167,7 +167,7 @@ Each showcase template represents an autonomous web application. Contributors ca
    npm run dev
    ```
    Open `http://localhost:5173` to view the core React platform.  
-   Open `http://localhost:5173/showcase/[project-slug]/index.html` to view any static showcase template.
+   Open `http://localhost:5173/showcase/<project-slug>/index.html` to view any static showcase template.
 
 4. **Run linter checks**:
    ```bash
