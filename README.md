@@ -57,6 +57,7 @@ carrers-frontend/
 │       ├── issue-manager.yml        # First-Time Welcome & /claim Bot
 │       ├── leaderboard-sync.yml     # 12h Automated Leaderboard Sync (12pm & 12am UTC)
 │       ├── osv-scanner.yml          # Google OSV Open-Source Vulnerability Audit
+│       ├── pr-auto-labeler.yml      # Workflow-Run Auto-Labeler & Instant Merge
 │       ├── pr-gatekeeper.yml        # Scope Gatekeeper & Auto-Close Action
 │       └── semgrep.yml              # Semgrep Client-Side SAST Security Scanner
 ├── public/
