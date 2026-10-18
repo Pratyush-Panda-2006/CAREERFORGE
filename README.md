@@ -50,6 +50,7 @@ All issues and pull requests in this repository follow the official **Nexus Spri
 carrers-frontend/
 ├── .github/
 │   └── workflows/
+│       ├── auto-merge-queue.yml     # Scheduled PR Scope, Label & Merge Queue
 │       ├── claim-expiry-cron.yml    # 3-Day Claim Expiration & Auto-Unassign Cron
 │       ├── codeql.yml               # CodeQL SAST Security Scanner
 │       ├── dependency-review.yml    # PR Dependency Vulnerability & License Scanner
