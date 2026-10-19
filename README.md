@@ -62,7 +62,7 @@ carrers-frontend/
 │       └── semgrep.yml              # Semgrep Client-Side SAST Security Scanner
 ├── public/
 │   ├── leaderboard.json             # Flat-JSON Daily Leaderboard Data
-│   └── showcase/                    # 40 Standalone Website Templates (1 or more HTML/CSS/JS files per app)
+│   └── showcase/                    # 40 Standalone Website Templates (isolated HTML/CSS/JS/test files per app)
 │       ├── ecommerce-store/
 │       ├── agency-studio/
 │       ├── festival-hub/
