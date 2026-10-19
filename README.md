@@ -98,7 +98,7 @@ carrers-frontend/
 
 ## 🚀 40 Standalone Showcase Projects
 
-Each showcase template represents an autonomous web application. Contributors can add **one or more HTML, CSS, and JavaScript files** inside their chosen directory:
+Each showcase template represents an autonomous web application. Contributors add **isolated HTML, CSS, JavaScript, and optional `node:test` files** inside their chosen directory without editing shared files:
 
 | Project Slug | Domain / Category | Live Local Preview Path |
 |---|---|---|
