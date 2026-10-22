@@ -185,6 +185,7 @@ Each showcase template represents an autonomous web application. Contributors ad
 6. **Run manual Leaderboard Sync or PR utilities**:
    ```bash
    npm run sync-leaderboard
+   npm run label-open-prs
    ```
 
 ---
