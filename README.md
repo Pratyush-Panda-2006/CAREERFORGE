@@ -182,7 +182,7 @@ Each showcase template represents an autonomous web application. Contributors ad
    npm run preview
    ```
 
-6. **Run manual Leaderboard Sync script**:
+6. **Run manual Leaderboard Sync or PR utilities**:
    ```bash
    npm run sync-leaderboard
    ```
