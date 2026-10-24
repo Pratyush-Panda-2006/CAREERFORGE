@@ -200,4 +200,4 @@ Each showcase template represents an autonomous web application. Contributors ad
 
 ## 📄 License
 
-Distributed under the **MIT License**.
+Distributed under the **MIT License**. Contributions are welcomed under the same license.
