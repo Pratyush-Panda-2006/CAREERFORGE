@@ -190,7 +190,7 @@ Each showcase template represents an autonomous web application. Contributors ad
 
 ---
 
-## 🛡️ Security & Contribution Governance
+## 🛡️ Security, Governance & Community
 
 - 📖 **[CONTRIBUTING.md](CONTRIBUTING.md)**: Rules for contributing under `public/showcase/`.
 - 📜 **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)**: Community standards and harassment-free commitment.
