@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gaming Esports Hub - Immutable State Snapshot &amp; Time-Travel Debugger</title>
+  <link rel="stylesheet" href="./snapshot-time-travel.css" />
+</head>
+<body>
+  <main class="time-travel-container" data-time-travel-lab>
+    <header class="page-header">
+      <a href="index.html" class="back-link">&larr; Back to Gaming Esports Hub</a>
+      <div class="header-badge">VORTEX ARENA // TIME-TRAVEL ENGINE</div>
+      <h1>Immutable State Snapshot &amp; Time-Travel Debugger</h1>
+      <p class="subtitle">Scrub match telemetry forward or backward across immutable snapshots, inspect property diffs with breakpoints, and export full timeline logs.</p>
+
+      <div class="status-summary-bar">
+        <div class="summary-chip">Frame Cursor: <strong id="current-frame-val">0 / 0</strong></div>
+        <div class="summary-chip">Active Snapshot: <strong id="current-label-val">Initial Baseline</strong></div>
+        <div class="summary-chip">Playback: <strong id="playback-status-val">Paused</strong></div>
+        <div class="summary-chip">Timeline Size: <strong id="history-count-val">0 Snapshots</strong></div>
+        <div class="summary-chip">Breakpoints: <strong id="breakpoint-status-val">0 Active</strong></div>
+      </div>
+    </header>
+
+    <section class="scrubber-card" aria-label="Timeline Scrubber and Playback Controls">
+      <div class="scrubber-header-row">
+        <h2>Bidirectional Timeline Scrubber</h2>
+        <div class="playback-controls">
+          <button id="step-back-btn" type="button" class="control-btn" title="Step Backward (Undo)">⏮ Undo</button>
+          <button id="play-rev-btn" type="button" class="control-btn rev-btn" title="Play Reverse Replay">◀ Play Rev</button>
+          <button id="play-btn" type="button" class="control-btn play-btn" title="Play Forward Replay">▶ Play Fwd</button>
+          <button id="step-fwd-btn" type="button" class="control-btn" title="Step Forward (Redo)">⏭ Redo</button>
+          <button id="breakpoint-btn" type="button" class="control-btn bp-btn" title="Toggle Breakpoint on Current Frame">◇ Set Breakpoint</button>
+          <button id="export-btn" type="button" class="control-btn export-btn" title="Export Timeline JSON">⬇ Export JSON</button>
+          <button id="import-btn" type="button" class="control-btn" title="Import Timeline JSON">⬆ Import JSON</button>
+          <input id="import-file-input" type="file" accept="application/json,.json" hidden />
+        </div>
+      </div>
+
+      <div class="scrubber-wrapper">
+        <div class="scrubber-track-container">
+          <div class="scrubber-track-bg">
+            <div id="scrubber-progress-fill" class="scrubber-progress-fill"></div>
+          </div>
+          <div id="scrubber-frame-cursor" class="scrubber-frame-cursor" aria-hidden="true"></div>
+          <div id="tick-marks" class="tick-marks"></div>
+          <input id="timeline-slider" type="range" min="0" max="0" value="0" class="timeline-slider" aria-label="Snapshot timeline scrubber" />
+        </div>
+        <div class="scrubber-labels">
+          <span id="start-frame-label">Frame #0</span>
+          <span id="current-frame-indicator" class="active-frame-tag">Frame #0</span>
+          <span id="end-frame-label">Frame #0</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="main-split-grid">
+      <section class="state-control-col">
+        <div class="panel-card">
+          <h2>Match Telemetry State Mutator</h2>
+          <form id="state-form" class="state-form">
+            <div class="form-grid-two">
+              <div class="form-row">
+                <label for="match-phase" class="field-label">Match Phase</label>
+                <select id="match-phase" class="form-select">
+                  <option value="DRAFT">DRAFT</option>
+                  <option value="LIVE">LIVE</option>
+                  <option value="OVERTIME">OVERTIME</option>
+                  <option value="COMPLETED">COMPLETED</option>
+                </select>
+              </div>
+
+              <div class="form-row">
+                <label for="match-map" class="field-label">Arena Map</label>
+                <select id="match-map" class="form-select">
+                  <option value="Ascent">Ascent</option>
+                  <option value="Haven">Haven</option>
+                  <option value="Bind">Bind</option>
+                  <option value="Split">Split</option>
+                  <option value="Lotus">Lotus</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid-two">
+              <div class="form-row">
+                <label for="score-blue" class="field-label">Blue Team Score</label>
+                <input id="score-blue" type="number" min="0" max="30" value="0" class="form-input" />
+              </div>
+
+              <div class="form-row">
+                <label for="score-red" class="field-label">Red Team Score</label>
+                <input id="score-red" type="number" min="0" max="30" value="0" class="form-input" />
+              </div>
+            </div>
+
+            <div class="form-grid-two">
+              <div class="form-row">
+                <label for="economy-bank" class="field-label">Team Economy ($)</label>
+                <input id="economy-bank" type="number" min="0" step="100" value="4000" class="form-input" />
+              </div>
+
+              <div class="form-row">
+                <label for="ult-status" class="field-label">Ultimate Status</label>
+                <select id="ult-status" class="form-select">
+                  <option value="CHARGING">CHARGING</option>
+                  <option value="READY">READY</option>
+                  <option value="EXPENDED">EXPENDED</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid-two">
+              <div class="form-row">
+                <label for="latency-ms" class="field-label">Server Ping (ms)</label>
+                <input id="latency-ms" type="number" min="1" max="500" value="14" class="form-input" />
+              </div>
+
+              <div class="form-row">
+                <label for="commit-label" class="field-label">Snapshot Event Label</label>
+                <input id="commit-label" type="text" value="Round State Update" placeholder="e.g. Spike Planted B Site" class="form-input" />
+              </div>
+            </div>
+
+            <button type="submit" class="primary-btn commit-btn">+ Commit Immutable Snapshot</button>
+          </form>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-header-row">
+            <h2>Current State Snapshot</h2>
+            <span id="snapshot-id-tag" class="meta-tag">snapshot-0</span>
+          </div>
+          <pre id="state-viewer" class="json-viewer"></pre>
+        </div>
+      </section>
+
+      <section class="diff-inspector-col">
+        <div class="panel-card">
+          <div class="card-header-row">
+            <h2>State Diff Inspector</h2>
+            <span id="diff-status-badge" class="meta-tag">Baseline Frame</span>
+          </div>
+          <p class="diff-intro">Inspect added, removed, and modified state properties relative to the previous snapshot frame.</p>
+          <div id="diff-inspector" class="diff-inspector-list">
+            <p class="empty-diff-hint">Initial baseline frame: No preceding snapshot to diff against.</p>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-header-row">
+            <h2>Timeline Frames &amp; Breakpoints</h2>
+            <span id="timeline-count-badge" class="meta-tag">0 Frames</span>
+          </div>
+          <div id="history-frames-list" class="history-frames-list"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./snapshot-time-travel.js"></script>
+</body>
+</html>
