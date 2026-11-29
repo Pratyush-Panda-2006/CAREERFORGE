@@ -1,0 +1,302 @@
+:root {
+    --bg-canvas: #090d16;
+    --bg-card: rgba(17, 24, 39, 0.86);
+    --bg-elevated: rgba(30, 41, 59, 0.72);
+    --border-subtle: rgba(148, 163, 184, 0.22);
+    --text-primary: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --diff-red: #ef4444;
+    --diff-green: #10b981;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: radial-gradient(circle at top center, #172554 0%, var(--bg-canvas) 58%);
+    color: var(--text-primary);
+    line-height: 1.5;
+}
+
+.tt-shell {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 3rem;
+    display: grid;
+    gap: 1.5rem;
+}
+
+.tt-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+}
+
+.tt-eyebrow {
+    margin: 0 0 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.tt-header h1 {
+    margin: 0;
+    font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+}
+
+.tt-status {
+    padding: 0.55rem 0.95rem;
+    border-radius: 12px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    display: grid;
+    gap: 0.1rem;
+    text-align: right;
+}
+
+.frame-counter {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.timeline-card,
+.panel {
+    padding: 1.25rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+}
+
+.timeline-card {
+    display: grid;
+    gap: 1.4rem;
+}
+
+.transport-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.85rem;
+}
+
+.transport-buttons,
+.mutation-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.btn {
+    padding: 0.52rem 0.9rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 150ms ease, border-color 150ms ease;
+}
+
+.btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: var(--accent);
+}
+
+.btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+.btn-accent {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: rgba(56, 189, 248, 0.55);
+}
+
+.btn-export {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: rgba(16, 185, 129, 0.55);
+}
+
+.scrubber-wrap {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.5rem 0.4rem 1.2rem;
+}
+
+.scrubber-track {
+    position: relative;
+    height: 14px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(168, 85, 247, 0.2));
+    border: 1px solid var(--border-subtle);
+}
+
+.scrubber-track input[type="range"] {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    margin: 0;
+    height: 14px;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.scrubber-track input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: transparent;
+}
+
+.frame-cursor {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    z-index: 2;
+    width: 18px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--accent);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.75);
+    transform: translate(-50%, -50%);
+    transition: left 180ms ease;
+    pointer-events: none;
+}
+
+.scrubber-ticks {
+    position: relative;
+    height: 28px;
+}
+
+.tick-mark {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0.45rem 0.25rem 0;
+}
+
+.tick-mark::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 2px;
+    height: 8px;
+    background: var(--border-subtle);
+    transform: translateX(-50%);
+}
+
+.tick-mark.is-current {
+    color: var(--accent);
+}
+
+.tick-mark.is-current::before {
+    height: 11px;
+    background: var(--accent);
+}
+
+.inspector-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.25rem;
+}
+
+.panel h2 {
+    margin: 0 0 0.9rem;
+    font-size: 1.05rem;
+}
+
+.diff-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+}
+
+.diff-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 10px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+}
+
+.diff-key {
+    font-weight: 600;
+    font-size: 0.86rem;
+}
+
+.diff-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.diff-badge {
+    display: inline-block;
+    padding: 0.18rem 0.52rem;
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.diff-badge--removed {
+    color: #fecaca;
+    background: rgba(239, 68, 68, 0.2);
+    border: 1px solid rgba(239, 68, 68, 0.55);
+}
+
+.diff-badge--added {
+    color: #a7f3d0;
+    background: rgba(16, 185, 129, 0.2);
+    border: 1px solid rgba(16, 185, 129, 0.55);
+}
+
+.diff-empty {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    padding: 0.75rem 0;
+}
+
+.state-preview {
+    margin: 0;
+    padding: 0.95rem;
+    border-radius: 12px;
+    background: #05080f;
+    border: 1px solid var(--border-subtle);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.82rem;
+    overflow-x: auto;
+    color: #e2e8f0;
+}
