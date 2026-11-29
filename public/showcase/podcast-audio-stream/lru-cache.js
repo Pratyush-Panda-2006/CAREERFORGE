@@ -1,93 +1,183 @@
-class Node {
-  constructor(key, value) {
-    this.key = key;
-    this.value = value;
-    this.prev = null;
-    this.next = null;
-  }
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&')
+    .replaceAll('<', '<')
+    .replaceAll('>', '>')
+    .replaceAll('"', '"')
+    .replaceAll("'", ''');
 }
 
 export class PodcastAudioStreamLruCache {
   constructor(capacity = 4) {
-    if (typeof capacity !== 'number' || capacity <= 0) {
-      throw new RangeError('Capacity must be a positive integer greater than 0');
-    }
-    this.capacity = capacity;
+    this.capacity = Math.max(1, Number(capacity) || 4);
     this.map = new Map();
-    this.evictedEntries = [];
-
-    this.head = new Node('__HEAD__', null);
-    this.tail = new Node('__TAIL__', null);
-    this.head.next = this.tail;
-    this.tail.prev = this.head;
+    this.evicted = [];
   }
 
-  #remove(node) {
-    node.prev.next = node.next;
-    node.next.prev = node.prev;
-  }
-
-  #insertAtHead(node) {
-    node.next = this.head.next;
-    node.prev = this.head;
-    this.head.next.prev = node;
-    this.head.next = node;
-  }
-
-  #moveToHead(node) {
-    this.#remove(node);
-    this.#insertAtHead(node);
+  get size() {
+    return this.map.size;
   }
 
   get(key) {
-    const node = this.map.get(key);
-    if (!node) return null;
-    this.#moveToHead(node);
-    return node.value;
+    const k = String(key);
+    if (!this.map.has(k)) return null;
+    const val = this.map.get(k);
+    this.map.delete(k);
+    this.map.set(k, val);
+    return val;
   }
 
   put(key, value) {
-    if (this.map.has(key)) {
-      const node = this.map.get(key);
-      node.value = value;
-      this.#moveToHead(node);
-      return;
+    const k = String(key);
+    if (this.map.has(k)) {
+      this.map.delete(k);
     }
+    this.map.set(k, value);
 
-    if (this.map.size >= this.capacity) {
-      const lruNode = this.tail.prev;
-      this.#remove(lruNode);
-      this.map.delete(lruNode.key);
-      this.evictedEntries.push({
-        key: lruNode.key,
-        value: lruNode.value,
-        timestamp: Date.now()
+    const newlyEvicted = [];
+    while (this.map.size > this.capacity) {
+      const lruKey = this.map.keys().next().value;
+      const lruVal = this.map.get(lruKey);
+      this.map.delete(lruKey);
+      const record = {
+        key: lruKey,
+        value: lruVal,
+        evictedAt: new Date().toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }),
+      };
+      this.evicted.unshift(record);
+      newlyEvicted.push(record);
+    }
+    return newlyEvicted;
+  }
+
+  setCapacity(newCapacity) {
+    this.capacity = Math.max(1, Number(newCapacity) || 1);
+    while (this.map.size > this.capacity) {
+      const lruKey = this.map.keys().next().value;
+      const lruVal = this.map.get(lruKey);
+      this.map.delete(lruKey);
+      this.evicted.unshift({
+        key: lruKey,
+        value: lruVal,
+        evictedAt: new Date().toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }),
       });
     }
+  }
 
-    const newNode = new Node(key, value);
-    this.#insertAtHead(newNode);
-    this.map.set(key, newNode);
+  getOrderedNodes() {
+    return Array.from(this.map.entries())
+      .reverse()
+      .map(([key, value]) => ({ key, value }));
   }
 
   getEvictedEntries() {
-    return [...this.evictedEntries];
+    return [...this.evicted];
   }
+}
 
-  getOrderedEntries() {
-    const entries = [];
-    let curr = this.head.next;
-    while (curr !== this.tail) {
-      entries.push({ key: curr.key, value: curr.value });
-      curr = curr.next;
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', () => {
+    const putForm = document.getElementById('lru-put-form');
+    const keyInput = document.getElementById('cache-key');
+    const valInput = document.getElementById('cache-value');
+    const getForm = document.getElementById('lru-get-form');
+    const lookupInput = document.getElementById('lookup-key');
+    const lookupResult = document.getElementById('lookup-result');
+    const capSlider = document.getElementById('capacity-slider');
+    const capDisplay = document.getElementById('capacity-display');
+    const occText = document.getElementById('occupancy-text');
+    const occFill = document.getElementById('occupancy-fill');
+    const chainEl = document.getElementById('node-chain');
+    const evictionLogEl = document.getElementById('eviction-log');
+
+    if (!putForm || !chainEl) return;
+
+    const cache = new PodcastAudioStreamLruCache(Number(capSlider?.value || 4));
+    cache.put('EP-104', 'AI Systems Deep Dive (42MB)');
+    cache.put('EP-105', 'Distributed Consensus (38MB)');
+    cache.put('EP-106', 'WebAssembly Audio DSP (51MB)');
+
+    function render() {
+      const pct = Math.min(100, Math.round((cache.size / cache.capacity) * 100));
+      if (capDisplay) capDisplay.textContent = String(cache.capacity);
+      if (occText) occText.textContent = `${cache.size} / ${cache.capacity} Slots (${pct}%)`;
+      if (occFill) occFill.style.width = `${pct}%`;
+
+      const nodes = cache.getOrderedNodes();
+      if (nodes.length === 0) {
+        chainEl.innerHTML = '<p class="empty-chain">Audio chunk cache is empty.</p>';
+      } else {
+        chainEl.innerHTML = nodes
+          .map((node, idx) => {
+            const isHead = idx === 0;
+            const isTail = idx === nodes.length - 1;
+            return `
+              <article class="cache-node ${isHead ? 'is-head' : ''} ${isTail ? 'is-tail' : ''}">
+                <div class="node-pointers">
+                  ${isHead ? '<span class="pointer-badge pointer-badge--head">HEAD (MRU)</span>' : ''}
+                  ${isTail ? '<span class="pointer-badge pointer-badge--tail">TAIL (LRU)</span>' : ''}
+                </div>
+                <strong class="node-key">${escapeHtml(node.key)}</strong>
+                <span class="node-val">${escapeHtml(node.value)}</span>
+              </article>`;
+          })
+          .join('');
+      }
+
+      const evicted = cache.getEvictedEntries();
+      if (evictionLogEl) {
+        if (evicted.length === 0) {
+          evictionLogEl.innerHTML = '<li class="empty-eviction">No episodes evicted yet.</li>';
+        } else {
+          evictionLogEl.innerHTML = evicted
+            .slice(0, 8)
+            .map(
+              (item) => `
+              <li class="eviction-item">
+                <span><strong>${escapeHtml(item.key)}</strong> (${escapeHtml(item.value)})</span>
+                <time>${escapeHtml(item.evictedAt)}</time>
+              </li>`
+            )
+            .join('');
+        }
+      }
     }
-    return entries;
-  }
 
-  clear() {
-    this.map.clear();
-    this.evictedEntries = [];
-    this.head.next = this.tail;
-    this.tail.prev = this.head;
-  }
+    putForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const k = keyInput?.value.trim();
+      const v = valInput?.value.trim();
+      if (!k || !v) return;
+      cache.put(k, v);
+      if (keyInput) keyInput.value = '';
+      if (valInput) valInput.value = '';
+      render();
+    });
+
+    getForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const k = lookupInput?.value.trim();
+      if (!k) return;
+      const hit = cache.get(k);
+      if (lookupResult) {
+        lookupResult.textContent = hit !== null ? `HIT: "${hit}" promoted to HEAD` : `MISS: "${k}" not cached`;
+      }
+      render();
+    });
+
+    capSlider?.addEventListener('input', () => {
+      cache.setCapacity(Number(capSlider.value));
+      render();
+    });
+
+    render();
+  });
 }

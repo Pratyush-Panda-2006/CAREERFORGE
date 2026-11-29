@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fintech Vault — Binary Heap Priority Event Queue &amp; Backpressure Dispatcher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./priority-queue.css" />
+  <script type="module" src="./priority-queue.js"></script>
+</head>
+<body>
+  <div class="pq-shell" data-priority-queue-app>
+    <header class="pq-header">
+      <div class="pq-brand-group">
+        <a href="./index.html" class="pq-back-link">← APEXVAULT</a>
+        <div>
+          <p class="pq-eyebrow">// CORE ENGINE · BINARY HEAP &amp; TOKEN BUCKET</p>
+          <h1>Priority Event Queue &amp; Backpressure Dispatcher</h1>
+        </div>
+      </div>
+      <div class="pq-status-cluster">
+        <span class="status-pill" id="dispatcherStatusBadge" data-state="active">DISPATCHER ACTIVE</span>
+        <span class="status-pill backpressure-pill" id="backpressureBadge" data-level="nominal">NOMINAL</span>
+      </div>
+    </header>
+
+    <section class="pq-controls-grid" aria-label="Queue Controls and Telemetry">
+      <article class="pq-card">
+        <div class="card-head">
+          <h2>Task Enqueue</h2>
+          <div class="mode-toggle" role="group" aria-label="Heap Ordering Mode">
+            <button type="button" id="modeMaxBtn" class="mode-btn is-active" aria-pressed="true">Max-Heap</button>
+            <button type="button" id="modeMinBtn" class="mode-btn" aria-pressed="false">Min-Heap</button>
+          </div>
+        </div>
+
+        <form id="enqueueForm" class="enqueue-form">
+          <div class="field-group">
+            <label for="eventPayload">Event Payload</label>
+            <input
+              id="eventPayload"
+              type="text"
+              placeholder="e.g. WIRE_SETTLEMENT — $250,000.00"
+              maxlength="120"
+              required
+            />
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="priorityRank">Priority Rank</label>
+              <select id="priorityRank">
+                <option value="4">Urgent (Tier 4)</option>
+                <option value="3">High (Tier 3)</option>
+                <option value="2" selected>Normal (Tier 2)</option>
+                <option value="1">Low (Tier 1)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Enqueue Event</button>
+          </div>
+        </form>
+
+        <div class="preset-row" aria-label="Quick event presets">
+          <button type="button" class="preset-chip" data-preset-index="0">Fraud Alert</button>
+          <button type="button" class="preset-chip" data-preset-index="2">Wire Settlement</button>
+          <button type="button" class="preset-chip" data-preset-index="4">FX Rebalance</button>
+          <button type="button" class="preset-chip" data-preset-index="6">Ledger Archive</button>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" id="burstBtn" class="btn btn-secondary">Burst +10 Mixed</button>
+          <button type="button" id="toggleDispatcherBtn" class="btn btn-secondary">Pause Dispatcher</button>
+          <button type="button" id="clearQueueBtn" class="btn btn-danger">Clear Heap</button>
+        </div>
+      </article>
+
+      <article class="pq-card">
+        <div class="card-head">
+          <h2>Backpressure &amp; Dispatch Pacing</h2>
+          <span class="mono-badge" id="throughputDisplay">1.67 ev/s</span>
+        </div>
+
+        <div class="gauge-block">
+          <div class="gauge-label-row">
+            <span>Live Queue Depth Gauge</span>
+            <span class="mono-val"><strong id="depthRatio">0 / 20</strong> (<span id="depthPercent">0%</span>)</span>
+          </div>
+          <div class="progress-track depth-progress-track" role="progressbar" aria-label="Queue Depth">
+            <div class="progress-fill depth-progress-fill" id="depthProgressBar" data-level="nominal" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="gauge-block">
+          <div class="gauge-label-row">
+            <span>Token Bucket Capacity</span>
+            <span class="mono-val" id="tokenValue">1.00 / 1</span>
+          </div>
+          <div class="progress-track token-progress-track">
+            <div class="progress-fill token-progress-fill" id="tokenProgressBar" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="slider-block">
+          <div class="gauge-label-row">
+            <label for="dispatchRateSlider">Dispatch Rate Interval</label>
+            <span class="mono-val" id="rateDisplay">600 ms</span>
+          </div>
+          <input id="dispatchRateSlider" type="range" min="100" max="2000" step="50" value="600" />
+          <div class="slider-scale">
+            <span>100 ms (Fast)</span>
+            <span>1000 ms</span>
+            <span>2000 ms (Throttled)</span>
+          </div>
+        </div>
+
+        <div class="metrics-mini-grid">
+          <div class="mini-stat">
+            <span>Enqueued</span>
+            <strong id="metricEnqueued">0</strong>
+          </div>
+          <div class="mini-stat">
+            <span>Dispatched</span>
+            <strong id="metricDispatched">0</strong>
+          </div>
+          <div class="mini-stat">
+            <span>Dropped</span>
+            <strong id="metricDropped" class="text-danger">0</strong>
+          </div>
+          <div class="mini-stat">
+            <span>Peak Depth</span>
+            <strong id="metricPeak">0</strong>
+          </div>
+          <div class="mini-stat">
+            <span>Avg Wait</span>
+            <strong id="metricWait">0.0 ms</strong>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <p class="status-notice" id="statusNotice" role="status" aria-live="polite">
+      Dispatcher active — events are ordered by binary heap priority with FIFO tie-breaking.
+    </p>
+
+    <section class="pq-streams-grid" aria-label="Heap and Processed Event Streams">
+      <article class="pq-card stream-panel">
+        <div class="card-head">
+          <h2>Pending Heap Order</h2>
+          <span class="count-pill" id="queuedCount">0</span>
+        </div>
+        <ul id="queuedList" class="heap-list"></ul>
+      </article>
+
+      <article class="pq-card stream-panel">
+        <div class="card-head">
+          <h2>Processed Event Feed</h2>
+          <span class="count-pill" id="processedCount">0</span>
+        </div>
+        <ul id="processedFeed" class="event-feed"></ul>
+      </article>
+    </section>
+  </div>
+</body>
+</html>
