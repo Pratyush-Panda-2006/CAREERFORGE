@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vanguard Estates — Distributed Raft Consensus Engine</title>
+  <link rel="stylesheet" href="raft-consensus.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="raft-shell">
+    <header class="raft-header">
+      <div class="header-brand-row">
+        <span class="brand-pill">VANGUARD ESTATES · DISTRIBUTED ESCROW LEDGER</span>
+        <span class="spec-badge">Raft Consensus State Machine</span>
+      </div>
+      <h1>Distributed Raft Consensus &amp; Leader Election Cluster</h1>
+      <p>
+        Fault-tolerant property deed &amp; escrow replication across multi-region luxury brokerage vaults.
+        Observe randomized election timeouts, RequestVote RPC quorums, split-vote recovery, and AppendEntries commit cycles.
+      </p>
+    </header>
+
+    <section class="telemetry-bar" aria-label="Cluster Telemetry">
+      <div class="hud-card">
+        <span class="hud-label">Current Term</span>
+        <span class="hud-value is-term" id="termCounter">T0</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Active Leader</span>
+        <span class="hud-value" id="leaderBadge">Initializing...</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Majority Quorum</span>
+        <span class="hud-value" id="quorumBadge">3 of 5</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Network Topology</span>
+        <span class="hud-value is-ok" id="partitionStatus">Healthy Mesh</span>
+      </div>
+    </section>
+
+    <section class="control-deck" aria-label="Cluster Controls">
+      <div class="control-group">
+        <label for="clusterSizeSelect">Topology</label>
+        <select id="clusterSizeSelect" aria-label="Cluster node count">
+          <option value="5" selected>5-Node Vault Cluster (Quorum 3)</option>
+          <option value="3">3-Node Vault Cluster (Quorum 2)</option>
+        </select>
+      </div>
+
+      <div class="control-actions">
+        <button type="button" class="btn btn-primary" id="btnToggleRun" aria-pressed="true">Pause Simulation</button>
+        <button type="button" class="btn" id="btnStepTick">Step Tick</button>
+        <button type="button" class="btn" id="btnTriggerElection">Trigger Election</button>
+        <button type="button" class="btn" id="btnSendHeartbeat">Send Heartbeats</button>
+        <button type="button" class="btn btn-danger" id="btnKillLeader">Kill Current Leader</button>
+        <button type="button" class="btn btn-warning" id="btnPartitionToggle" aria-pressed="false">Partition Network</button>
+        <button type="button" class="btn btn-ghost" id="btnResetCluster">Reset Cluster</button>
+      </div>
+    </section>
+
+    <main class="raft-workspace">
+      <section class="cluster-panel" aria-label="Cluster Topology Diagram">
+        <div class="panel-header">
+          <h2>Cluster State Topology</h2>
+          <div class="legend" aria-label="Node state legend">
+            <span class="legend-item"><i class="dot dot-leader"></i>Leader</span>
+            <span class="legend-item"><i class="dot dot-follower"></i>Follower</span>
+            <span class="legend-item"><i class="dot dot-candidate"></i>Candidate</span>
+            <span class="legend-item"><i class="dot dot-offline"></i>Offline</span>
+          </div>
+        </div>
+
+        <div class="cluster-stage" id="clusterStage">
+          <svg class="cluster-edges" id="clusterEdges" aria-hidden="true"></svg>
+          <div class="partition-divider" id="partitionDivider" aria-hidden="true">
+            <span>NETWORK PARTITION BOUNDARY</span>
+          </div>
+          <div class="packet-layer" id="packetLayer" aria-hidden="true"></div>
+          <div class="nodes-layer" id="nodesLayer"></div>
+        </div>
+      </section>
+
+      <aside class="inspector-panel" aria-label="Log Replication & RPC Inspector">
+        <section class="command-box">
+          <h2>Append Escrow Log Command</h2>
+          <div class="command-input-row">
+            <input
+              type="text"
+              id="commandInput"
+              placeholder="e.g. ESCROW_LOCK #VE-904 ($18.2M)"
+              aria-label="Consensus log command"
+            />
+            <button type="button" class="btn btn-primary" id="btnReplicate">Replicate</button>
+          </div>
+          <div class="preset-row">
+            <button type="button" class="preset-cmd-btn" data-command="ESCROW_LOCK #VE-402 ($14.5M)">Lock Escrow</button>
+            <button type="button" class="preset-cmd-btn" data-command="DEED_TRANSFER Beverly Villa">Deed Transfer</button>
+            <button type="button" class="preset-cmd-btn" data-command="TITLE_VERIFY Monaco Penthouse">Verify Title</button>
+            <button type="button" class="preset-cmd-btn" data-command="SETTLE_WIRE Aspen Chalet">Settle Wire</button>
+          </div>
+        </section>
+
+        <section class="feed-box">
+          <h3>RPC Message Exchange</h3>
+          <ul class="rpc-feed" id="rpcFeed"></ul>
+        </section>
+
+        <section class="feed-box">
+          <h3>Consensus Event Timeline</h3>
+          <ul class="event-feed" id="eventFeed"></ul>
+        </section>
+      </aside>
+    </main>
+
+    <section class="log-viewer-panel" aria-label="Replicated State Machine Log Viewer">
+      <div class="panel-header">
+        <h2>Distributed Log Replication Viewer</h2>
+        <span class="log-hint">Entries commit once replicated to a majority quorum</span>
+      </div>
+      <div class="log-matrix" id="logMatrix"></div>
+    </section>
+  </div>
+
+  <script type="module" src="raft-consensus.js"></script>
+</body>
+</html>
