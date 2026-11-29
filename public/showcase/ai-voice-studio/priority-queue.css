@@ -1,0 +1,233 @@
+/* AI Voice Studio - Priority Event Queue Styles */
+/* Issue #4131: Binary Heap Priority Event Queue & Backpressure Dispatcher */
+
+:root {
+  --bg: #0b0f19;
+  --card: #111827;
+  --border: rgba(6, 182, 212, 0.25);
+  --cyan: #06b6d4;
+  --text: #f9fafb;
+  --urgent: #f87171;
+  --high: #fbbf24;
+  --normal: #3b82f6;
+  --low: #84cc16;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+.pq-container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.pq-controls .form-group,
+.pq-queue-metrics .form-group,
+.pq-dispatch-controls .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.pq-controls label,
+.pq-queue-metrics label,
+.pq-dispatch-controls label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cyan);
+}
+
+.pq-controls input,
+.pq-controls select,
+.pq-dispatch-controls input[type="range"] {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.pq-controls input:focus,
+.pq-controls select:focus,
+.pq-dispatch-controls input[type="range"]:focus {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+  border-color: var(--cyan);
+}
+
+.pq-controls button,
+.pq-dispatch-controls button {
+  align-self: flex-start;
+  background: var(--cyan);
+  color: #000;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pq-controls button:hover,
+.pq-dispatch-controls button:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.pq-controls button:disabled,
+.pq-dispatch-controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pq-queue-metrics {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.pq-metrics-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.pq-metrics-bar span {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.pq-metrics-bar progress {
+  flex: 1;
+  accent-color: var(--cyan);
+  height: 8px;
+  border-radius: 4px;
+}
+
+.pq-metrics-caption {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.pq-dispatch-controls {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.pq-event-feed {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.pq-event-feed h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pq-event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pq-empty-state {
+  color: var(--text-muted);
+  font-style: italic;
+  text-align: center;
+  padding: 20px;
+}
+
+.pq-event-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 8px;
+  border-left: 3px solid var(--border);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.pq-event-card:hover {
+  border-color: var(--cyan);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.pq-event-priority-badge {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.pq-event-priority-badge.urgent { color: var(--urgent); background: rgba(248, 113, 113, 0.15); border-color: var(--urgent); }
+.pq-event-priority-badge.high { color: var(--high); background: rgba(251, 191, 36, 0.15); border-color: var(--high); }
+.pq-event-priority-badge.normal { color: var(--normal); background: rgba(59, 130, 246, 0.15); border-color: var(--normal); }
+.pq-event-priority-badge.low { color: var(--low); background: rgba(132, 204, 22, 0.15); border-color: var(--low); }
+
+.pq-event-details {
+  flex: 1;
+}
+
+.pq-event-details .pq-event-name {
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+
+.pq-event-details .pq-event-priority {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.pq-event-timestamp {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .pq-event-card:hover {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: var(--border);
+  }
+}
