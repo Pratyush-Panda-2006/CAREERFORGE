@@ -47,26 +47,29 @@ const authorToUser = {
  * - Has nsoc26 label
  * - Has level3, level2, or level1 label
  */
-function isQualifiedNsocPr(pr) {
-  if (!pr.merged_at) return false;
+function getNsocPoints(pr) {
+  if (!pr.merged_at) return 0;
 
   const user = pr.user?.login;
-  if (isExcludedUser(user)) return false;
+  if (isExcludedUser(user)) return 0;
 
   const labels = (pr.labels || []).map(l => (typeof l === "string" ? l : l.name || "").toLowerCase());
   const hasNsoc = labels.includes("nsoc26");
-  const hasLevel = labels.some(l => ["level1", "level2", "level3"].includes(l));
-
-  if (hasNsoc && hasLevel) {
-    return true;
-  }
-
-  // Fallback: Check if title, body, or head branch explicitly identifies nsoc26 and level
   const text = ((pr.title || "") + " " + (pr.body || "") + " " + (pr.head?.ref || "")).toLowerCase();
   const textNsoc = hasNsoc || text.includes("nsoc26") || text.includes("nsoc");
-  const textLevel = hasLevel || text.includes("level1") || text.includes("level2") || text.includes("level3");
+  const level3 = labels.includes("level3") || text.includes("level3");
+  const level2 = labels.includes("level2") || text.includes("level2");
+  const level1 = labels.includes("level1") || text.includes("level1");
 
-  return textNsoc && textLevel;
+  if (!textNsoc) return 0;
+  if (level3) return 10;
+  if (level2) return 5;
+  if (level1) return 3;
+  return 0;
+}
+
+function isQualifiedNsocPr(pr) {
+  return getNsocPoints(pr) > 0;
 }
 
 /**
@@ -145,10 +148,18 @@ function scanGitCommits(processedPrNumbers, contributorStats) {
             username,
             avatar_url: `https://github.com/${username}.png`,
             profile_url: `https://github.com/${username}`,
-            merged_prs: 0
+            merged_prs: 0,
+            points: 0
           };
         }
         contributorStats[username].merged_prs += 1;
+        contributorStats[username].points += getNsocPoints({
+          merged_at: "commit",
+          user: { login: username },
+          title: subj,
+          body,
+          labels: []
+        });
         newlyAdded++;
       }
     }
@@ -210,10 +221,12 @@ async function run() {
               username,
               avatar_url: pr.user.avatar_url || `https://github.com/${username}.png`,
               profile_url: pr.user.html_url || `https://github.com/${username}`,
-              merged_prs: 0
+              merged_prs: 0,
+              points: 0
             };
           }
           contributorStats[username].merged_prs += 1;
+          contributorStats[username].points += getNsocPoints(pr);
         }
       }
 
@@ -236,7 +249,7 @@ async function run() {
   // 4. Sort descending by merged PR count
   const sorted = Object.values(contributorStats)
     .filter((item) => item.merged_prs > 0 && !isExcludedUser(item.username))
-    .sort((a, b) => b.merged_prs - a.merged_prs);
+    .sort((a, b) => b.points - a.points || b.merged_prs - a.merged_prs);
 
   if (sorted.length === 0) {
     console.error("[Leaderboard Sync Error]: No qualified NSoC contributors found. Aborting write to prevent wipe.");

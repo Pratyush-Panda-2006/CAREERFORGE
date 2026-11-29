@@ -4,7 +4,6 @@ import {
   Trophy,
   ArrowRight,
   ShieldCheck,
-  Star,
   ExternalLink,
   Flame,
   GitBranch,
@@ -31,7 +30,7 @@ export default function Home() {
           className="text-zinc-300 text-sm sm:text-base md:text-xl max-w-2xl mt-6 sm:mt-8 leading-relaxed font-light animate-blur-fade-up px-2 sm:px-0"
           style={{ animationDelay: '350ms' }}
         >
-          Bridge the gap between learning and production. Contribute to real-world open-source projects, solve curated GitHub issues, climb the live contributor leaderboard, and earn verifiable credentials to forge your engineering career.
+          Bridge the gap between learning and production. Explore open-source projects, follow real GitHub issues, track your contribution journey, and browse the public merged-PR leaderboard. Credentials appear here only after they have been issued and verified.
         </p>
 
         {/* Action Buttons */}
@@ -91,7 +90,7 @@ export default function Home() {
                   E-COMMERCE
                 </span>
                 <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
-                  3 Active Issues
+                  3 Sample Issue Ideas · Demo Data
                 </span>
               </div>
               <h3 className="text-xl font-bold text-white mb-2">showcase/ecommerce-store</h3>
@@ -134,7 +133,7 @@ export default function Home() {
                   AGENCY &amp; PORTFOLIO
                 </span>
                 <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
-                  2 Active Issues
+                  2 Sample Issue Ideas · Demo Data
                 </span>
               </div>
               <h3 className="text-xl font-bold text-white mb-2">showcase/agency-studio</h3>
@@ -182,7 +181,7 @@ export default function Home() {
               Earn Verified Open Source Certificates
             </h2>
             <p className="text-gray-300 text-sm sm:text-base leading-relaxed mb-6 font-light">
-              Every merged pull request and completed bounty accumulates toward official contributor credentials. Share your verified digital certificate on LinkedIn, GitHub, or your resume.
+              Explore the public certificate registry and verify issued credentials. Certificate issuance and contribution points require a verified backend integration.
             </p>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 sm:gap-4">
               <Link
@@ -202,14 +201,13 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Mini Preview Graphic */}
-          <div className="w-full max-w-md bg-black/60 border border-amber-400/30 p-5 sm:p-6 rounded-2xl text-center relative shadow-2xl">
-            <div className="text-xs font-mono text-amber-400 uppercase tracking-widest mb-2">VERIFIED CONTRIBUTOR</div>
-            <div className="text-lg sm:text-xl font-bold text-white mb-1">Alex Rivera</div>
-            <div className="text-xs text-gray-400 font-mono mb-4">Lead Project Contributor • 6,420 PTS</div>
-            <div className="flex items-center justify-center gap-2 text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 py-1.5 px-3 rounded-full mx-auto w-fit">
-              <Star size={14} className="fill-emerald-400" />
-              <span>CERT-2026-8942</span>
+          <div className="w-full max-w-md bg-black/60 border border-white/15 p-5 sm:p-6 rounded-2xl text-center relative shadow-2xl">
+            <div className="text-xs font-mono text-amber-400 uppercase tracking-widest mb-2">PUBLIC VERIFICATION</div>
+            <div className="text-lg sm:text-xl font-bold text-white mb-1">No certificate records yet</div>
+            <div className="text-xs text-gray-400 font-mono mb-4">Only credentials in the public registry can be verified.</div>
+            <div className="flex items-center justify-center gap-2 text-xs font-mono text-zinc-300 bg-white/5 border border-white/10 py-1.5 px-3 rounded-full mx-auto w-fit">
+              <ShieldCheck size={14} />
+              <span>No demo credentials presented as earned</span>
             </div>
           </div>
         </div>

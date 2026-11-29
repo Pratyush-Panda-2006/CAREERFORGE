@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Shield,
   Scale,
+  UserRound,
 } from 'lucide-react';
 
 export default function Navbar() {
@@ -54,6 +55,15 @@ export default function Navbar() {
       color: 'text-purple-400',
       bgColor: 'bg-purple-400/10 border-purple-400/25',
       badge: 'VERIFIED',
+    },
+    {
+      label: 'Dashboard',
+      path: '/dashboard',
+      description: 'Track your contribution journey',
+      icon: UserRound,
+      color: 'text-violet-300',
+      bgColor: 'bg-violet-400/10 border-violet-400/25',
+      badge: null,
     },
   ];
 

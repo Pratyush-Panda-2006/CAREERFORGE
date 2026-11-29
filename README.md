@@ -30,7 +30,8 @@ All issues and pull requests in this repository follow the official **Nexus Spri
 > [!TIP]
 > - Our automated GitHub bots immediately attach the **`nsoc26`** label to any new issue and pull request.
 > - Maintainers assign the corresponding difficulty level tag (`level1`, `level2`, or `level3`) to reflect the points awarded upon merging.
-> - Contributor rankings and merged metrics are automatically updated every 12 hours (at 12:00 PM noon and midnight UTC) on the live platform [Leaderboard](https://careerforge.live/leaderboard).
+> - Contributor rankings and merged metrics are automatically updated every 12 hours (at 12:00 PM noon and midnight UTC) on the live platform [Leaderboard](https://careerforge.live/leaderboard). Rankings use awarded points, with merged-PR count as the tiebreaker.
+> - The generated leaderboard includes point totals for qualifying merged pull requests (`level1` = 3, `level2` = 5, `level3` = 10). The web dashboard can also look up public merged-PR labels for a GitHub username; this lookup does not prove account ownership.
 
 ---
 
@@ -41,6 +42,7 @@ All issues and pull requests in this repository follow the official **Nexus Spri
 - 🔒 **Automated PR Gatekeeper**: Scope enforcement (`.github/workflows/pr-gatekeeper.yml`) preventing unauthorized modifications to core `src/` files and auto-closing invalid PRs.
 - 🛡️ **CodeQL Vulnerability Scanning**: Continuous static application security testing (SAST) for JavaScript & TypeScript.
 - 🎨 **Modern Glassmorphic UI**: High-impact, dark-mode design system crafted with Tailwind CSS v4, Lucide icons, and responsive layouts.
+- 🧭 **Verified Contributor Journey**: Project search and live GitHub issue links, locally saved contribution checklists, public merged-PR point lookup, and a public certificate verification route. Local tracking and usernames are not authentication; certificate records are shown only when they are actually issued.
 
 ---
 

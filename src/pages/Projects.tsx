@@ -8,7 +8,7 @@ interface Issue {
   levelColor: string;
 }
 
-interface Project {
+export interface Project {
   id: string;
   title: string;
   category: string;
@@ -21,7 +21,7 @@ interface Project {
   githubUrl: string;
 }
 
-const projectsData: Project[] = [
+export const projectsData: Project[] = [
   {
     id: 'ecommerce-store',
     title: 'showcase/ecommerce-store',
