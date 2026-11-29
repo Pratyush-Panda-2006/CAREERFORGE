@@ -1,0 +1,289 @@
+/**
+ * Raft Consensus Cluster Styling
+ * Node state cards: Leader gold glow, Follower cyan glow, Candidate purple glow
+ * Message packet travel animations
+ */
+
+/* Root raft container */
+.raft-cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+}
+
+/* Node grid layout */
+.raft-nodes {
+  display: grid;
+  grid-template-columns: repeat(3, 140px);
+  gap: 1.5rem;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 800px;
+}
+
+/* Mobile fallback */
+@media (max-width: 1024px) {
+  .raft-nodes {
+    grid-template-columns: repeat(2, 140px);
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .raft-nodes {
+    grid-template-columns: 140px;
+    gap: 0.75rem;
+  }
+}
+
+/* Individual node card */
+.raft-node-card {
+  background: var(--node-bg, rgba(255, 255, 255, 0.04));
+  border: 2px solid var(--node-border, rgba(255, 255, 255, 0.1));
+  border-radius: 12px;
+  padding: 1.25rem 1rem;
+  text-align: center;
+  color: var(--node-text, #f8fafc);
+  font-family: 'JetBrains Mono', monospace;
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+/* State-specific base styling */
+.raft-node-card.follower   { --node-bg: rgba(34, 139, 230, 0.15); --node-border: rgba(34, 139, 230, 0.4); --node-text: #a7f3d0; }
+.raft-node-card.candidate  { --node-bg: rgba(138, 43, 226, 0.15); --node-border: rgba(138, 43, 226, 0.4); --node-text: #d8b4fe; }
+.raft-node-card.leader     { --node-bg: rgba(255, 215, 0, 0.15); --node-border: rgba(255, 215, 0, 0.5); --node-text: #fef3c7; }
+
+.raft-node-card.follower   { color: #a7f3d0; }
+.raft-node-card.candidate  { color: #d8b4fe; }
+.raft-node-card.leader     { color: #fef3c7; }
+
+/* State glow effects */
+.raft-node-card.follower   { box-shadow: 0 0 20px rgba(34, 139, 230, 0.3); }
+.raft-node-card.candidate  { box-shadow: 0 0 20px rgba(138, 43, 226, 0.3); }
+.raft-node-card.leader     { 
+  box-shadow: 0 0 30px rgba(255, 215, 0, 0.4), 
+              0 0 60px rgba(255, 215, 0, 0.25);
+  animation: leader-gold-glow 2s ease-in-out infinite;
+}
+
+/* Leader gold glow animation */
+@keyframes leader-gold-glow {
+  0%, 100% { box-shadow: 0 0 30px rgba(255, 215, 0, 0.4), 0 0 60px rgba(255, 215, 0, 0.25); }
+  50% { box-shadow: 0 0 40px rgba(255, 215, 0, 0.6), 0 0 80px rgba(255, 215, 0, 0.35); }
+}
+
+/* Active/highlighted node */
+.raft-node-card.active {
+  border-color: var(--accent-glow, #f59e0b);
+  transform: scale(1.05);
+}
+
+/* Node header with ID */
+.node-id {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--node-border, #64748b);
+  margin-bottom: 0.5rem;
+  font-family: 'Inter', sans-serif;
+}
+
+/* Current state label */
+.node-state {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+}
+
+.node-state.follower {
+  background: rgba(34, 139, 230, 0.2);
+  border: 1px solid rgba(34, 139, 230, 0.3);
+  color: #a7f3d0;
+}
+
+.node-state.candidate {
+  background: rgba(138, 43, 226, 0.2);
+  border: 1px solid rgba(138, 43, 226, 0.3);
+  color: #d8b4fe;
+}
+
+.node-state.leader {
+  background: rgba(255, 215, 0, 0.2);
+  border: 1px solid rgba(255, 215, 0, 0.4);
+  color: #fef3c7;
+  box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+}
+
+/* Log entry counter */
+.node-term {
+  font-size: 0.85rem;
+  color: var(--node-text, #94a3b8);
+  margin-top: 0.5rem;
+}
+
+/* Message packet animation */
+.message-packet {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--packet-color, #f59e0b);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: message-flash 1s ease-out forwards;
+  z-index: 100;
+}
+
+@keyframes message-flash {
+  0% {
+    opacity: 1;
+    transform: scale(1) translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0) translate(var(--dx, 0), var(--dy, 0));
+  }
+}
+
+/* Partition overlay */
+.partition-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(17, 24, 39, 0.8);
+  border-radius: 12px;
+  pointer-events: none;
+  z-index: 10;
+  animation: partition-shimmer 2s ease-in-out infinite;
+}
+
+@keyframes partition-shimmer {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.8; }
+}
+
+/* Kill node button */
+.kill-node-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  background: rgba(239, 68, 68, 0.3);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  z-index: 10;
+}
+
+.kill-node-btn:hover {
+  background: rgba(239, 68, 68, 0.5);
+  color: #f87171;
+}
+
+/* Stats grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.stat-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, #64748b);
+  margin-bottom: 0.5rem;
+}
+
+.stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: #fef3c7;
+}
+
+/* Control buttons */
+.raft-controls {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1rem;
+  padding: 1.5rem 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+
+/* Heartbeat timeout slider */
+.slider-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-muted, #64748b);
+}
+
+.slider-value {
+  font-family: 'JetBrains Mono', monospace;
+  color: #a7f3d0;
+}
+
+/* Disabled state */
+.raft-node-card.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.raft-node-card.disabled .node-state {
+  filter: grayscale(100%);
+}
+
+/* Connection lines between nodes (3-node) */
+.connection-line {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.1);
+  height: 2px;
+  z-index: 1;
+}
+
+/* Network partition indicator */
+.partition-indicator {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(239, 68, 68, 0.4);
+  border: 1px solid rgba(239, 68, 68, 0.6);
+  padding: 0.2rem 0.5rem;
+  font-size: 0.65rem;
+  border-radius: 4px;
+  color: #fca5a5;
+  white-space: nowrap;
+}
