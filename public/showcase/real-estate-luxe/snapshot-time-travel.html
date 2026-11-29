@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real Estate Luxe — Time-Travel Snapshot Debugger</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23eab308'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="snapshot-time-travel.css">
+</head>
+<body>
+  <main class="luxe-debugger-shell" data-luxe-time-travel>
+    <header class="debugger-header">
+      <div class="brand-block">
+        <span class="brand-kicker">REAL ESTATE LUXE // CORE ENGINE</span>
+        <h1 class="debugger-title">Immutable State &amp; Time-Travel Debugger</h1>
+        <p class="debugger-subtitle">
+          Bidirectional scrub playback, property-level diff inspection, breakpoints, and JSON timeline portability.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-gold" id="btn-export-json">Export JSON</button>
+        <button type="button" class="btn btn-outline" id="btn-import-json">Import JSON</button>
+        <button type="button" class="btn btn-ghost" id="btn-reset-demo">Reset Demo</button>
+        <input type="file" id="import-file-input" accept="application/json,.json" hidden>
+      </div>
+    </header>
+
+    <section class="timeline-scrubber-panel" aria-label="Time-Travel Controls">
+      <div class="telemetry-strip">
+        <div class="telemetry-chip">
+          <span class="chip-label">Position</span>
+          <strong id="frame-counter">Frame 0 / 0</strong>
+        </div>
+        <div class="telemetry-chip telemetry-grow">
+          <span class="chip-label">Active Snapshot</span>
+          <strong id="active-label">—</strong>
+        </div>
+        <div class="telemetry-chip">
+          <span class="chip-label">Playback</span>
+          <strong id="playback-status" data-state="paused">Paused</strong>
+        </div>
+        <div class="telemetry-chip">
+          <span class="chip-label">Breakpoints</span>
+          <strong id="breakpoint-status">0 Breakpoint(s)</strong>
+        </div>
+      </div>
+
+      <div class="scrubber-stage">
+        <div class="scrubber-track-wrap">
+          <div class="scrubber-ticks" id="scrubber-ticks" aria-hidden="false"></div>
+          <div class="scrubber-cursor" id="scrubber-cursor" data-frame="#1" aria-hidden="true"></div>
+          <input
+            type="range"
+            id="timeline-scrubber"
+            class="timeline-scrubber"
+            min="0"
+            max="0"
+            value="0"
+            step="1"
+            aria-label="Timeline Snapshot Scrubber"
+          >
+        </div>
+      </div>
+
+      <div class="transport-bar">
+        <div class="transport-group">
+          <button type="button" class="btn btn-sm" id="btn-first" title="Jump to Start">⏮ Start</button>
+          <button type="button" class="btn btn-sm" id="btn-play-rev" title="Play Backward">◀◀ Rev</button>
+          <button type="button" class="btn btn-sm" id="btn-step-back" title="Step Backward (Undo)">◀ Step Back</button>
+          <button type="button" class="btn btn-sm btn-gold" id="btn-play-toggle" title="Play / Pause Forward">▶ Play</button>
+          <button type="button" class="btn btn-sm" id="btn-step-fwd" title="Step Forward (Redo)">Step Fwd ▶</button>
+          <button type="button" class="btn btn-sm" id="btn-last" title="Jump to Latest">End ⏭</button>
+        </div>
+
+        <div class="transport-meta">
+          <label class="speed-control">
+            <span>Speed</span>
+            <select id="playback-speed" aria-label="Playback Speed">
+              <option value="1300">0.5x</option>
+              <option value="750" selected>1x</option>
+              <option value="350">2x</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-sm btn-breakpoint" id="btn-toggle-bp">○ Set Breakpoint</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="debugger-grid">
+      <aside class="panel history-panel">
+        <div class="panel-header">
+          <h2>Snapshot Timeline</h2>
+          <span class="panel-hint">Click dot to toggle breakpoint</span>
+        </div>
+        <div class="timeline-history-list" id="timeline-history-list"></div>
+
+        <form class="commit-form" id="commit-state-form">
+          <div class="panel-header compact">
+            <h3>Commit State Mutation</h3>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>Snapshot Label</span>
+              <input type="text" id="commit-label" placeholder="e.g. Counter-Offer $25.2M">
+            </label>
+            <label>
+              <span>Market</span>
+              <input type="text" id="commit-market" placeholder="Malibu">
+            </label>
+            <label>
+              <span>Active Estate</span>
+              <input type="text" id="commit-estate" placeholder="Carbon Beach Pavilion">
+            </label>
+            <label>
+              <span>Offer Amount (USD)</span>
+              <input type="number" id="commit-offer" placeholder="25200000" min="0" step="100000">
+            </label>
+            <label>
+              <span>Offer Status</span>
+              <select id="commit-status">
+                <option value="BROWSING">BROWSING</option>
+                <option value="SHORTLISTED">SHORTLISTED</option>
+                <option value="TOUR_BOOKED">TOUR_BOOKED</option>
+                <option value="OFFER_SUBMITTED">OFFER_SUBMITTED</option>
+                <option value="ESCROW_LOCKED">ESCROW_LOCKED</option>
+                <option value="CLOSED">CLOSED</option>
+              </select>
+            </label>
+            <label class="checkbox-field">
+              <input type="checkbox" id="commit-waterfront">
+              <span>Waterfront Exclusive</span>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-gold btn-full">Commit Snapshot</button>
+        </form>
+      </aside>
+
+      <section class="panel inspector-panel">
+        <div class="panel-header">
+          <h2>State Diff Inspector</h2>
+          <div class="diff-summary-badges" id="diff-summary-badges"></div>
+        </div>
+        <div class="diff-inspector-list" id="diff-inspector-list"></div>
+
+        <div class="panel-header subheader">
+          <h3>Immutable Snapshot Payload</h3>
+          <span class="panel-hint">Deep-frozen JSON state</span>
+        </div>
+        <pre class="snapshot-json-view" id="snapshot-json-view"></pre>
+      </section>
+    </div>
+
+    <div class="debugger-toast" id="debugger-toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <script type="module" src="snapshot-time-travel.js"></script>
+</body>
+</html>
