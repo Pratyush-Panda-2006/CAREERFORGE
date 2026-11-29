@@ -139,3 +139,5 @@ test('CharityMicroloansCronParser - inspectFields returns token kinds and field-
   assert.equal(inspected[4].kind, 'invalid');
   assert.match(inspected[4].error, /out of range/);
 });
+
+
