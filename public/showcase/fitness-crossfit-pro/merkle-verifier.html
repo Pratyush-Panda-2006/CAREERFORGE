@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fitness Crossfit Pro — Merkle Tree Data Integrity & Cryptographic Proof</title>
+  <link rel="stylesheet" href="merkle-verifier.css">
+</head>
+<body>
+  <div class="merkle-container">
+    <div class="instructions">
+      <strong>Merkle Tree Engine</strong><br>
+      This engine calculates SHA-256 leaf hashes, builds balanced binary hash trees,
+      generates cryptographic audit paths, and verifies inclusion proofs in sub-millisecond execution time.
+      <br><br>
+      <span>Try it:</span> Enter data items (one per line), build the tree, then select a leaf index
+      to generate a proof and verify its inclusion in the root hash.
+    </div>
+
+    <!-- Controls -->
+    <div class="controls" id="controls">
+      <h2>Dataset Input</h2>
+      <div class="control-group">
+        <label>Data items (one per line):</label>
+        <textarea id="dataInput" placeholder="workout1\nworkout2\nworkout3\n...">workoutA\nworkoutB\nworkoutC\nworkoutD</textarea>
+      </div>
+      <div class="control-group">
+        <label>Tamper simulation:</label>
+        <select id="tamperIndex">
+          <option value="-1">No tampering</option>
+          <!-- options will be populated by JS -->
+        </select>
+      </div>
+      <button class="btn btn-primary" id="buildBtn">Build Tree</button>
+      <button class="btn btn-secondary" id="clearBtn">Clear</button>
+    </div>
+
+    <!-- Tree Visualization -->
+    <div class="tree-visualizer" id="treeArea">
+      <div class="root-hash" id="rootHash">Root hash: <span>—not built yet</span></div>
+    </div>
+
+    <!-- Proof Verification Card -->
+    <div class="proof-card" id="proofCard" style="display: none;">
+      <h3>Proof Verification</h3>
+      <div class="proof-row">
+        <span class="proof-label">Leaf index:</span>
+        <input type="number" class="proof-input" id="proofIndex" min="0" step="1">
+      </div>
+      <div class="proof-row">
+        <span class="proof-label">Leaf hash:</span>
+        <input type="text" class="proof-input" id="leafHash" placeholder="SHA-256 hash (64 chars)">
+      </div>
+      <div class="proof-row">
+        <span class="proof-label">Root hash:</span>
+        <input type="text" class="proof-input" id="rootHashInput" placeholder="SHA-256 hash (64 chars)">
+      </div>
+      <div class="proof-row">
+        <span class="proof-label">Proof (comma-separated sibling hashes):</span>
+        <input type="text" class="proof-input" id="proofInput" placeholder="e.g., hash1,hash2,hash3">
+      </div>
+      <div class="proof-status" id="proofStatus">
+        —
+      </div>
+      <div style="margin-top: 16px;">
+        <button class="btn btn-primary" id="verifyBtn">Verify Proof</button>
+        <button class="btn btn-secondary" id="generateBtn">Generate Proof</button>
+      </div>
+    </div>
+
+    <!-- Tamper Simulation -->
+    <div class="tamper-simulator" id="tamperArea" style="display: none;">
+      <h3>Tamper Simulation</h3>
+      <p class="tamper-warning" id="tamperWarning">
+        Tampering with leaf data will cause integrity verification to fail, providing
+        cryptographic evidence of data modification.
+      </p>
+      <div class="tamper-controls">
+        <button class="btn btn-danger tamper-control" id="tamperBtn">Apply Tamper</button>
+        <button class="btn btn-secondary tamper-control" id="resetBtn">Reset Tree</button>
+      </div>
+      <div id="tamperResult" style="margin-top: 16px; font-size: 0.875rem;"></div>
+    </div>
+  </div>
+
+  <script type="module" src="merkle-verifier.js"></script>
+</body>
+</html>
