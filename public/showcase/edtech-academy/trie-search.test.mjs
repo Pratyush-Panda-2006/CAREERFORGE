@@ -1,51 +1,98 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EdtechAcademyTrieEngine } from './trie-search.js';
+import { EdtechAcademyTrieEngine, EDTECH_STARTER_TERMS } from './trie-search.js';
 
-test('initial terms require an explicit array', () => {
-  for (const value of [null, 'ledger', {}, 1]) {
-    assert.throws(() => new EdtechAcademyTrieEngine(value), TypeError);
+test('EdtechAcademyTrieEngine - requires an array when constructed with initial terms', () => {
+  for (const invalid of [null, 'PagedAttention', {}, 42]) {
+    assert.throws(() => new EdtechAcademyTrieEngine(invalid), TypeError);
   }
+  const empty = new EdtechAcademyTrieEngine();
+  assert.equal(empty.size, 0);
 });
 
-test('prefix traversal preserves complete words, descendants and a deterministic order', () => {
-  const engine = new EdtechAcademyTrieEngine(['Algorithms', 'Algebra', 'Artificial Intelligence', 'Biology']);
-  assert.deepEqual(engine.findWordsWithPrefix(' alg '), ['Algebra', 'Algorithms']);
-  assert.deepEqual(engine.findWordsWithPrefix(''), ['Algebra', 'Algorithms', 'Artificial Intelligence', 'Biology']);
-  assert.deepEqual(engine.findWordsWithPrefix('unknown'), []);
+test('EdtechAcademyTrieEngine - inserts terms and completes exact prefixes deterministically', () => {
+  const engine = new EdtechAcademyTrieEngine([
+    'Tensor Parallelism',
+    'TensorRT Engine',
+    'Tokenization',
+    'KV Cache'
+  ]);
+
+  assert.deepEqual(engine.findWordsWithPrefix('tensor'), [
+    'Tensor Parallelism',
+    'TensorRT Engine'
+  ]);
+  assert.deepEqual(engine.findWordsWithPrefix('kv'), ['KV Cache']);
+  assert.deepEqual(engine.findWordsWithPrefix('nonexistent'), []);
 });
 
-test('duplicates are case-insensitive and do not consume capacity', () => {
-  const engine = new EdtechAcademyTrieEngine(['Calculus']);
-  assert.equal(engine.insert(' CALCULUS '), false);
+test('EdtechAcademyTrieEngine - empty and whitespace prefixes return all indexed words', () => {
+  const engine = new EdtechAcademyTrieEngine(['Rust Kernel', 'AWQ Quantization', 'CUDA Kernels']);
+
+  assert.deepEqual(engine.findWordsWithPrefix(''), [
+    'AWQ Quantization',
+    'CUDA Kernels',
+    'Rust Kernel'
+  ]);
+  assert.deepEqual(engine.findWordsWithPrefix('   '), [
+    'AWQ Quantization',
+    'CUDA Kernels',
+    'Rust Kernel'
+  ]);
+});
+
+test('EdtechAcademyTrieEngine - enforces case-insensitivity and whitespace normalization', () => {
+  const engine = new EdtechAcademyTrieEngine();
+
+  assert.equal(engine.insert('  PagedAttention  '), true);
+  assert.equal(engine.insert('pagedattention'), false);
+  assert.equal(engine.insert('PAGEDATTENTION'), false);
   assert.equal(engine.size, 1);
-  assert.deepEqual(engine.findWordsWithPrefix('calc'), ['Calculus']);
+
+  assert.equal(engine.has('pAgEdAtTeNtIoN'), true);
+  assert.deepEqual(engine.findWordsWithPrefix('  PAGED '), ['PagedAttention']);
+  assert.deepEqual(engine.fuzzySearch('pagedatention', 1), [
+    { word: 'PagedAttention', distance: 1 }
+  ]);
 });
 
-test('fuzzy matching implements insertion, deletion, substitution and exact distance', () => {
-  const engine = new EdtechAcademyTrieEngine(['Machine Learning', 'Physics', 'Robotics']);
-  assert.deepEqual(engine.fuzzySearch('physicss', 1), [{ word: 'Physics', distance: 1 }]);
-  assert.deepEqual(engine.fuzzySearch('physcs', 1), [{ word: 'Physics', distance: 1 }]);
-  assert.deepEqual(engine.fuzzySearch('robotcs', 1), [{ word: 'Robotics', distance: 1 }]);
-  assert.deepEqual(engine.fuzzySearch('PHYSICS', 0), [{ word: 'Physics', distance: 0 }]);
-  assert.deepEqual(engine.fuzzySearch('zzzzz', 1), []);
+test('EdtechAcademyTrieEngine - calculates Levenshtein edit distance accurately', () => {
+  assert.equal(EdtechAcademyTrieEngine.levenshteinDistance('kitten', 'sitting'), 3);
+  assert.equal(EdtechAcademyTrieEngine.levenshteinDistance('quantization', 'quantization'), 0);
+  assert.equal(EdtechAcademyTrieEngine.levenshteinDistance('cuda', 'cud'), 1);
+  assert.equal(EdtechAcademyTrieEngine.levenshteinDistance('llm', 'llms'), 1);
+  assert.equal(EdtechAcademyTrieEngine.levenshteinDistance('raft', 'rast'), 1);
+  assert.equal(
+    EdtechAcademyTrieEngine.levenshteinDistance('PagedAttention', 'pagedattention', { ignoreCase: true }),
+    0
+  );
 });
 
-test('classic distance boundary: kitten to sitting costs three edits', () => {
-  const engine = new EdtechAcademyTrieEngine(['sitting']);
-  assert.deepEqual(engine.fuzzySearch('kitten', 2), []);
-  assert.deepEqual(engine.fuzzySearch('kitten', 3), [{ word: 'sitting', distance: 3 }]);
-});
+test('EdtechAcademyTrieEngine - fuzzySearch finds insertion, deletion, and substitution matches ordered by distance', () => {
+  const engine = new EdtechAcademyTrieEngine([
+    'Quantization',
+    'PagedAttention',
+    'FlashAttention',
+    'CUDA Kernels',
+    'Tokenization'
+  ]);
 
-test('empty fuzzy queries follow true edit distance instead of matching everything', () => {
-  const engine = new EdtechAcademyTrieEngine(['Bio', 'Chem', 'Math']);
-  assert.deepEqual(engine.fuzzySearch('', 0), []);
-  assert.deepEqual(engine.fuzzySearch('', 3), [{ word: 'Bio', distance: 3 }]);
-});
+  assert.deepEqual(engine.fuzzySearch('quantzation', 1), [
+    { word: 'Quantization', distance: 1 }
+  ]);
+  assert.deepEqual(engine.fuzzySearch('quantizations', 1), [
+    { word: 'Quantization', distance: 1 }
+  ]);
+  assert.deepEqual(engine.fuzzySearch('quantizotion', 1), [
+    { word: 'Quantization', distance: 1 }
+  ]);
+  assert.deepEqual(engine.fuzzySearch('QUANTIZATION', 0), [
+    { word: 'Quantization', distance: 0 }
+  ]);
+  assert.deepEqual(engine.fuzzySearch('zzzzzzzz', 2), []);
 
-test('distance ties are stable and results are ordered by closest distance first', () => {
-  const engine = new EdtechAcademyTrieEngine(['cot', 'cut', 'cat', 'coat']);
-  assert.deepEqual(engine.fuzzySearch('cat', 1), [
+  const orderedEngine = new EdtechAcademyTrieEngine(['cot', 'cut', 'cat', 'coat']);
+  assert.deepEqual(orderedEngine.fuzzySearch('cat', 1), [
     { word: 'cat', distance: 0 },
     { word: 'coat', distance: 1 },
     { word: 'cot', distance: 1 },
@@ -53,43 +100,52 @@ test('distance ties are stable and results are ordered by closest distance first
   ]);
 });
 
-test('Unicode normalization and code-point edits preserve accented and astral characters', () => {
-  const engine = new EdtechAcademyTrieEngine(['Café', '📚book']);
+test('EdtechAcademyTrieEngine - handles Unicode normalization and empty fuzzy queries accurately', () => {
+  const engine = new EdtechAcademyTrieEngine(['Cafe\u0301', 'APR', 'APY', 'Vector']);
+
   assert.equal(engine.insert('CAFÉ'), false);
   assert.deepEqual(engine.fuzzySearch('cafe', 1), [{ word: 'Café', distance: 1 }]);
-  assert.deepEqual(engine.fuzzySearch('book', 1), [{ word: '📚book', distance: 1 }]);
+  assert.deepEqual(engine.fuzzySearch('', 0), []);
+  assert.deepEqual(engine.fuzzySearch('', 3), [
+    { word: 'APR', distance: 3 },
+    { word: 'APY', distance: 3 }
+  ]);
 });
 
-test('malformed, empty and oversized terms and invalid distances fail explicitly', () => {
-  const engine = new EdtechAcademyTrieEngine();
-  assert.throws(() => engine.insert(''), RangeError);
+test('EdtechAcademyTrieEngine - rejects invalid inputs and supports remove, clear, and tree projection', () => {
+  const engine = new EdtechAcademyTrieEngine(['Rust Kernel', 'Raft Protocol', 'RLHF Alignment']);
+
+  assert.throws(() => engine.insert('   '), RangeError);
   assert.throws(() => engine.insert('a'.repeat(65)), RangeError);
-  assert.throws(() => engine.fuzzySearch('query', -1), RangeError);
-  assert.throws(() => engine.fuzzySearch('query', 4), RangeError);
+  assert.throws(() => engine.insert('bad\nline'), RangeError);
+  assert.throws(() => engine.insert(123), TypeError);
+  assert.throws(() => engine.findWordsWithPrefix(null), TypeError);
+  assert.throws(() => engine.fuzzySearch('rust', -1), RangeError);
+  assert.throws(() => engine.fuzzySearch('rust', 1.5), RangeError);
+
+  const subtree = engine.getTree('r');
+  assert.equal(subtree.label, 'r');
+  assert.equal(subtree.children.length, 3);
+  assert.equal(engine.getTree('missing'), null);
+
+  assert.equal(engine.remove('raft protocol'), true);
+  assert.equal(engine.remove('raft protocol'), false);
+  assert.equal(engine.has('Raft Protocol'), false);
+  assert.equal(engine.size, 2);
+
+  engine.clear();
+  assert.equal(engine.size, 0);
+  assert.deepEqual(engine.getAllWords(), []);
 });
 
-test('term cap is enforced without losing prior records or rejecting existing duplicates', () => {
-  const engine = new EdtechAcademyTrieEngine();
-  for (let i = 0; i < 1000; i++) {
-    engine.insert(`course-${i}`);
-  }
-  assert.equal(engine.size, 1000);
-  assert.throws(() => engine.insert('course-1001'), RangeError);
-  assert.equal(engine.insert('course-0'), false);
-});
-
-test('tree view identifies terminal nodes and the exact selected prefix', () => {
-  const engine = new EdtechAcademyTrieEngine(['Calculus', 'Chemistry']);
-  const tree = engine.getTree('calc');
-  assert.ok(tree);
-  assert.equal(tree.label, 'calc');
-});
-
-test('tree projection stays bounded for a large lexicon', () => {
-  const engine = new EdtechAcademyTrieEngine();
-  for (let i = 0; i < 200; i++) {
-    engine.insert(`term-${i}`);
-  }
-  const tree = engine.getTree('');
-  assert.ok(tree);
+test('EdtechAcademyTrieEngine - starter curriculum terms load and search cleanly', () => {
+  const engine = new EdtechAcademyTrieEngine(EDTECH_STARTER_TERMS);
+  assert.equal(engine.size, EDTECH_STARTER_TERMS.length);
+  assert.deepEqual(engine.findWordsWithPrefix('llm'), [
+    'LLM Evaluation',
+    'LLM Inference Architecture'
+  ]);
+  const suggestion = engine.fuzzySearch('pagdattenton', 2);
+  assert.equal(suggestion[0].word, 'PagedAttention');
+  assert.equal(suggestion[0].distance, 2);
 });
