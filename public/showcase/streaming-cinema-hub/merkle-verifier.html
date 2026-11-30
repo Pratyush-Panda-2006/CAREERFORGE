@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Streaming Cinema Hub — Merkle Tree Data Integrity Engine</title>
+  <link rel="stylesheet" href="merkle-verifier.css">
+</head>
+<body>
+  <div class="merkle-hub-container">
+    <!-- Top Header -->
+    <header class="merkle-header">
+      <div class="header-content">
+        <span class="header-badge">Data Integrity & Verification</span>
+        <h1>🌳 Merkle Tree Engine</h1>
+        <p>SHA-256 based cryptographic proof verification for streaming cinema data integrity</p>
+      </div>
+      <a href="index.html" class="back-link">← Back to Showcase Hub</a>
+    </header>
+
+    <!-- Dataset Input Section -->
+    <section class="dataset-input-card" aria-label="Dataset Input">
+      <div class="card-header">
+        <h2 class="card-title">📥 Dataset Input</h2>
+        <p class="card-subtitle">Enter data elements (one per line) to build the Merkle tree</p>
+      </div>
+      <div class="input-area">
+        <textarea
+          id="dataTextarea"
+          rows="6"
+          cols="50"
+          placeholder="Enter data element per line...
+Example:
+video-chunk-1
+video-chunk-2
+video-chunk-3
+video-chunk-4
+video-chunk-5
+"></textarea>
+      </div>
+      <div class="input-actions">
+        <button id="buildTreeBtn" class="btn-primary">Build Merkle Tree</button>
+        <button id="clearBtn" class="btn-secondary">Clear</button>
+      </div>
+    </section>
+
+    <!-- Tree Visualizer Section -->
+    <section class="tree-visualizer-card" aria-label="Merkle Tree Visualizer">
+      <div class="card-header">
+        <h2 class="card-title">🌳 Tree Structure Visualizer</h2>
+        <p class="card-subtitle">Hierarchical binary tree with node connectors and depth indication</p>
+      </div>
+      <div class="tree-canvas-wrapper">
+        <svg id="treeSVG" viewBox="0 0 800 450" aria-label="Merkle tree diagram">
+          <g class="tree-defs">
+            <defs>
+              <style>
+                .node-circle { fill: #0f172a; stroke: #1e293b; stroke-width: 2; }
+                .node-circle.leaf { fill: #3b82f6; color: #ffffff; }
+                .node-circle.root { fill: #ef4444; color: #ffffff; font-weight: 700; }
+                .node-circle.verified { fill: #10b981; color: #ffffff; }
+                .node-circle.tampered { fill #f87171; color: #ffffff; }
+                .connector-line { stroke: #64748b; stroke-width: 1; fill: none; }
+                .connector-line.verified { stroke: #10b981; }
+                .connector-line.tampered { stroke: #f87171; }
+                .hash-text { fill: #94a3b8; font-size: 10px; font-family: 'JetBrains Mono', monospace; }
+                .hash-text.small { fill: #64748b; font-size: 8px; }
+              </style>
+            </defs>
+          </g>
+        </svg>
+      </div>
+      <div class="tree-info">
+        <div class="info-row">
+          <span class="info-label">Tree Depth:</span>
+          <span id="treeDepth" class="info-value">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Leaf Count:</span>
+          <span id="leafCount" class="info-value">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Root Hash:</span>
+          <span id="rootHash" class="info-value hash-display">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Proof Verification Section -->
+    <section class="proof-verification-card" aria-label="Proof Verification">
+      <div class="card-header">
+        <h2 class="card-title">✅ Proof Verification</h2>
+        <p class="card-subtitle">Verify inclusion proof for any leaf in the tree</p>
+      </div>
+      <div class="verification-controls">
+        <div class="form-group">
+          <label for="proofIndex">Leaf Index:</label>
+          <input type="number" id="proofIndex" min="0" step="1" value="0" class="form-input">
+        </div>
+        <button id="generateProofBtn" class="btn-accent">Generate Proof</button>
+        <button id="verifyProofBtn" class="btn-primary">Verify Proof</button>
+      </div>
+      <div class="verification-results" id="verificationResults" style="display: none;">
+        <div class="result-item">
+          <span class="result-label">Leaf Hash:</span>
+          <span id="verifiedLeafHash" class="result-value hash-display"></span>
+        </div>
+        <div class="result-item">
+          <span class="result-label">Proof Path (sibling hashes):</span>
+          <span id="proofPath" class="result-value proof-path"></span>
+        </div>
+        <div class="result-item">
+          <span class="result-label">Root Hash:</span>
+          <span id="verifiedRootHash" class="result-value hash-display"></span>
+        </div>
+        <div class="result-item">
+          <span class="result-label">Verification Status:</span>
+          <span id="verificationStatus" class="result-status verified">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tamper Simulation Section -->
+    <section class="tamper-simulation-card" aria-label="Tamper Simulation">
+      <div class="card-header">
+        <h2 class="card-title">⚠️ Tamper Simulation</h2>
+        <p class="card-subtitle">Test tamper detection by modifying a leaf and re-verifying</p>
+      </div>
+      <div class="form-group">
+        <label for="tamperIndex">Target Leaf Index:</label>
+        <input type="number" id="tamperIndex" min="0" step="1" value="0" class="form-input">
+      </div>
+      <div class="form-group">
+        <label for="tamperData">New Data Value:</label>
+        <input type="text" id="tamperData" value="tampered-chunk-updated" class="form-input">
+      </div>
+      <button id="simulateTamperBtn" class="btn-danger">Simulate Tamper & Verify</button>
+      <div id="tamperResults" style="margin-top: 1rem; padding: 1rem; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8; display: none;"></div>
+    </section>
+  </div>
+
+  <script type="module" src="merkle-verifier.js"></script>
+</body>
+</html>

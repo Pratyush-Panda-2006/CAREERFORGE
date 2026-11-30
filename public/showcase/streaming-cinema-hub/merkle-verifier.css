@@ -1,0 +1,492 @@
+/**
+ * Streaming Cinema Hub — Merkle Verifier CSS
+ * Issue #4209 — NSoC '26 Level 3 Feature
+ * Hierarchical node connector lines, root hash status pills,
+ * and verified/tampered color highlights for the Merkle tree UI.
+ */
+
+/* --- Root Variables --- */
+:root {
+  --mvh-bg: #0f172a;
+  --mvh-card-bg: rgba(15, 23, 42, 0.8);
+  --mvh-card-border: rgba(255, 255, 255, 0.08);
+  --mvh-connector: rgba(100, 116, 139, 0.5);
+
+  --mvh-text-main: #f8fafc;
+  --mvh-text-muted: #94a3b8;
+  --mvh-text-dim: #64748b;
+
+  --mvh-color-verified: #10b981;
+  --mvh-color-verified-glow: rgba(16, 185, 129, 0.4);
+  --mvh-color-tampered: #ef4444;
+  --mvh-color-tampered-glow: rgba(239, 68, 68, 0.4);
+  --mvh-color-root: #f87171;
+  --mvh-color-root-glow: rgba(248, 113, 113, 0.4);
+  --mvh-color-proof: #3b82f6;
+  --mvh-color-proof-glow: rgba(59, 130, 246, 0.3);
+
+  --mvh-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mvh-font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+}
+
+/* --- Page Base --- */
+body {
+  background-color: var(--mvh-bg);
+  color: var(--mvh-text-main);
+  font-family: var(--mvh-font-sans);
+  min-height: 100vh;
+  padding: 2rem 1.5rem 4rem;
+}
+
+/* --- Container --- */
+.merkle-hub-container {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/* --- Header --- */
+.merkle-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid var(--mvh-card-border);
+  margin-bottom: 2rem;
+}
+
+.header-badge {
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mvh-color-proof);
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  border-radius: 9999px;
+  margin-bottom: 0.5rem;
+}
+
+.merkle-header h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+  margin-bottom: 0.5rem;
+}
+
+.merkle-header p {
+  color: var(--mvh-text-muted);
+  max-width: 680px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--mvh-text-main);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--mvh-card-border);
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.back-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+/* --- Dataset Input Card --- */
+.dataset-input-card {
+  background: var(--mvh-card-bg);
+  border: 1px solid var(--mvh-card-border);
+  border-radius: 14px;
+  padding: 1.75rem;
+  margin-bottom: 1.5rem;
+  backdrop-filter: blur(12px);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.card-header .card-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.card-header .card-subtitle {
+  font-size: 0.82rem;
+  color: var(--mvh-text-muted);
+  margin: 0;
+}
+
+.input-area {
+  margin-top: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.input-area textarea {
+  width: 100%;
+  padding: 0.75rem;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--mvh-card-border);
+  border-radius: 8px;
+  color: #fff;
+  font-family: var(--mvh-font-sans);
+  font-size: 0.92rem;
+  resize: vertical;
+  min-height: 80px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.input-area textarea:focus {
+  border-color: var(--mvh-color-proof);
+}
+
+.input-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  padding: 0.6rem 1rem;
+  font-family: var(--mvh-font-sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-primary:hover {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: var(--mvh-color-proof);
+  color: var(--mvh-color-proof);
+}
+
+.btn-secondary {
+  padding: 0.6rem 1rem;
+  font-family: var(--mvh-font-sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid var(--mvh-card-border);
+  background: transparent;
+  color: var(--mvh-text-main);
+  transition: all 0.2s;
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* --- Tree Visualizer Card --- */
+.tree-visualizer-card {
+  background: var(--mvh-card-bg);
+  border: 1px solid var(--mvh-card-border);
+  border-radius: 14px;
+  padding: 1.75rem;
+  margin-bottom: 1.5rem;
+  backdrop-filter: blur(12px);
+}
+
+.card-header.tree-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.tree-canvas-wrapper {
+  position: relative;
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
+#treeSVG {
+  width: 100%;
+  height: auto;
+  max-height: 400px;
+}
+
+.tree-info {
+  display: flex;
+  gap: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--mvh-card-border);
+  font-size: 0.85rem;
+}
+
+.info-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.info-label {
+  color: var(--mvh-text-muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.info-value {
+  color: var(--mvh-text-main);
+  font-family: var(--mvh-font-mono);
+  font-size: 0.95rem;
+}
+
+.hash-display {
+  color: var(--mvh-text-dim);
+  font-family: var(--mvh-font-mono);
+  font-size: 0.85rem;
+}
+
+/* --- Proof Verification Card --- */
+.proof-verification-card {
+  background: var(--mvh-card-bg);
+  border: 1px solid var(--mvh-card-border);
+  border-radius: 14px;
+  padding: 1.75rem;
+  margin-bottom: 1.5rem;
+  backdrop-filter: blur(12px);
+}
+
+.verification-controls {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 150px;
+}
+
+.form-group label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mvh-text-muted);
+}
+
+.form-input {
+  padding: 0.55rem 0.7rem;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--mvh-card-border);
+  border-radius: 6px;
+  color: #fff;
+  font-family: var(--mvh-font-mono);
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.form-input:focus {
+  border-color: var(--mvh-color-proof);
+}
+
+.btn-accent {
+  padding: 0.6rem 1rem;
+  font-family: var(--mvh-font-sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: rgba(59, 130, 246, 0.15);
+  color: var(--mvh-color-proof);
+  transition: all 0.2s;
+}
+
+.btn-accent:hover {
+  background: rgba(59, 130, 246, 0.25);
+  border-color: var(--mvh-color-proof);
+}
+
+.btn-primary.verify {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.btn-primary.verify:hover {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: rgba(16, 185, 129, 0.5);
+}
+
+/* Verification Results */
+.verification-results {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid var(--mvh-card-border);
+  border-radius: 8;
+}
+
+.result-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.result-item:last-child {
+  border-bottom: none;
+}
+
+.result-label {
+  color: var(--mvh-text-muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.result-value {
+  color: var(--mvh-text-main);
+}
+
+.proof-path {
+  color: var(--mvh-color-proof);
+  font-family: var(--mvh-font-mono);
+  font-size: 0.75rem;
+  overflow-x: auto;
+}
+
+/* Status badge */
+.result-status {
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.status.verified {
+  background: rgba(16, 185, 129, 0.2);
+  color: var(--mvh-color-verified);
+  border: 1px solid var(--mvh-color-verified);
+}
+
+.status.tampered {
+  background: rgba(239, 68, 68, 0.2);
+  color: var(--mvh-color-tampered);
+  border: 1px solid var(--mvh-color-tampered);
+}
+
+/* --- Tamper Simulation Card --- */
+.tamper-simulation-card {
+  background: var(--mvh-card-bg);
+  border: 1px solid var(--mvh-card-border);
+  border-radius: 14px;
+  padding: 1.75rem;
+  margin-bottom: 1.5rem;
+  backdrop-filter: blur(12px);
+}
+
+.tamper-results {
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: 6;
+  display: none;
+}
+
+.tamper-results.passed {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: var(--mvh-color-verified);
+}
+
+.tamper-results.failed {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: var(--mvh-color-tampered);
+}
+
+/* --- Responsive --- */
+@media (max-width: 860px) {
+  .merkle-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .verification-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .form-input {
+    min-width: 100%;
+  }
+
+  .tree-info {
+    gap: 1rem;
+  }
+}
+
+/* --- Animations --- */
+@keyframes pulse-green {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.8; }
+}
+
+@keyframes pulse-red {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.85; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.node-entry {
+  animation: fade-in 0.2s ease-out;
+}
+
+/* Hover states for buttons */
+.btn-primary:active,
+.btn-accent:active,
+.btn-danger:active {
+  transform: scale(0.97);
+}
+
+/* Focus visible */
+.form-input:focus-visible {
+  outline: 2px solid var(--mvh-color-proof);
+  outline-offset: 2px;
+}
