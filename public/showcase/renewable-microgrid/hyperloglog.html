@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOLIS-GRID // HyperLogLog Distinct Telemetry Estimator</title>
+  <link rel="stylesheet" href="hyperloglog.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-left">
+      <a class="back-link" href="index.html">&larr; Back to SOLIS-GRID</a>
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>SOLIS-GRID // HLL ENGINE</span>
+      </div>
+    </div>
+    <div class="comparison-badge" id="comparison-badge" data-state="idle">
+      IDLE // AWAITING STREAM
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">PROBABILISTIC CARDINALITY // 64-BIT FNV-1a + SPLITMIX64</span>
+      <h1>Renewable Microgrid HyperLogLog Estimator</h1>
+      <p>
+        Count unique Distributed Energy Resources (DERs), smart meters, and substation telemetry IDs
+        in fixed 64-byte register memory using harmonic mean estimation and leading-zero rank tracking.
+      </p>
+    </section>
+
+    <section class="stats-grid" aria-label="Cardinality Statistics">
+      <article class="stat-card stat-primary">
+        <span class="stat-label">HLL Estimated Distinct</span>
+        <strong class="stat-value" id="estimated-count">0</strong>
+        <span class="stat-sub">Harmonic mean + LinearCounting</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Exact Distinct (Set)</span>
+        <strong class="stat-value stat-cyan" id="exact-count">0</strong>
+        <span class="stat-sub">Ground-truth reference</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Observed Error Margin</span>
+        <strong class="stat-value err-good" id="error-margin-val">0.00%</strong>
+        <span class="stat-sub">Theoretical SE: <span id="theoretical-se-val">±13.00%</span> (p=6)</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Stream Events / Active Buckets</span>
+        <strong class="stat-value stat-neutral" id="total-events">0</strong>
+        <span class="stat-sub">Populated registers: <span id="active-buckets-val">0 / 64</span></span>
+      </article>
+    </section>
+
+    <section class="workspace-grid">
+      <article class="panel control-panel">
+        <div class="panel-header">
+          <h2>Telemetry Stream Ingestion</h2>
+          <span class="pill">64 Registers (p = 6)</span>
+        </div>
+
+        <label class="input-label" for="stream-input">
+          Enter node IDs or telemetry keys (comma, semicolon, or newline separated):
+        </label>
+        <textarea
+          id="stream-input"
+          class="stream-textarea"
+          rows="4"
+          placeholder="SOLAR-INV-101, WIND-TRB-04, BESS-UNIT-09, SOLAR-INV-101"
+        ></textarea>
+
+        <div class="action-row">
+          <button type="button" class="btn btn-primary" id="ingest-btn">Ingest Stream</button>
+          <button type="button" class="btn btn-secondary" id="simulate-btn">Simulate 500 DER Events</button>
+          <button type="button" class="btn btn-secondary" id="merge-btn">Merge Peer HLL</button>
+          <button type="button" class="btn btn-danger" id="reset-btn">Reset</button>
+        </div>
+
+        <div class="log-section">
+          <h3>Ingestion &amp; Register Trace</h3>
+          <div class="event-log" id="event-log" role="log" aria-live="polite">
+            <div class="log-line">[READY] 64-bucket HyperLogLog initialized (64 bytes register state).</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel heatmap-panel">
+        <div class="panel-header">
+          <h2>64-Register Bucket Heatmap Matrix</h2>
+          <div class="legend" aria-label="Leading zeros rank intensity legend">
+            <span class="legend-label">Rank &rho;:</span>
+            <span class="legend-chip rank-0">0</span>
+            <span class="legend-chip rank-1">1</span>
+            <span class="legend-chip rank-2">2</span>
+            <span class="legend-chip rank-3">3</span>
+            <span class="legend-chip rank-4">4</span>
+            <span class="legend-chip rank-5">5</span>
+            <span class="legend-chip rank-6">6</span>
+            <span class="legend-chip rank-7">7</span>
+            <span class="legend-chip rank-8">8+</span>
+          </div>
+        </div>
+
+        <div class="register-grid" id="register-grid" aria-label="64 HyperLogLog register cells"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    CAREERFORGE Isolated Showcase // Renewable Microgrid HyperLogLog Engine
+  </footer>
+
+  <script type="module" src="hyperloglog.js"></script>
+</body>
+</html>
