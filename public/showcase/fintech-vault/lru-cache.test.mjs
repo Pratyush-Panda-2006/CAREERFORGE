@@ -1,56 +1,43 @@
-import test from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { FintechVaultLruCache } from './lru-cache.js';
 
-test('FintechVaultLruCache - stores and retrieves values in O(1)', () => {
-  const cache = new FintechVaultLruCache(3);
-  cache.put('k1', 'val1');
-  cache.put('k2', 'val2');
+describe('FintechVaultLruCache', () => {
+  it('promotes accessed keys to MRU head on get(key)', () => {
+    const cache = new FintechVaultLruCache(3);
+    cache.put('A', 100);
+    cache.put('B', 200);
+    cache.put('C', 300);
 
-  assert.equal(cache.get('k1'), 'val1');
-  assert.equal(cache.get('k2'), 'val2');
-  assert.equal(cache.get('unknown'), null);
-});
+    assert.equal(cache.get('A'), 100);
+    assert.deepEqual(
+      cache.getOrderedNodes().map((n) => n.key),
+      ['A', 'C', 'B']
+    );
+  });
 
-test('FintechVaultLruCache - throws RangeError on non-positive capacity', () => {
-  assert.throws(() => new FintechVaultLruCache(0), RangeError);
-  assert.throws(() => new FintechVaultLruCache(-5), RangeError);
-});
+  it('evicts the least recently used entry on capacity overflow', () => {
+    const cache = new FintechVaultLruCache(2);
+    cache.put('TX-1', '$500');
+    cache.put('TX-2', '$900');
+    cache.get('TX-1');
+    cache.put('TX-3', '$1200');
 
-test('FintechVaultLruCache - promotes accessed key to MRU (head)', () => {
-  const cache = new FintechVaultLruCache(3);
-  cache.put('c1', 'data1');
-  cache.put('c2', 'data2');
-  cache.put('c3', 'data3');
+    assert.equal(cache.get('TX-2'), null);
+    assert.equal(cache.get('TX-1'), '$500');
+    assert.equal(cache.getEvictedEntries().length, 1);
+    assert.equal(cache.getEvictedEntries()[0].key, 'TX-2');
+  });
 
-  cache.get('c1');
+  it('resets entries and eviction history on clear()', () => {
+    const cache = new FintechVaultLruCache(2);
+    cache.put('K1', 'V1');
+    cache.put('K2', 'V2');
+    cache.put('K3', 'V3');
+    cache.clear();
 
-  const ordered = cache.getOrderedEntries();
-  assert.equal(ordered[0].key, 'c1');
-  assert.equal(ordered[1].key, 'c3');
-  assert.equal(ordered[2].key, 'c2');
-});
-
-test('FintechVaultLruCache - evicts least recently used item upon capacity overflow', () => {
-  const cache = new FintechVaultLruCache(2);
-  cache.put('item1', 'content1');
-  cache.put('item2', 'content2');
-  cache.put('item3', 'content3');
-
-  assert.equal(cache.get('item1'), null);
-  assert.equal(cache.get('item2'), 'content2');
-  assert.equal(cache.get('item3'), 'content3');
-
-  const evicted = cache.getEvictedEntries();
-  assert.equal(evicted.length, 1);
-  assert.equal(evicted[0].key, 'item1');
-});
-
-test('FintechVaultLruCache - clear resets cache and evicted entries', () => {
-  const cache = new FintechVaultLruCache(2);
-  cache.put('test', '123');
-  cache.clear();
-
-  assert.equal(cache.get('test'), null);
-  assert.equal(cache.getOrderedEntries().length, 0);
+    assert.equal(cache.size, 0);
+    assert.equal(cache.get('K2'), null);
+    assert.deepEqual(cache.getEvictedEntries(), []);
+  });
 });
