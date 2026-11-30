@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Renewable Microgrid - Distributed Raft Consensus & Leader Election State Machine</title>
+  <link rel="stylesheet" href="raft-consensus.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="raft-wrapper">
+    <!-- Header with Telemetry Summary -->
+    <header class="raft-header">
+      <div>
+        <div class="brand-badge">⚡ SOLIS-GRID CLUSTER CONSENSUS</div>
+        <h1 class="header-title">Distributed Raft Consensus & Leader Election State Machine</h1>
+        <p class="header-subtitle">
+          Multi-node fault-tolerant microgrid control cluster modeling Leader, Follower, and Candidate states,
+          randomized election timeouts, vote request RPC exchanges, and log replication commit cycles.
+        </p>
+      </div>
+
+      <div class="cluster-metrics-bar">
+        <div class="metric-pill">
+          <span class="label">Current Term</span>
+          <span class="val gold" id="metricTerm">0</span>
+        </div>
+        <div class="metric-pill">
+          <span class="label">Active Leader</span>
+          <span class="val" id="metricLeader">None</span>
+        </div>
+        <div class="metric-pill">
+          <span class="label">Quorum Reqd</span>
+          <span class="val" id="metricQuorum">3 / 5</span>
+        </div>
+        <div class="metric-pill">
+          <span class="label">Alive Nodes</span>
+          <span class="val" id="metricAlive">5</span>
+        </div>
+        <div class="metric-pill">
+          <span class="label">Committed Logs</span>
+          <span class="val" id="metricCommitted">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Cluster Management & Control Panel -->
+    <section class="control-panel">
+      <div class="panel-row">
+        <!-- Cluster Topology and Partition Controls -->
+        <div class="controls-group">
+          <span class="control-label">Cluster Size:</span>
+          <select id="selectClusterSize" class="select-input">
+            <option value="5" selected>5 Nodes (Standard Microgrid)</option>
+            <option value="3">3 Nodes (Minimal Quorum)</option>
+          </select>
+
+          <span class="control-label">Network Partition:</span>
+          <select id="selectPartition" class="select-input">
+            <option value="none" selected>Fully Connected (Normal)</option>
+            <option value="split_2_3">Minority/Majority Split ([1,2] vs [3,4,5])</option>
+            <option value="isolate_leader">Isolate Current Leader</option>
+            <option value="isolate_node1">Isolate Node 1 (Solar PV)</option>
+          </select>
+        </div>
+
+        <!-- Simulation Controls -->
+        <div class="controls-group">
+          <button id="btnAutoSim" class="btn btn-primary">▶ Auto Simulate</button>
+          <button id="btnStepSim" class="btn">⏩ Step 100ms</button>
+          <button id="btnResetCluster" class="btn btn-warning">↺ Reset Cluster</button>
+        </div>
+      </div>
+
+      <div class="panel-row" style="border-top: 1px solid var(--border-color); padding-top: 0.8rem;">
+        <!-- Microgrid Dispatch Command Replicate Input -->
+        <div class="controls-group" style="flex: 1;">
+          <span class="control-label">Dispatch Command:</span>
+          <select id="selectCommandPreset" class="select-input" style="flex: 1; max-width: 320px;">
+            <option value="DISPATCH_BESS_35MW">BESS Battery Discharge (35 MW)</option>
+            <option value="CURTAIL_WIND_15MW">Wind Turbine Curtailment (15 MW)</option>
+            <option value="SOLAR_FEED_GRID_40MW">Solar PV Feed to Central Bus (40 MW)</option>
+            <option value="ISLAND_GRID_AUTONOMOUS">Decouple to Island Mode (60.0 Hz)</option>
+            <option value="HYDRO_PEAKING_25MW">Hydro Pumped Storage Dispatch (25 MW)</option>
+          </select>
+          <button id="btnDispatchCommand" class="btn btn-success">⚡ Replicate Log Command</button>
+        </div>
+
+        <div class="controls-group">
+          <span class="control-label">Quick Trigger:</span>
+          <button id="btnTriggerElection" class="btn">🗳️ Trigger Election</button>
+          <button id="btnSendHeartbeats" class="btn">💓 Send Heartbeats</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Message Packet Travel Visualizer Area -->
+    <section class="packet-bus-area">
+      <div class="bus-header">
+        <span class="control-label">RPC Transmission Bus & Packet Travel Stream</span>
+        <span style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);" id="busStatusText">Idle</span>
+      </div>
+      <div class="packet-stream-track" id="packetStreamTrack">
+        <!-- Animated packet pills spawn here -->
+      </div>
+    </section>
+
+    <!-- Cluster Nodes Diagram Grid -->
+    <section>
+      <div class="cluster-section-title">
+        <span>Microgrid Substation Nodes Diagram</span>
+        <div style="display: flex; gap: 0.75rem; font-size: 0.75rem; color: var(--text-muted);">
+          <span><strong style="color: var(--leader-gold);">●</strong> Leader (Gold Glow)</span>
+          <span><strong style="color: var(--follower-cyan);">●</strong> Follower (Cyan Glow)</span>
+          <span><strong style="color: var(--candidate-purple);">●</strong> Candidate (Purple Glow)</span>
+          <span><strong style="color: var(--failed-red);">●</strong> Failed / Offline</span>
+        </div>
+      </div>
+
+      <div class="cluster-nodes-grid" id="clusterNodesGrid">
+        <!-- Rendered dynamically by raft-consensus.js -->
+      </div>
+    </section>
+
+    <!-- Bottom Panels: Log Replication Viewer & Live Event Logs -->
+    <section class="bottom-grid">
+      <!-- Log Replication Viewer -->
+      <div class="panel-card">
+        <h3>
+          <span>Raft Replicated Log Viewer</span>
+          <span style="font-size: 0.75rem; font-weight: 400; color: var(--text-muted);">Leader & Nodes State</span>
+        </h3>
+        <div class="log-table-container">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>Index</th>
+                <th>Term</th>
+                <th>Microgrid Command</th>
+                <th>Status</th>
+                <th>Replication Acks</th>
+              </tr>
+            </thead>
+            <tbody id="logTableBody">
+              <tr>
+                <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                  No log entries replicated yet. Click "Replicate Log Command" to propose an entry.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Live Event Log -->
+      <div class="panel-card">
+        <h3>
+          <span>Cluster State Machine Telemetry</span>
+          <button id="btnClearLogs" class="btn" style="padding: 0.2rem 0.6rem; font-size: 0.7rem;">Clear Log</button>
+        </h3>
+        <div class="event-log-box" id="eventLogBox">
+          <div class="event-line">
+            <span class="event-time">[00:00:00]</span>
+            <span class="event-tag tag-commit">SYSTEM</span>
+            Cluster initialized with Raft Consensus Engine. Ready for leader election.
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="raft-consensus.js"></script>
+</body>
+</html>
