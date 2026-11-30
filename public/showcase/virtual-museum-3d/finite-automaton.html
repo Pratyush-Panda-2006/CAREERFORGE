@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Museum 3D — Regex-to-NFA/DFA State Machine Compiler</title>
+  <link rel="stylesheet" href="finite-automaton.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand">
+      <span class="brand-glyph" aria-hidden="true">◈</span>
+      <span>LOUVRE-VIRTUAL // FINITE AUTOMATON ENGINE</span>
+    </div>
+    <div class="status-badge idle" id="status-badge">COMPILED · READY</div>
+  </header>
+
+  <main class="fa-container">
+    <section class="fa-hero">
+      <span class="hero-pill">THOMPSON ε-NFA · POWERSET DFA CONSTRUCTION</span>
+      <h1>Regex-to-Automaton Compiler &amp; Step Visualizer</h1>
+      <p>
+        Compile formal regular expressions into Thompson ε-NFAs and determinized DFAs for
+        Virtual Museum 3D catalog IDs, gallery era codes, and interactive string validation.
+      </p>
+    </section>
+
+    <section class="metrics-grid" aria-label="Automaton Compilation Metrics">
+      <article class="metric-card accent-pink">
+        <div class="metric-label">NFA States (Thompson)</div>
+        <div class="metric-value" id="metric-nfa-states">0</div>
+        <div class="metric-sub">With ε-transitions</div>
+      </article>
+      <article class="metric-card accent-cyan">
+        <div class="metric-label">Epsilon Transitions</div>
+        <div class="metric-value" id="metric-epsilon-edges">0</div>
+        <div class="metric-sub">Closure edges (ε)</div>
+      </article>
+      <article class="metric-card accent-emerald">
+        <div class="metric-label">DFA States (Powerset)</div>
+        <div class="metric-value" id="metric-dfa-states">0</div>
+        <div class="metric-sub">Subset constructed</div>
+      </article>
+      <article class="metric-card accent-amber">
+        <div class="metric-label">Alphabet Size |Σ|</div>
+        <div class="metric-value" id="metric-alphabet-size">0</div>
+        <div class="metric-sub">Distinct input symbols</div>
+      </article>
+    </section>
+
+    <section class="panel controls-panel" aria-label="Regex Compiler and Debugger Controls">
+      <div class="panel-header">
+        <h2>Compiler &amp; Step-by-Step Debugger</h2>
+        <div class="preset-bar" role="group" aria-label="Museum Regex Presets">
+          <button type="button" class="preset-chip" data-pattern="(a|b)*abb" data-sample="aabb">(a|b)*abb</button>
+          <button type="button" class="preset-chip" data-pattern="ART-[0-9]+" data-sample="ART-409">ART-[0-9]+</button>
+          <button type="button" class="preset-chip" data-pattern="(GRE|ROM|EGY)-(0|1)*" data-sample="EGY-1010">(GRE|ROM|EGY)-(0|1)*</button>
+          <button type="button" class="preset-chip" data-pattern="3D-(VR|AR)?-SCAN" data-sample="3D-VR-SCAN">3D-(VR|AR)?-SCAN</button>
+        </div>
+      </div>
+
+      <div class="input-grid">
+        <div class="field-group">
+          <label for="regex-input">Regular Expression Pattern</label>
+          <div class="input-row">
+            <input
+              type="text"
+              id="regex-input"
+              value="(a|b)*abb"
+              placeholder="e.g. (a|b)*abb or ART-[0-9]+"
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <button type="button" class="btn btn-primary" id="compile-btn">Compile Regex</button>
+          </div>
+          <p class="error-text" id="regex-error" hidden></p>
+        </div>
+
+        <div class="field-group">
+          <label for="test-string-input">Candidate Test String</label>
+          <div class="input-row">
+            <input
+              type="text"
+              id="test-string-input"
+              value="aabb"
+              placeholder="Enter candidate string..."
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <div class="btn-group">
+              <button type="button" class="btn btn-accent" id="step-btn">Step Char</button>
+              <button type="button" class="btn btn-secondary" id="simulate-btn">Simulate</button>
+              <button type="button" class="btn btn-secondary" id="autoplay-btn">Auto-Play</button>
+              <button type="button" class="btn btn-ghost" id="reset-btn">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tape-section">
+        <span class="tape-label">Input Tape:</span>
+        <div class="char-tape" id="char-tape" aria-live="polite"></div>
+      </div>
+
+      <div class="outcome-banner idle" id="outcome-banner" role="status" aria-live="polite">
+        READY — Compile a regex or step through the input string.
+      </div>
+    </section>
+
+    <section class="panel diagram-panel" aria-label="Interactive State Transition Diagram">
+      <div class="panel-header">
+        <div>
+          <h2>State Transition Diagram</h2>
+          <p class="inspector-line" id="state-inspector">Click any state node to inspect its subset and transitions.</p>
+        </div>
+        <div class="mode-toggle" role="tablist" aria-label="Automaton Representation">
+          <button type="button" class="mode-btn active" id="mode-dfa-btn" role="tab">DFA (Powerset)</button>
+          <button type="button" class="mode-btn" id="mode-nfa-btn" role="tab">ε-NFA (Thompson)</button>
+        </div>
+      </div>
+
+      <div class="legend-bar">
+        <span class="legend-item"><span class="swatch start"></span>Start State</span>
+        <span class="legend-item"><span class="swatch accept"></span>Accepting (Double Ring)</span>
+        <span class="legend-item"><span class="swatch active"></span>Active Pulse State</span>
+        <span class="legend-item"><span class="swatch epsilon"></span>ε-Transition</span>
+      </div>
+
+      <div class="svg-viewport">
+        <svg id="automaton-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Finite Automaton Graph"></svg>
+      </div>
+    </section>
+
+    <section class="bottom-grid">
+      <article class="panel">
+        <div class="panel-header">
+          <h2>DFA Transition Table (δ)</h2>
+        </div>
+        <div class="table-scroll" id="transition-table-container"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <h2>Character Execution Trace</h2>
+        </div>
+        <div class="trace-log" id="trace-log"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="fa-footer">
+    CAREERFORGE Isolated Showcase · Virtual Museum 3D Finite Automaton Compiler (NSoC '26)
+  </footer>
+
+  <script type="module" src="finite-automaton.js"></script>
+</body>
+</html>
