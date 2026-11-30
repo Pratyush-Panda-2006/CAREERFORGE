@@ -1,0 +1,634 @@
+/*
+ * Renewable Microgrid - Distributed Raft Consensus & Leader Election State Machine
+ * Stylesheet with Node State Glows (Leader Gold, Follower Cyan, Candidate Purple)
+ * and Message Packet Travel Animations
+ */
+
+:root {
+  --bg-dark: #080d1a;
+  --bg-card: rgba(15, 23, 42, 0.85);
+  --bg-card-hover: rgba(22, 34, 61, 0.95);
+  --border-color: rgba(255, 255, 255, 0.08);
+
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-accent: #38bdf8;
+
+  /* Node State Colors & Glows */
+  --leader-gold: #fbbf24;
+  --leader-glow: 0 0 25px rgba(251, 191, 36, 0.5), 0 0 50px rgba(245, 158, 11, 0.25);
+  --leader-border: #f59e0b;
+
+  --follower-cyan: #06b6d4;
+  --follower-glow: 0 0 22px rgba(6, 182, 212, 0.45), 0 0 45px rgba(14, 165, 233, 0.2);
+  --follower-border: #0ea5e9;
+
+  --candidate-purple: #c084fc;
+  --candidate-glow: 0 0 25px rgba(192, 132, 252, 0.5), 0 0 50px rgba(168, 85, 247, 0.25);
+  --candidate-border: #a855f7;
+
+  --failed-red: #f43f5e;
+  --failed-glow: 0 0 18px rgba(244, 63, 94, 0.4);
+  --failed-border: #e11d48;
+
+  --font-mono: 'JetBrains Mono', monospace, ui-monospace, SFMono-Regular, Menlo;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  min-height: 100vh;
+  padding: 1.5rem;
+  background-image:
+    radial-gradient(circle at 15% 15%, rgba(14, 165, 233, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.08) 0%, transparent 40%),
+    linear-gradient(to bottom, #070c18, #0b1120);
+}
+
+.raft-wrapper {
+  max-width: 1380px;
+  margin: 0 auto;
+}
+
+/* Header & Telemetry Summary */
+.raft-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 1.5rem;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  margin-bottom: 0.5rem;
+}
+
+.header-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.02em;
+}
+
+.header-subtitle {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  max-width: 650px;
+}
+
+.cluster-metrics-bar {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.metric-pill {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 0.6rem 1rem;
+  display: flex;
+  flex-direction: column;
+  min-width: 110px;
+}
+
+.metric-pill .label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.metric-pill .val {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #38bdf8;
+}
+
+.metric-pill .val.gold {
+  color: var(--leader-gold);
+}
+
+/* Control Panel */
+.control-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.controls-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.control-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+/* Buttons & Inputs */
+.btn {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.btn-primary {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: #0369a1;
+  box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+}
+
+.btn-warning {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: #f59e0b;
+  color: #fcd34d;
+}
+
+.btn-warning:hover {
+  background: rgba(245, 158, 11, 0.25);
+  box-shadow: 0 0 15px rgba(245, 158, 11, 0.3);
+}
+
+.btn-danger {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.btn-danger:hover {
+  background: rgba(239, 68, 68, 0.3);
+  box-shadow: 0 0 15px rgba(239, 68, 68, 0.35);
+}
+
+.btn-success {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: #10b981;
+  color: #6ee7b7;
+}
+
+.btn-success:hover {
+  background: rgba(16, 185, 129, 0.25);
+}
+
+.select-input, .text-input {
+  background: rgba(15, 23, 42, 0.9);
+  color: var(--text-main);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.select-input:focus, .text-input:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+}
+
+/* Cluster Diagram & Node Cards Grid */
+.cluster-section-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cluster-nodes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Node State Cards & Invariant Glows */
+.node-card {
+  background: var(--bg-card);
+  border: 2px solid var(--border-color);
+  border-radius: 14px;
+  padding: 1.25rem;
+  position: relative;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.node-card:hover {
+  transform: translateY(-2px);
+}
+
+/* LEADER GOLD GLOW */
+.node-card.state-leader {
+  border-color: var(--leader-border);
+  box-shadow: var(--leader-glow);
+  background: linear-gradient(145deg, rgba(251, 191, 36, 0.08), rgba(15, 23, 42, 0.9));
+  animation: leaderHeartbeatPulse 2.5s infinite alternate ease-in-out;
+}
+
+/* FOLLOWER CYAN GLOW */
+.node-card.state-follower {
+  border-color: var(--follower-border);
+  box-shadow: var(--follower-glow);
+  background: linear-gradient(145deg, rgba(6, 182, 212, 0.06), rgba(15, 23, 42, 0.9));
+}
+
+/* CANDIDATE PURPLE GLOW */
+.node-card.state-candidate {
+  border-color: var(--candidate-border);
+  box-shadow: var(--candidate-glow);
+  background: linear-gradient(145deg, rgba(192, 132, 252, 0.09), rgba(15, 23, 42, 0.9));
+  animation: candidateElectionGlow 1.2s infinite alternate ease-in-out;
+}
+
+/* FAILED RED / DIM STATE */
+.node-card.state-failed {
+  border-color: var(--failed-border);
+  box-shadow: var(--failed-glow);
+  opacity: 0.6;
+  background: rgba(30, 15, 20, 0.8);
+  filter: grayscale(0.4);
+}
+
+.node-card.partitioned {
+  border-style: dashed;
+}
+
+.node-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.node-title-group h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.node-subtext {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.node-role-badge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+}
+
+.badge-leader {
+  background: rgba(251, 191, 36, 0.2);
+  color: var(--leader-gold);
+  border: 1px solid var(--leader-gold);
+}
+
+.badge-follower {
+  background: rgba(6, 182, 212, 0.2);
+  color: var(--follower-cyan);
+  border: 1px solid var(--follower-cyan);
+}
+
+.badge-candidate {
+  background: rgba(192, 132, 252, 0.2);
+  color: var(--candidate-purple);
+  border: 1px solid var(--candidate-purple);
+}
+
+.badge-failed {
+  background: rgba(244, 63, 94, 0.2);
+  color: var(--failed-red);
+  border: 1px solid var(--failed-red);
+}
+
+.node-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 8px;
+  padding: 0.6rem;
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-name {
+  color: var(--text-muted);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+}
+
+.stat-value {
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.node-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.node-actions .btn {
+  flex: 1;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.75rem;
+  justify-content: center;
+}
+
+/* Message Packet Travel Animations */
+.packet-bus-area {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.bus-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.8rem;
+}
+
+.packet-stream-track {
+  height: 54px;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 0 1rem;
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+}
+
+.packet-pill {
+  position: absolute;
+  top: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  animation: packetTravelAnimation 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.packet-heartbeat {
+  background: rgba(251, 191, 36, 0.25);
+  color: var(--leader-gold);
+  border: 1px solid var(--leader-gold);
+  box-shadow: 0 0 15px rgba(251, 191, 36, 0.4);
+}
+
+.packet-vote {
+  background: rgba(192, 132, 252, 0.25);
+  color: var(--candidate-purple);
+  border: 1px solid var(--candidate-purple);
+  box-shadow: 0 0 15px rgba(192, 132, 252, 0.4);
+}
+
+.packet-log {
+  background: rgba(6, 182, 212, 0.25);
+  color: var(--follower-cyan);
+  border: 1px solid var(--follower-cyan);
+  box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+}
+
+/* Bottom Two-Column: Log Replication Viewer & Live Event Stream */
+.bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+@media (max-width: 900px) {
+  .bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.panel-card h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Log Replication Viewer Table */
+.log-table-container {
+  overflow-x: auto;
+  max-height: 280px;
+}
+
+.log-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  font-family: var(--font-mono);
+}
+
+.log-table th {
+  text-align: left;
+  padding: 0.5rem;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
+
+.log-table td {
+  padding: 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.commit-badge {
+  display: inline-block;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.commit-committed {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  border: 1px solid #10b981;
+}
+
+.commit-pending {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  border: 1px solid #f59e0b;
+}
+
+/* Event Logs Output */
+.event-log-box {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 0.8rem;
+  height: 260px;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.35rem;
+}
+
+.event-line {
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.event-time {
+  color: var(--text-muted);
+  margin-right: 0.4rem;
+}
+
+.event-tag {
+  font-weight: 700;
+  margin-right: 0.4rem;
+}
+
+.tag-election { color: var(--candidate-purple); }
+.tag-leader { color: var(--leader-gold); }
+.tag-commit { color: #10b981; }
+.tag-heartbeat { color: #38bdf8; }
+.tag-fail { color: var(--failed-red); }
+
+/* Keyframe Animations */
+@keyframes leaderHeartbeatPulse {
+  0% {
+    box-shadow: 0 0 15px rgba(251, 191, 36, 0.4), 0 0 30px rgba(245, 158, 11, 0.15);
+  }
+  100% {
+    box-shadow: 0 0 35px rgba(251, 191, 36, 0.75), 0 0 60px rgba(245, 158, 11, 0.35);
+  }
+}
+
+@keyframes candidateElectionGlow {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 20px rgba(192, 132, 252, 0.4);
+  }
+  100% {
+    transform: scale(1.02);
+    box-shadow: 0 0 35px rgba(192, 132, 252, 0.75);
+  }
+}
+
+@keyframes packetTravelAnimation {
+  0% {
+    left: 2%;
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    left: 90%;
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
