@@ -75,4 +75,3 @@ export function createAudioAdapter(context) {
     cancel() { for (const voice of voices) { try { voice.stop(); } catch {} } voices.clear(); }
   };
 }
-
