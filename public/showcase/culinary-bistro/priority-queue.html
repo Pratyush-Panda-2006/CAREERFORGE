@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Culinary Bistro - Priority Event Queue & Backpressure Dispatcher</title>
+  <link rel="stylesheet" href="priority-queue.css">
+</head>
+<body>
+  <div class="pq-container">
+    <header class="pq-header">
+      <h1 class="pq-title">Culinary Bistro Priority Queue</h1>
+      <p class="pq-subtitle">Binary min-heap with token-bucket dispatch pacing</p>
+    </header>
+
+    <section class="pq-controls">
+      <form class="pq-enqueue-form">
+        <div class="pq-form-group">
+          <label class="pq-form-label">Task Payload</label>
+          <input type="text" class="pq-form-input" id="pq-payload" placeholder="e.g. Roast duck order Table 3" required>
+        </div>
+
+        <div class="pq-form-group">
+          <label class="pq-form-label">Priority</label>
+          <select class="pq-form-select" id="pq-priority">
+            <option value="1">Urgent</option>
+            <option value="2">High</option>
+            <option value="3">Normal</option>
+            <option value="4">Low</option>
+          </select>
+        </div>
+
+        <button type="submit" class="pq-btn pq-btn-enqueue">Enqueue</button>
+      </form>
+
+      <div class="pq-rate-control">
+        <label class="pq-form-label">Dispatch Rate (ms per event)</label>
+        <input type="range" class="pq-range" id="pq-rate" min="50" max="5000" step="50" value="200">
+        <span class="pq-rate-value" id="pq-rate-value">200</span> ms
+      </div>
+    </section>
+
+    <section class="pq-metrics">
+      <div class="pq-metric-card">
+        <h3 class="pq-metric-title">Queue Depth</h3>
+        <div class="pq-progress-bar">
+          <div class="pq-progress-fill" id="pq-depth-fill" style="width: 0%"></div>
+        </div>
+        <span class="pq-metric-value" id="pq-depth-value">0</span> / <span class="pq-metric-capacity" id="pq-depth-capacity">∞</span>
+      </div>
+
+      <div class="pq-metric-card">
+        <h3 class="pq-metric-title">Processed Events</h3>
+        <div class="pq-progress-bar">
+          <div class="pq-progress-fill" id="pq-processed-fill" style="width: 0%"></div>
+        </div>
+        <span class="pq-metric-value" id="pq-processed-value">0</span>
+      </div>
+    </section>
+
+    <section class="pq-event-feed">
+      <h3 class="pq-feed-title">Event Feed (Dequeued)</h3>
+      <div class="pq-feed-list" id="pq-event-list">
+        <div class="empty-state">Queue empty — enqueue tasks to begin</div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { CulinaryBistroPriorityQueue } from './priority-queue.js';
+
+    const queue = new CulinaryBistroPriorityQueue({ capacity: 50 });
+
+    // DOM elements
+    const payloadInput = document.getElementById('pq-payload');
+    const prioritySelect = document.getElementById('pq-priority');
+    const enqueueBtn = document.querySelector('.pq-btn-enqueue');
+    const rateInput = document.getElementById('pq-rate');
+    const rateValue = document.getElementById('pq-rate-value');
+    const depthFill = document.getElementById('pq-depth-fill');
+    const depthValue = document.getElementById('pq-depth-value');
+    const depthCapacity = document.getElementById('pq-depth-capacity');
+    const processedFill = document.getElementById('pq-processed-fill');
+    const processedValue = document.getElementById('pq-processed-value');
+    const eventList = document.getElementById('pq-event-list');
+    const rateSlider = document.getElementById('pq-rate');
+
+    // Render helper for feed items
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function priorityBadgeClass(priority) {
+      switch (priority) {
+        case '1': return 'pq-badge-urgent';
+        case '2': return 'pq-badge-high';
+        case '3': return 'pq-badge-normal';
+        case '4': return 'pq-badge-low';
+        default: return '';
+      }
+    }
+
+    function createFeedItem(entry) {
+      const div = document.createElement('div');
+      div.className = 'pq-feed-item';
+      const ts = new Date().toLocaleTimeString();
+      div.innerHTML = `
+        <span class="pq-feed-time">${ts}</span>
+        <span class="pq-feed-badge ${priorityBadgeClass(entry.priority)}">${getPriorityLabel(entry.priority)}</span>
+        <span class="pq-feed-payload">${escapeHtml(String(entry.item))}</span>
+      `;
+      return div;
+    }
+
+    function getPriorityLabel(num) {
+      const map = { '1': 'Urgent', '2': 'High', '3': 'Normal', '4': 'Low' };
+      return map[num] || num;
+    }
+
+    // Enqueue form submission
+    async function handleEnqueue(e) {
+      e.preventDefault();
+      const payload = payloadInput.value.trim();
+      if (!payload) return;
+
+      const priority = parseInt(prioritySelect.value, 10);
+      const enqueued = queue.enqueue(payload, priority);
+
+      if (!enqueued) {
+        alert('Queue at capacity! Dequeue some items first.');
+        return;
+      }
+
+      payloadInput.value = '';
+      updateMetrics();
+      renderFeed();
+    }
+
+    // Update UI metrics
+    function updateMetrics() {
+      const size = queue.size() - 1; // -1 for unused index 0
+      const percent = Math.min(100, (size / Math.max(1, 50)) * 100); // capacity=50
+      depthFill.style.width = `${percent}%`;
+      depthValue.textContent = size;
+      depthCapacity.textContent = queue.capacity === Infinity ? '∞' : queue.capacity;
+
+      const total = Math.max(0, queue.size() - 1 + (/* processed would come from dispatcher */ 0));
+      // processed count tracked by dispatcher below
+      const pPercent = Math.min(100, (processedValue.dataset.total || 0) / Math.max(1, 100) * 100);
+      processedFill.style.width = `${pPercent}%`;
+      processedValue.textContent = processedValue.dataset.total || 0;
+    }
+
+    // Render the event feed
+    function renderFeed() {
+      eventList.innerHTML = '';
+      const size = queue.size() - 1;
+      if (size < 2) {
+        eventList.innerHTML = '<div class="empty-state">Queue empty — enqueue tasks to begin</div>';
+        return;
+      }
+
+      // Show only the most recent items, preserving heap order
+      const items = [];
+      for (let i = 1; i < queue.heap.length; i++) {
+        items.push({ item: queue.heap[i].item, priority: queue.heap[i].priority });
+      }
+
+      // Items are already in heap order (not fully sorted), but we can display dequeue order
+      // by simply iterating the current heap state
+      eventList.innerHTML = '';
+      if (items.length === 0) {
+        eventList.innerHTML = '<div class="empty-state">Queue empty — enqueue tasks to begin</div>';
+        return;
+      }
+
+      items.slice().reverse().forEach(entry => {
+        const div = createFeedItem(entry);
+        eventList.prepend(div);
+      });
+    }
+
+    // Initialize
+    updateMetrics();
+
+    // Event listeners
+    enqueueBtn.addEventListener('click', handleEnqueue);
+
+    payloadInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') handleEnqueue(e);
+    });
+
+    rateSlider.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      rateValue.textContent = val;
+    });
+
+    // Start dispatcher with rate from slider
+    const dispatcher = queue.startDispatcher(
+      parseInt(rateSlider.value, 10),
+      async (item) => {
+        // Simulate processing
+        await new Promise(resolve => setTimeout(resolve, 10));
+        // Update processed count
+        const current = parseInt(processedValue.dataset.total || '0', 10) + 1;
+        processedValue.dataset.total = String(current);
+        processedValue.textContent = current;
+
+        // Add to feed
+        const entry = { item, priority: queue.heap[1] ? queue.heap[1].priority : 0 };
+        const div = createFeedItem(entry);
+        eventList.prepend(div);
+
+        updateMetrics();
+      }
+    );
+
+    // Dispatch queued items when enqueued (manual dispatch trigger)
+    enqueueBtn.addEventListener('click', () => {
+      // Process next item immediately if dispatcher is running
+      // The dispatcher loop runs continuously; items are consumed at the rate limit
+    });
+
+    // Live metrics update via interval
+    setInterval(updateMetrics, 200);
+  </script>
+</body>
+</html>
