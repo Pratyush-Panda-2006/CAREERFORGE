@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Synapse Academy — HyperLogLog Cardinality Estimator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./hyperloglog.css" />
+</head>
+<body class="hll-body">
+  <div class="hll-shell" data-hll-app>
+    <nav class="top-nav" aria-label="Breadcrumb">
+      <a href="index.html" class="back-link">← Back to Synapse Academy</a>
+      <span class="engine-badge">// CORE PROBABILISTIC ENGINE</span>
+    </nav>
+
+    <header class="hll-header">
+      <div class="hll-title-group">
+        <p class="eyebrow">EDTECH ACADEMY · STREAMING CARDINALITY LAB</p>
+        <h1>HyperLogLog Distinct Element Estimator</h1>
+        <p class="hll-subtitle">
+          Fixed-memory distinct learner &amp; telemetry counter powered by 32/64-bit avalanche hashing,
+          leading-zeros rank bucketing ρ(w), harmonic mean estimation with LinearCounting, and
+          idempotent register merging.
+        </p>
+      </div>
+      <div class="comparison-badge" id="comparison-badge" data-status="idle" aria-live="polite">
+        Awaiting Learner Stream
+      </div>
+    </header>
+
+    <section class="stats-grid" aria-label="Cardinality display statistics">
+      <article class="stat-card stat-card--primary">
+        <span class="stat-label">Estimated Cardinality</span>
+        <strong class="stat-value" id="estimated-count">0</strong>
+        <span class="stat-meta">Harmonic mean + LinearCounting</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Exact Unique Count</span>
+        <strong class="stat-value" id="exact-count">0</strong>
+        <span class="stat-meta">Reference Set&lt;string&gt; ground truth</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Error Margin Readout</span>
+        <strong class="stat-value" id="error-margin">0.00%</strong>
+        <span class="stat-meta" id="theoretical-error">±1.63% (1.04 / √4096)</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Stream Events &amp; Footprint</span>
+        <strong class="stat-value" id="total-events">0</strong>
+        <span class="stat-meta">
+          Buckets: <span id="active-buckets">0 / 4,096</span> · RAM: <span id="memory-bytes">4,096 B</span>
+        </span>
+      </article>
+    </section>
+
+    <section class="controls-panel" aria-label="Stream ingestion controls">
+      <form id="stream-form" class="stream-form">
+        <div class="input-col">
+          <label for="stream-input">Stream Ingestion Input (comma- or newline-separated learner or course IDs)</label>
+          <div class="input-row">
+            <input
+              type="text"
+              id="stream-input"
+              placeholder="e.g. learner-1042, cuda-lab-07, quiz-transformers-q1"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="submit" class="btn btn-primary">Ingest Stream</button>
+          </div>
+        </div>
+
+        <div class="config-col">
+          <div class="select-group">
+            <label for="precision-select">Register Precision (p)</label>
+            <select id="precision-select">
+              <option value="6">p = 6 (64 Registers · Direct)</option>
+              <option value="10">p = 10 (1,024 Registers)</option>
+              <option value="12" selected>p = 12 (4,096 Registers)</option>
+            </select>
+          </div>
+
+          <div class="select-group">
+            <label for="hash-bits-select">Hash Width</label>
+            <select id="hash-bits-select">
+              <option value="64" selected>64-bit SplitMix64</option>
+              <option value="32">32-bit Murmur3</option>
+            </select>
+          </div>
+        </div>
+      </form>
+
+      <div class="preset-bar" aria-label="Sample EdTech stream presets">
+        <span class="preset-label">Presets:</span>
+        <button type="button" class="preset-chip" data-stream-preset="cohort">Cohort Check-ins</button>
+        <button type="button" class="preset-chip" data-stream-preset="labs">CUDA Lab Runs</button>
+        <button type="button" class="preset-chip" data-stream-preset="quizzes">Quiz Attempts</button>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" class="btn btn-secondary" id="batch-100-btn">+100 Unique</button>
+        <button type="button" class="btn btn-secondary" id="batch-1000-btn">+1,000 Unique</button>
+        <button type="button" class="btn btn-secondary" id="batch-5000-btn">+5,000 Unique</button>
+        <button type="button" class="btn btn-secondary" id="dup-wave-btn">Replay 500 Duplicates</button>
+        <button type="button" class="btn btn-accent" id="merge-cohort-btn">Merge Cohort Shard (+500)</button>
+        <button type="button" class="btn btn-ghost" id="reset-btn">Reset Registers</button>
+      </div>
+
+      <div class="telemetry-strip">
+        <span class="status-banner" id="status-banner" data-tone="info" role="status">
+          Engine ready. Ingest learner IDs or stream a synthetic cohort wave.
+        </span>
+        <code class="hash-readout" id="last-hash-readout">No learner events hashed yet.</code>
+      </div>
+    </section>
+
+    <section class="heatmap-panel" aria-label="64-Register Bucket Heatmap Grid">
+      <div class="heatmap-header">
+        <div>
+          <h2>64-Register Bucket Cell Matrix</h2>
+          <p class="heatmap-caption">
+            Each cell shows the maximum observed leading-zeros rank ρ(w). For p &gt; 6, registers fold into 64 super-buckets.
+          </p>
+        </div>
+        <div class="intensity-legend" aria-label="Leading-zeros intensity color ramp">
+          <span>ρ = 0</span>
+          <span class="legend-swatch" data-intensity="0" title="ρ = 0"></span>
+          <span class="legend-swatch" data-intensity="1" title="ρ = 1"></span>
+          <span class="legend-swatch" data-intensity="2" title="ρ = 2"></span>
+          <span class="legend-swatch" data-intensity="3" title="ρ = 3"></span>
+          <span class="legend-swatch" data-intensity="4" title="ρ = 4–5"></span>
+          <span class="legend-swatch" data-intensity="5" title="ρ = 6–7"></span>
+          <span class="legend-swatch" data-intensity="6" title="ρ = 8–9"></span>
+          <span class="legend-swatch" data-intensity="7" title="ρ = 10–11"></span>
+          <span class="legend-swatch" data-intensity="8" title="ρ ≥ 12"></span>
+          <span>ρ ≥ 12</span>
+        </div>
+      </div>
+
+      <div class="register-heatmap" id="register-heatmap" role="grid" aria-label="64-register bucket heatmap"></div>
+    </section>
+  </div>
+
+  <script type="module" src="./hyperloglog.js"></script>
+</body>
+</html>
