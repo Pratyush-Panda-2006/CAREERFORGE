@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YIELD MATRIX Code Snippets</title>
+  <link rel="stylesheet" href="copy-code-block.css">
+</head>
+<body>
+  <main>
+    <a href="index.html">&larr; Back to YIELD MATRIX</a>
+    <h1>Code snippets</h1>
+    <p>Small helpers behind the YIELD MATRIX numbers. Each box has line numbers and a copy button that copies the code only, without the numbers.</p>
+
+    <section class="snippet" data-snippet="APY from APR" aria-labelledby="s1-title">
+      <div class="bar">
+        <span class="lang">JavaScript</span>
+        <h2 id="s1-title">APY from APR <span class="file">apy.js</span></h2>
+        <div class="copy-wrap">
+          <button type="button" class="copy"><span class="copy-text">Copy</span><span class="visually-hidden"> APY from APR snippet</span></button>
+          <span class="tip" aria-hidden="true">Copied to clipboard</span>
+        </div>
+      </div>
+      <pre class="code" tabindex="0" role="region" aria-labelledby="s1-title"><code data-lang="js">// Turn a simple APR into the APY you get when rewards are compounded.
+export function aprToApy(apr, periodsPerYear = 365) {
+  if (apr &lt; 0 || periodsPerYear &lt;= 0) throw new RangeError('apr must be 0 or more and periods above 0');
+  return (1 + apr / periodsPerYear) ** periodsPerYear - 1;
+}
+
+const daily = aprToApy(0.12);      // about 0.1275, so 12.75% APY
+const weekly = aprToApy(0.12, 52); // about 0.1273
+</code></pre>
+    </section>
+
+    <section class="snippet" data-snippet="impermanent loss" aria-labelledby="s2-title">
+      <div class="bar">
+        <span class="lang">Python</span>
+        <h2 id="s2-title">Impermanent loss <span class="file">il.py</span></h2>
+        <div class="copy-wrap">
+          <button type="button" class="copy"><span class="copy-text">Copy</span><span class="visually-hidden"> impermanent loss snippet</span></button>
+          <span class="tip" aria-hidden="true">Copied to clipboard</span>
+        </div>
+      </div>
+      <pre class="code" tabindex="0" role="region" aria-labelledby="s2-title"><code data-lang="py">from math import sqrt
+
+def impermanent_loss(price_ratio):
+    """Loss of a 50/50 pool against just holding, after the price moves by price_ratio."""
+    if price_ratio &lt;= 0:
+        raise ValueError("price_ratio must be above 0")
+    return 2 * sqrt(price_ratio) / (1 + price_ratio) - 1
+
+print(f"{impermanent_loss(2):.2%}")  # -5.72% when one token doubles
+</code></pre>
+    </section>
+
+    <section class="snippet" data-snippet="slippage guard" aria-labelledby="s3-title">
+      <div class="bar">
+        <span class="lang">Solidity</span>
+        <h2 id="s3-title">Slippage guard <span class="file">MinOut.sol</span></h2>
+        <div class="copy-wrap">
+          <button type="button" class="copy"><span class="copy-text">Copy</span><span class="visually-hidden"> slippage guard snippet</span></button>
+          <span class="tip" aria-hidden="true">Copied to clipboard</span>
+        </div>
+      </div>
+      <pre class="code" tabindex="0" role="region" aria-labelledby="s3-title"><code data-lang="sol">// Smallest output a swap may return before it should revert.
+function minAmountOut(uint256 quotedOut, uint256 slippageBps) internal pure returns (uint256) {
+    require(slippageBps &lt;= 10_000, "slippage above 100%");
+    return quotedOut * (10_000 - slippageBps) / 10_000;
+}
+</code></pre>
+    </section>
+
+    <p id="copy-status" class="status" role="status"></p>
+  </main>
+  <script type="module" src="copy-code-block.js"></script>
+</body>
+</html>
