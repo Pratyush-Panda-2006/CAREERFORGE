@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luxury Realms — Sequence CRDT Collaborative Buffer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="crdt-buffer.css" />
+</head>
+<body>
+  <div class="crdt-shell" data-luxury-crdt>
+    <nav class="top-nav" aria-label="Breadcrumb">
+      <a href="index.html" class="back-link">&larr; Back to Aura Realms</a>
+      <span class="brand-pill">Luxury Realms • Distributed State Engine</span>
+    </nav>
+
+    <header class="crdt-header">
+      <h1>Sequence <span>CRDT</span> Collaborative Buffer</h1>
+      <p>
+        Decentralized concierge manifest replication powered by arbitrary-precision fractional indexing and
+        Lamport logical timestamps. Edit both replicas concurrently and synchronize in any order.
+      </p>
+    </header>
+
+    <!-- Telemetry & Network Control Strip -->
+    <section class="panel-surface control-bar" aria-label="Convergence status and network synchronization controls">
+      <div class="status-cluster">
+        <span class="status-caption">Replica Convergence</span>
+        <span id="convergenceBadge" class="convergence-badge badge-converged" role="status" aria-live="polite">
+          CONVERGED — IDENTICAL STATE
+        </span>
+      </div>
+
+      <div class="action-cluster">
+        <label class="mode-control" for="networkModeSelect">
+          <span>Network Link</span>
+          <select id="networkModeSelect" class="luxury-select">
+            <option value="partitioned" selected>Partitioned (Manual Sync)</option>
+            <option value="auto">Live Mesh (Auto-Sync)</option>
+          </select>
+        </label>
+
+        <button type="button" id="syncNetworkBtn" class="btn btn-gold" disabled>
+          Sync Network
+        </button>
+        <button type="button" id="shuffleSyncBtn" class="btn btn-outline" disabled title="Deliver queued operations in randomized out-of-order sequence">
+          Out-of-Order Sync
+        </button>
+        <button type="button" id="simulateConflictBtn" class="btn btn-outline">
+          Simulate Conflict
+        </button>
+        <button type="button" id="toggleDrawerBtn" class="btn btn-ghost" aria-expanded="false" aria-controls="opLogDrawer">
+          Inspect Op Log <span id="drawerCountBadge" class="drawer-count-pill">0 ops</span>
+        </button>
+        <button type="button" id="resetBuffersBtn" class="btn btn-subtle">
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <!-- Synchronized Editor Split Containers & Packet Travel Channel -->
+    <main class="split-workspace" aria-label="Dual simulated collaborative editors">
+      <!-- Client A -->
+      <section class="panel-surface replica-card replica-a" aria-labelledby="clientATitle">
+        <header class="replica-header">
+          <div>
+            <span class="replica-eyebrow">Replica Site • Geneva Desk</span>
+            <h2 id="clientATitle">Client A</h2>
+          </div>
+          <span id="clockBadgeA" class="lamport-pill" title="Lamport Logical Clock">L = 0</span>
+        </header>
+
+        <label class="sr-only" for="editorClientA">Client A collaborative text buffer</label>
+        <textarea
+          id="editorClientA"
+          class="replica-textarea"
+          rows="10"
+          spellcheck="false"
+          placeholder="Type concierge itinerary notes in Client A..."
+        ></textarea>
+
+        <footer class="replica-footer">
+          <span id="statsClientA" class="replica-stats">0 chars · 0 nodes (0 tombstones)</span>
+          <span class="site-id-tag">siteId: Client-A</span>
+        </footer>
+      </section>
+
+      <!-- Operation Packet Travel Indicator -->
+      <aside id="packetChannel" class="panel-surface packet-channel" aria-label="Operation packet travel indicator">
+        <div class="channel-header">
+          <span class="channel-title">Replication Wire</span>
+          <span id="deliveredCounter" class="delivered-pill">0 delivered</span>
+        </div>
+
+        <div class="travel-lane">
+          <div class="lane-meta">
+            <span class="lane-dir">Client A &rarr; Client B</span>
+            <span id="laneAtoBCount" class="lane-count">0 queued</span>
+          </div>
+          <div class="wire-track" aria-hidden="true">
+            <span class="wire-pulse pulse-right"></span>
+          </div>
+          <div id="laneAtoBPackets" class="packet-pills">
+            <span class="lane-empty">Channel clear</span>
+          </div>
+        </div>
+
+        <div class="travel-lane">
+          <div class="lane-meta">
+            <span class="lane-dir">Client B &rarr; Client A</span>
+            <span id="laneBtoACount" class="lane-count">0 queued</span>
+          </div>
+          <div class="wire-track" aria-hidden="true">
+            <span class="wire-pulse pulse-left"></span>
+          </div>
+          <div id="laneBtoAPackets" class="packet-pills">
+            <span class="lane-empty">Channel clear</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Client B -->
+      <section class="panel-surface replica-card replica-b" aria-labelledby="clientBTitle">
+        <header class="replica-header">
+          <div>
+            <span class="replica-eyebrow">Replica Site • Seychelles Desk</span>
+            <h2 id="clientBTitle">Client B</h2>
+          </div>
+          <span id="clockBadgeB" class="lamport-pill" title="Lamport Logical Clock">L = 0</span>
+        </header>
+
+        <label class="sr-only" for="editorClientB">Client B collaborative text buffer</label>
+        <textarea
+          id="editorClientB"
+          class="replica-textarea"
+          rows="10"
+          spellcheck="false"
+          placeholder="Type concurrent edits in Client B..."
+        ></textarea>
+
+        <footer class="replica-footer">
+          <span id="statsClientB" class="replica-stats">0 chars · 0 nodes (0 tombstones)</span>
+          <span class="site-id-tag">siteId: Client-B</span>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <!-- Operation Log Inspect Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
+  <aside
+    id="opLogDrawer"
+    class="op-drawer"
+    role="dialog"
+    aria-modal="false"
+    aria-hidden="true"
+    aria-labelledby="opDrawerTitle"
+  >
+    <header class="drawer-header">
+      <div>
+        <span class="replica-eyebrow">CRDT Wire Inspector</span>
+        <h2 id="opDrawerTitle">Operation Log &amp; Fractional Positions</h2>
+      </div>
+      <button type="button" id="closeDrawerBtn" class="drawer-close" aria-label="Close operation log drawer">&times;</button>
+    </header>
+
+    <div class="drawer-filters" role="tablist" aria-label="Filter operation log">
+      <button type="button" class="filter-tab is-active" data-log-filter="all">All Ops</button>
+      <button type="button" class="filter-tab" data-log-filter="in-flight">In-Flight</button>
+      <button type="button" class="filter-tab" data-log-filter="delivered">Delivered</button>
+      <button type="button" class="filter-tab" data-log-filter="nodes">CRDT Nodes</button>
+    </div>
+
+    <div id="opLogList" class="drawer-body" aria-live="polite"></div>
+  </aside>
+
+  <script type="module" src="crdt-buffer.js"></script>
+</body>
+</html>
