@@ -5,8 +5,10 @@ import {
   X,
   Compass,
   Code2,
+  LayoutDashboard,
   Trophy,
   Award,
+  ShieldCheck,
   ChevronRight,
   GitBranch,
   ExternalLink,
@@ -31,16 +33,25 @@ export default function Navbar() {
     {
       label: 'Projects & Bounties',
       path: '/projects',
-      description: '40 production-grade showcase templates',
+      description: '40 production-grade showcase templates & issues',
       icon: Code2,
       color: 'text-cyan-400',
       bgColor: 'bg-cyan-400/10 border-cyan-400/25',
       badge: '40 APPS',
     },
     {
+      label: 'Dashboard',
+      path: '/dashboard',
+      description: 'Submit PRs, track status & earn points',
+      icon: LayoutDashboard,
+      color: 'text-amber-300',
+      bgColor: 'bg-amber-400/10 border-amber-400/25',
+      badge: 'TRACKER',
+    },
+    {
       label: 'Leaderboard',
       path: '/leaderboard',
-      description: 'Live rankings by verified merged PRs',
+      description: 'Live rankings by verified points & PRs',
       icon: Trophy,
       color: 'text-emerald-400',
       bgColor: 'bg-emerald-400/10 border-emerald-400/25',
@@ -49,11 +60,20 @@ export default function Navbar() {
     {
       label: 'Certificates',
       path: '/certificates',
-      description: 'Verifiable open-source skill credentials',
+      description: 'Claim & download verifiable credentials',
       icon: Award,
       color: 'text-purple-400',
       bgColor: 'bg-purple-400/10 border-purple-400/25',
-      badge: 'VERIFIED',
+      badge: 'EARN',
+    },
+    {
+      label: 'Verify',
+      path: '/verify',
+      description: 'Public recruiter certificate verification',
+      icon: ShieldCheck,
+      color: 'text-emerald-300',
+      bgColor: 'bg-emerald-500/10 border-emerald-500/25',
+      badge: 'PUBLIC',
     },
   ];
 
@@ -87,7 +107,7 @@ export default function Navbar() {
         </Link>
 
         {/* Center Desktop Navigation Links (Visible on Large Screens) */}
-        <nav className="hidden lg:flex items-center space-x-6 xl:space-x-8 absolute left-1/2 -translate-x-1/2">
+        <nav className="hidden lg:flex items-center justify-center flex-1 px-6 space-x-5 xl:space-x-7">
           {navItems.map((item) => (
             <NavLink
               key={item.path}

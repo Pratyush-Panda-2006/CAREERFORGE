@@ -1,11 +1,29 @@
-import { useState } from 'react';
-import { Search, Code2, Tag, Layers, Terminal, ExternalLink, GitBranch } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Search,
+  Code2,
+  Tag,
+  Layers,
+  Terminal,
+  ExternalLink,
+  GitBranch,
+  Sparkles,
+  BookOpen,
+  ArrowRight,
+  X,
+  CheckCircle2,
+  HelpCircle,
+} from 'lucide-react';
 
 interface Issue {
   id: string;
   title: string;
   level: string;
   levelColor: string;
+  description?: string;
+  skills?: string[];
+  guidelines?: string;
 }
 
 interface Project {
@@ -666,147 +684,448 @@ const projectsData: Project[] = [
 
 export default function Projects() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedLevel, setSelectedLevel] = useState<string>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [activeModal, setActiveModal] = useState<{ project: Project; issue: Issue } | null>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveModal(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const categories = Array.from(
+    new Map(projectsData.map((p) => [p.category, p.categoryLabel])).entries()
+  );
 
   const filteredProjects = projectsData.filter((project) => {
+    const query = searchQuery.trim().toLowerCase();
     const matchesSearch =
-      project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      project.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      project.tags.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase()));
-    return matchesSearch;
+      !query ||
+      project.title.toLowerCase().includes(query) ||
+      project.categoryLabel.toLowerCase().includes(query) ||
+      project.description.toLowerCase().includes(query) ||
+      project.tags.some((tag) => tag.toLowerCase().includes(query)) ||
+      project.issues.some(
+        (issue) =>
+          issue.title.toLowerCase().includes(query) ||
+          issue.id.toLowerCase().includes(query)
+      );
+
+    const matchesLevel =
+      selectedLevel === 'all' ||
+      project.issues.some((issue) => issue.level === selectedLevel);
+
+    const matchesCategory =
+      selectedCategory === 'all' || project.category === selectedCategory;
+
+    return matchesSearch && matchesLevel && matchesCategory;
   });
+
+  const beginnerIssuesCount = projectsData.filter((p) =>
+    p.issues.some((i) => i.level === 'Beginner')
+  ).length;
+  const intermediateIssuesCount = projectsData.filter((p) =>
+    p.issues.some((i) => i.level === 'Intermediate')
+  ).length;
+  const advancedIssuesCount = projectsData.filter((p) =>
+    p.issues.some((i) => i.level === 'Advanced')
+  ).length;
 
   return (
     <div className="px-4 sm:px-6 md:px-12 pt-4 sm:pt-8 pb-16 max-w-7xl mx-auto w-full relative z-10">
+      {/* Contributor Journey CTA Banner */}
+      <div className="mb-6 liquid-glass rounded-2xl p-4 sm:p-5 border border-amber-400/30 bg-amber-400/[0.04] flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-blur-fade-up">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-400 flex-shrink-0">
+            <Sparkles size={18} />
+          </div>
+          <div>
+            <h4 className="text-sm font-bold text-white">Contribute &amp; Get Career Proof</h4>
+            <p className="text-xs text-gray-300 font-light">
+              Submit your PRs to our showcase projects, earn verified points, and climb the leaderboard.
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/dashboard"
+          className="bg-amber-400 hover:bg-amber-300 text-black px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95 whitespace-nowrap"
+        >
+          <span>Open Contributor Dashboard</span>
+          <ArrowRight size={14} />
+        </Link>
+      </div>
+
       {/* Header */}
       <div className="mb-6 sm:mb-8 animate-blur-fade-up" style={{ animationDelay: '100ms' }}>
         <div className="flex items-center gap-2 text-xs font-mono text-amber-400 mb-2 uppercase tracking-wider">
           <Terminal size={14} />
-          <span>// ISOLATED WEBSITE SHOWCASE DIRECTORY</span>
+          <span>// OPEN SOURCE PROJECT &amp; ISSUE DISCOVERY</span>
         </div>
         <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white mb-3 break-words">
-          Open Source Projects &amp; Website Showcase
+          Open Source Projects &amp; Bounties
         </h1>
         <p className="text-gray-400 max-w-3xl text-xs sm:text-sm md:text-base leading-relaxed font-light">
-          Explore isolated website project templates built under <code className="text-amber-300 bg-white/5 px-1.5 py-0.5 rounded font-mono">public/showcase/</code>. Preview live static sites, claim open issues, and submit PRs without altering core platform code.
+          Explore production-grade showcase website templates under <code className="text-amber-300 bg-white/5 px-1.5 py-0.5 rounded font-mono">public/showcase/</code>. Discover beginner-friendly issues, review guidelines, and submit verified contributions for career credentials.
         </p>
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-between items-stretch sm:items-center mb-6 sm:mb-8 animate-blur-fade-up" style={{ animationDelay: '200ms' }}>
-        {/* Search */}
-        <div className="relative flex-1 max-w-full sm:max-w-md">
-          <Search size={18} className="absolute left-3.5 top-3 text-gray-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by tech stack, title, or keywords..."
-            className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-white/30 backdrop-blur-md transition-colors min-h-[42px]"
-          />
+      <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 justify-between items-stretch lg:items-center mb-6 sm:mb-8 animate-blur-fade-up" style={{ animationDelay: '200ms' }}>
+        {/* Search + Category Select */}
+        <div className="flex flex-col sm:flex-row gap-2.5 flex-1">
+          <div className="relative flex-1 max-w-full lg:max-w-md">
+            <Search size={18} className="absolute left-3.5 top-3 text-gray-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by tech stack, project title, or issue..."
+              className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-white/30 backdrop-blur-md transition-colors min-h-[42px]"
+            />
+          </div>
+
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            aria-label="Filter by project category"
+            className="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-mono text-gray-200 focus:outline-none focus:border-white/30 min-h-[42px]"
+          >
+            <option value="all" className="bg-black text-white">
+              All Categories ({categories.length})
+            </option>
+            {categories.map(([catKey, catLabel]) => (
+              <option key={catKey} value={catKey} className="bg-black text-white">
+                {catLabel}
+              </option>
+            ))}
+          </select>
         </div>
 
-        {/* Filter Strip */}
+        {/* Difficulty Filter Strip */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
           <button
             type="button"
-            className="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all bg-white text-black shadow-lg shadow-white/10 min-h-[36px]"
+            onClick={() => setSelectedLevel('all')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-mono font-medium whitespace-nowrap transition-all cursor-pointer ${
+              selectedLevel === 'all'
+                ? 'bg-white text-black font-semibold shadow-lg shadow-white/10'
+                : 'bg-white/5 text-gray-400 hover:text-white border border-white/10'
+            }`}
           >
             All Projects ({projectsData.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedLevel('Beginner')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-mono font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+              selectedLevel === 'Beginner'
+                ? 'bg-emerald-500 text-black font-semibold shadow-lg shadow-emerald-500/20'
+                : 'bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/30'
+            }`}
+          >
+            <Sparkles size={12} />
+            <span>Beginner-Friendly ({beginnerIssuesCount})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedLevel('Intermediate')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-mono font-medium whitespace-nowrap transition-all cursor-pointer ${
+              selectedLevel === 'Intermediate'
+                ? 'bg-cyan-500 text-black font-semibold shadow-lg shadow-cyan-500/20'
+                : 'bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 border border-cyan-500/30'
+            }`}
+          >
+            Intermediate ({intermediateIssuesCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedLevel('Advanced')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-mono font-medium whitespace-nowrap transition-all cursor-pointer ${
+              selectedLevel === 'Advanced'
+                ? 'bg-purple-500 text-white font-semibold shadow-lg shadow-purple-500/20'
+                : 'bg-purple-500/10 text-purple-300 hover:bg-purple-500/20 border border-purple-500/30'
+            }`}
+          >
+            Advanced ({advancedIssuesCount})
           </button>
         </div>
       </div>
 
-      {/* Projects Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 pb-12">
-        {filteredProjects.map((project, index) => (
-          <div
-            key={project.id}
-            className="liquid-glass rounded-2xl p-4 sm:p-6 flex flex-col justify-between border border-white/10 hover:border-white/20 transition-all group animate-blur-fade-up"
-            style={{ animationDelay: `${300 + index * 100}ms` }}
+      {/* Empty Search / Filter State */}
+      {filteredProjects.length === 0 ? (
+        <div className="liquid-glass rounded-2xl p-10 text-center border border-white/10 mb-12">
+          <Search size={32} className="text-gray-500 mx-auto mb-3" />
+          <h3 className="text-base font-semibold text-white mb-1">No matching projects or issues</h3>
+          <p className="text-xs text-gray-400 max-w-md mx-auto mb-5 font-light">
+            Try adjusting your search keywords, category, or difficulty filter to explore all 40 showcase projects.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setSelectedLevel('all');
+              setSelectedCategory('all');
+            }}
+            className="bg-amber-400 hover:bg-amber-300 text-black px-5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer"
           >
-            <div>
-              {/* Header Badges */}
-              <div className="flex items-center justify-between mb-3 sm:mb-4 gap-2">
-                <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold tracking-wider bg-amber-400/10 text-amber-300 border border-amber-400/20">
-                  {project.categoryLabel}
-                </span>
+            Reset Filters
+          </button>
+        </div>
+      ) : (
+        /* Projects Grid */
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 pb-12">
+          {filteredProjects.map((project, index) => (
+            <div
+              key={project.id}
+              className="liquid-glass rounded-2xl p-4 sm:p-6 flex flex-col justify-between border border-white/10 hover:border-white/20 transition-all group animate-blur-fade-up"
+              style={{ animationDelay: `${300 + Math.min(index, 6) * 100}ms` }}
+            >
+              <div>
+                {/* Header Badges */}
+                <div className="flex flex-wrap items-center justify-between mb-3 sm:mb-4 gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold tracking-wider bg-amber-400/10 text-amber-300 border border-amber-400/20">
+                      {project.categoryLabel}
+                    </span>
+                    {project.issues.some((i) => i.level === 'Beginner') && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                        <Sparkles size={11} />
+                        <span>Beginner Friendly</span>
+                      </span>
+                    )}
+                  </div>
+                  <a
+                    href={`https://github.com/Pratyush-Panda-2006/CAREERFORGE/tree/main/public/${project.title}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[11px] font-mono text-gray-400 hover:text-amber-300 inline-flex items-center gap-1 transition-colors"
+                  >
+                    <GitBranch size={12} />
+                    <span>Repo</span>
+                    <ExternalLink size={10} />
+                  </a>
+                </div>
+
+                {/* Title & Desc */}
+                <h3 className="text-lg sm:text-xl font-bold text-white mb-2 group-hover:text-amber-300 transition-colors flex items-center gap-2 break-words">
+                  <Code2 size={20} className="text-amber-400 flex-shrink-0" />
+                  <span>{project.title}</span>
+                </h3>
+                <p className="text-gray-400 text-xs sm:text-sm mb-4 leading-relaxed font-light">
+                  {project.description}
+                </p>
+
+                {/* Required Skills / Tags */}
+                <div className="flex flex-wrap gap-1.5 mb-4 sm:mb-5">
+                  {project.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="px-2.5 py-1 rounded-md text-xs font-mono bg-white/5 text-gray-300 border border-white/10 flex items-center gap-1"
+                    >
+                      <Tag size={10} className="text-gray-400" />
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Open Issues Box */}
+                <div className="bg-black/40 border border-white/10 rounded-xl p-3 sm:p-4">
+                  <div className="text-[11px] font-mono font-semibold text-amber-400 mb-2.5 tracking-wider flex flex-wrap items-center justify-between gap-2 uppercase">
+                    <span className="flex items-center gap-1.5">
+                      <Layers size={13} />
+                      OPEN ISSUES ({project.activeIssuesCount} ACTIVE)
+                    </span>
+                    <span className="text-[10px] text-gray-500 font-normal">
+                      Select issue for guidelines &amp; PR submit
+                    </span>
+                  </div>
+                  <ul className="space-y-2 text-xs">
+                    {project.issues.map((issue) => {
+                      const isBeginner = issue.level === 'Beginner';
+                      const pointsLabel =
+                        isBeginner ? '100 PTS' : issue.level === 'Intermediate' ? '250 PTS' : '500 PTS';
+                      return (
+                        <li key={issue.id}>
+                          <button
+                            type="button"
+                            onClick={() => setActiveModal({ project, issue })}
+                            className={`w-full text-left flex flex-col xs:flex-row xs:items-center justify-between gap-1.5 xs:gap-3 text-gray-300 p-2.5 rounded-lg border transition-all cursor-pointer group/item ${
+                              isBeginner
+                                ? 'bg-emerald-500/[0.06] hover:bg-emerald-500/[0.12] border-emerald-500/25 hover:border-emerald-400/50'
+                                : 'bg-white/5 hover:bg-white/10 border-white/5 hover:border-amber-400/40'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="font-mono text-amber-300 font-semibold flex-shrink-0">
+                                {issue.id}
+                              </span>
+                              <span className="truncate group-hover/item:text-white transition-colors">
+                                {issue.title}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 self-start xs:self-center flex-shrink-0">
+                              <span className="text-[10px] font-mono text-amber-300/90 whitespace-nowrap">
+                                {pointsLabel}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded text-[10px] font-mono border whitespace-nowrap ${issue.levelColor}`}
+                              >
+                                {issue.level}
+                              </span>
+                              <HelpCircle
+                                size={13}
+                                className="text-gray-500 group-hover/item:text-amber-300"
+                              />
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               </div>
 
-              {/* Title & Desc */}
-              <h3 className="text-lg sm:text-xl font-bold text-white mb-2 group-hover:text-amber-300 transition-colors flex items-center gap-2 break-words">
-                <Code2 size={20} className="text-amber-400 flex-shrink-0" />
-                <span>{project.title}</span>
-              </h3>
-              <p className="text-gray-400 text-xs sm:text-sm mb-4 leading-relaxed font-light">
-                {project.description}
-              </p>
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3 pt-4 mt-5 border-t border-white/10">
+                <a
+                  href={project.previewUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full sm:w-1/2 bg-amber-400 hover:bg-amber-300 text-black text-center px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 cursor-pointer min-h-[42px]"
+                >
+                  <span>View Live Preview</span>
+                  <ExternalLink size={14} />
+                </a>
+                <Link
+                  to={`/dashboard?project=${project.id}&projectTitle=${encodeURIComponent(project.title)}`}
+                  className="w-full sm:w-1/2 liquid-glass text-white hover:bg-white/10 text-center px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all border border-white/10 active:scale-95 cursor-pointer min-h-[42px]"
+                >
+                  <span>Contribute / Submit PR</span>
+                  <GitBranch size={14} className="text-amber-400" />
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
-              {/* Tags */}
-              <div className="flex flex-wrap gap-1.5 mb-4 sm:mb-5">
-                {project.tags.map((tag) => (
+      {/* Issue Details & Contribution Guidelines Modal */}
+      {activeModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="issue-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+        >
+          <div className="liquid-glass border border-white/20 rounded-2xl p-6 sm:p-8 max-w-xl w-full bg-black/90 shadow-2xl relative animate-fade-rise">
+            <button
+              type="button"
+              onClick={() => setActiveModal(null)}
+              aria-label="Close modal"
+              className="absolute top-4 right-4 text-gray-400 hover:text-white cursor-pointer"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="mb-4">
+              <div className="flex flex-wrap items-center gap-2 mb-2 pr-6">
+                <span className="font-mono text-xs font-bold text-amber-300 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
+                  {activeModal.issue.id}
+                </span>
+                <span className="text-xs font-mono text-gray-400">{activeModal.project.title}</span>
+                <span
+                  className={`text-[11px] px-2 py-0.5 rounded font-mono border ${activeModal.issue.levelColor}`}
+                >
+                  {activeModal.issue.level} (
+                  {activeModal.issue.level === 'Beginner'
+                    ? '100 PTS'
+                    : activeModal.issue.level === 'Intermediate'
+                    ? '250 PTS'
+                    : '500 PTS'}
+                  )
+                </span>
+              </div>
+              <h2 id="issue-modal-title" className="text-xl sm:text-2xl font-bold text-white mb-2">
+                {activeModal.issue.title}
+              </h2>
+              <p className="text-xs text-gray-300 font-light leading-relaxed">
+                {activeModal.issue.description ||
+                  `Enhance the ${activeModal.project.categoryLabel} showcase by implementing this feature with cross-browser fidelity, responsive layouts, and clean code.`}
+              </p>
+            </div>
+
+            {/* Required Skills & Stack */}
+            <div className="mb-4">
+              <span className="text-[11px] font-mono text-gray-400 uppercase tracking-wider block mb-1.5">
+                Required Skills &amp; Stack
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {(activeModal.issue.skills || activeModal.project.tags).map((skill) => (
                   <span
-                    key={tag}
-                    className="px-2.5 py-1 rounded-md text-xs font-mono bg-white/5 text-gray-300 border border-white/10 flex items-center gap-1"
+                    key={skill}
+                    className="px-2 py-0.5 rounded text-xs font-mono bg-white/5 text-gray-300 border border-white/10"
                   >
-                    <Tag size={10} className="text-gray-400" />
-                    {tag}
+                    {skill}
                   </span>
                 ))}
               </div>
-
-              {/* Open Issues Box */}
-              <div className="bg-black/40 border border-white/10 rounded-xl p-3 sm:p-4">
-                <div className="text-[11px] font-mono font-semibold text-amber-400 mb-2.5 tracking-wider flex items-center justify-between uppercase">
-                  <span className="flex items-center gap-1.5">
-                    <Layers size={13} />
-                    OPEN ISSUES ({project.activeIssuesCount} ACTIVE)
-                  </span>
-                </div>
-                <ul className="space-y-2 text-xs">
-                  {project.issues.map((issue) => (
-                    <li
-                      key={issue.id}
-                      className="flex flex-col xs:flex-row xs:items-center justify-between gap-1.5 xs:gap-3 text-gray-300 bg-white/5 p-2 rounded-lg border border-white/5"
-                    >
-                      <span className="truncate font-mono">
-                        <strong className="text-amber-300 font-semibold mr-1">{issue.id}</strong>
-                        {issue.title}
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-mono border whitespace-nowrap self-start xs:self-center ${issue.levelColor}`}
-                      >
-                        {issue.level}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3 pt-4 mt-5 border-t border-white/10">
+            {/* Contribution Guidelines Box */}
+            <div className="bg-white/5 border border-white/10 rounded-xl p-4 mb-6 text-xs text-gray-300 space-y-2">
+              <div className="font-mono font-semibold text-amber-400 flex items-center gap-1.5 uppercase text-[11px]">
+                <BookOpen size={14} />
+                <span>Contribution Guidelines</span>
+              </div>
+              <ul className="space-y-1.5 text-gray-300 list-disc list-inside font-light">
+                <li>
+                  Create an isolated branch:{' '}
+                  <code className="font-mono text-amber-300">
+                    feat/{activeModal.issue.id.replace('#', '')}-feature-name
+                  </code>
+                </li>
+                <li>
+                  Write all edits under{' '}
+                  <code className="font-mono text-amber-300">{activeModal.project.title}/</code>{' '}
+                  without modifying root files
+                </li>
+                <li>Verify styling across desktop, tablet, and mobile viewport widths</li>
+                <li>
+                  Submit your GitHub PR referencing issue{' '}
+                  <code className="font-mono text-amber-300">{activeModal.issue.id}</code>
+                </li>
+                <li>
+                  Register your PR link in the Contributor Dashboard to track status &amp; claim
+                  verified career points
+                </li>
+              </ul>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <Link
+                to={`/dashboard?project=${activeModal.project.id}&projectTitle=${encodeURIComponent(activeModal.project.title)}&issueId=${encodeURIComponent(activeModal.issue.id)}&issueTitle=${encodeURIComponent(activeModal.issue.title)}&difficulty=${encodeURIComponent(activeModal.issue.level)}`}
+                className="w-full sm:w-1/2 bg-amber-400 hover:bg-amber-300 text-black text-center px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition-all"
+              >
+                <CheckCircle2 size={15} />
+                <span>Submit PR in Dashboard</span>
+              </Link>
               <a
-                href={project.previewUrl}
+                href={`https://github.com/Pratyush-Panda-2006/CAREERFORGE/tree/main/public/${activeModal.project.title}`}
                 target="_blank"
                 rel="noreferrer"
-                className="w-full sm:w-1/2 bg-amber-400 hover:bg-amber-300 text-black text-center px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 cursor-pointer min-h-[42px]"
+                className="w-full sm:w-1/2 liquid-glass text-white hover:bg-white/10 text-center px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border border-white/10"
               >
-                <span>View Live Preview</span>
+                <span>Open Repository Folder</span>
                 <ExternalLink size={14} />
-              </a>
-              <a
-                href="https://github.com/Pratyush-Panda-2006/CAREERFORGE/issues"
-                target="_blank"
-                rel="noreferrer"
-                className="w-full sm:w-1/2 liquid-glass text-white hover:bg-white/10 text-center px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all border border-white/10 active:scale-95 cursor-pointer min-h-[42px]"
-              >
-                <span>Contribute / Submit PR</span>
-                <GitBranch size={14} className="text-amber-400" />
               </a>
             </div>
           </div>
-        ))}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -24,11 +24,17 @@ export default function Footer() {
           <Link to="/projects" className="hover:text-white transition-colors py-1">
             Projects
           </Link>
+          <Link to="/dashboard" className="hover:text-white transition-colors py-1">
+            Dashboard
+          </Link>
           <Link to="/leaderboard" className="hover:text-white transition-colors py-1">
             Leaderboard
           </Link>
           <Link to="/certificates" className="hover:text-white transition-colors py-1">
             Certificates
+          </Link>
+          <Link to="/verify" className="hover:text-white transition-colors py-1">
+            Verify ID
           </Link>
           <span className="text-white/20 hidden md:inline">•</span>
           <Link to="/privacy" className="hover:text-white transition-colors py-1">
