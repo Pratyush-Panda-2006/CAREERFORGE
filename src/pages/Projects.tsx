@@ -1,11 +1,29 @@
 import { useState } from 'react';
-import { Search, Code2, Tag, Layers, Terminal, ExternalLink, GitBranch } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  Search,
+  Code2,
+  Tag,
+  Layers,
+  Terminal,
+  ExternalLink,
+  GitBranch,
+  Sparkles,
+  BookOpen,
+  ArrowRight,
+  X,
+  CheckCircle2,
+  HelpCircle,
+} from 'lucide-react';
 
 interface Issue {
   id: string;
   title: string;
   level: string;
   levelColor: string;
+  description?: string;
+  skills?: string[];
+  guidelines?: string;
 }
 
 interface Project {
@@ -666,41 +684,84 @@ const projectsData: Project[] = [
 
 export default function Projects() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedLevel, setSelectedLevel] = useState<'all' | 'Beginner' | 'Intermediate' | 'Advanced'>('all');
+  const [activeModal, setActiveModal] = useState<{ project: Project; issue: Issue } | null>(null);
 
   const filteredProjects = projectsData.filter((project) => {
     const matchesSearch =
       project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       project.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      project.tags.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase()));
-    return matchesSearch;
+      project.tags.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      project.issues.some((issue) => issue.title.toLowerCase().includes(searchQuery.toLowerCase()));
+
+    const matchesLevel =
+      selectedLevel === 'all' ||
+      project.issues.some((issue) => issue.level.toLowerCase() === selectedLevel.toLowerCase());
+
+    return matchesSearch && matchesLevel;
   });
+
+  const beginnerIssuesCount = projectsData.reduce(
+    (count, p) => count + p.issues.filter((i) => i.level === 'Beginner').length,
+    0
+  );
+  const intermediateIssuesCount = projectsData.reduce(
+    (count, p) => count + p.issues.filter((i) => i.level === 'Intermediate').length,
+    0
+  );
+  const advancedIssuesCount = projectsData.reduce(
+    (count, p) => count + p.issues.filter((i) => i.level === 'Advanced').length,
+    0
+  );
 
   return (
     <div className="px-4 sm:px-6 md:px-12 pt-4 sm:pt-8 pb-16 max-w-7xl mx-auto w-full relative z-10">
+      {/* Contributor Journey Quick CTA Banner */}
+      <div className="liquid-glass rounded-2xl p-4 sm:p-5 mb-8 border border-amber-400/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-blur-fade-up">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/30 flex items-center justify-center flex-shrink-0">
+            <Sparkles size={18} />
+          </div>
+          <div>
+            <h4 className="text-sm font-bold text-white">Contribute &amp; Get Career Proof</h4>
+            <p className="text-xs text-gray-300 font-light">
+              Submit your PRs to our showcase projects, earn verified points, and climb the leaderboard.
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/dashboard"
+          className="bg-amber-400 hover:bg-amber-300 text-black px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95 whitespace-nowrap"
+        >
+          <span>Open Contributor Dashboard</span>
+          <ArrowRight size={14} />
+        </Link>
+      </div>
+
       {/* Header */}
       <div className="mb-6 sm:mb-8 animate-blur-fade-up" style={{ animationDelay: '100ms' }}>
         <div className="flex items-center gap-2 text-xs font-mono text-amber-400 mb-2 uppercase tracking-wider">
           <Terminal size={14} />
-          <span>// ISOLATED WEBSITE SHOWCASE DIRECTORY</span>
+          <span>// OPEN SOURCE PROJECT &amp; ISSUE DISCOVERY</span>
         </div>
         <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white mb-3 break-words">
-          Open Source Projects &amp; Website Showcase
+          Open Source Projects &amp; Bounties
         </h1>
         <p className="text-gray-400 max-w-3xl text-xs sm:text-sm md:text-base leading-relaxed font-light">
-          Explore isolated website project templates built under <code className="text-amber-300 bg-white/5 px-1.5 py-0.5 rounded font-mono">public/showcase/</code>. Preview live static sites, claim open issues, and submit PRs without altering core platform code.
+          Explore production-grade showcase website templates under <code className="text-amber-300 bg-white/5 px-1.5 py-0.5 rounded font-mono">public/showcase/</code>. Discover beginner-friendly issues, review guidelines, and submit verified contributions for career credentials.
         </p>
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-between items-stretch sm:items-center mb-6 sm:mb-8 animate-blur-fade-up" style={{ animationDelay: '200ms' }}>
+      <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 justify-between items-stretch lg:items-center mb-6 sm:mb-8 animate-blur-fade-up" style={{ animationDelay: '200ms' }}>
         {/* Search */}
-        <div className="relative flex-1 max-w-full sm:max-w-md">
+        <div className="relative flex-1 max-w-full lg:max-w-md">
           <Search size={18} className="absolute left-3.5 top-3 text-gray-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by tech stack, title, or keywords..."
+            placeholder="Search by tech stack, project title, or issue..."
             className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-white/30 backdrop-blur-md transition-colors min-h-[42px]"
           />
         </div>
@@ -709,9 +770,48 @@ export default function Projects() {
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
           <button
             type="button"
-            className="px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all bg-white text-black shadow-lg shadow-white/10 min-h-[36px]"
+            onClick={() => setSelectedLevel('all')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-mono font-medium whitespace-nowrap transition-all cursor-pointer ${
+              selectedLevel === 'all'
+                ? 'bg-white text-black font-semibold shadow-lg shadow-white/10'
+                : 'bg-white/5 text-gray-400 hover:text-white border border-white/10'
+            }`}
           >
             All Projects ({projectsData.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedLevel('Beginner')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-mono font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+              selectedLevel === 'Beginner'
+                ? 'bg-emerald-500 text-black font-semibold shadow-lg shadow-emerald-500/20'
+                : 'bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/30'
+            }`}
+          >
+            <Sparkles size={12} />
+            <span>Beginner-Friendly ({beginnerIssuesCount})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedLevel('Intermediate')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-mono font-medium whitespace-nowrap transition-all cursor-pointer ${
+              selectedLevel === 'Intermediate'
+                ? 'bg-cyan-500 text-black font-semibold shadow-lg shadow-cyan-500/20'
+                : 'bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 border border-cyan-500/30'
+            }`}
+          >
+            Intermediate ({intermediateIssuesCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedLevel('Advanced')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-mono font-medium whitespace-nowrap transition-all cursor-pointer ${
+              selectedLevel === 'Advanced'
+                ? 'bg-purple-500 text-white font-semibold shadow-lg shadow-purple-500/20'
+                : 'bg-purple-500/10 text-purple-300 hover:bg-purple-500/20 border border-purple-500/30'
+            }`}
+          >
+            Advanced ({advancedIssuesCount})
           </button>
         </div>
       </div>
@@ -722,14 +822,32 @@ export default function Projects() {
           <div
             key={project.id}
             className="liquid-glass rounded-2xl p-4 sm:p-6 flex flex-col justify-between border border-white/10 hover:border-white/20 transition-all group animate-blur-fade-up"
-            style={{ animationDelay: `${300 + index * 100}ms` }}
+            style={{ animationDelay: `${300 + Math.min(index, 6) * 100}ms` }}
           >
             <div>
               {/* Header Badges */}
-              <div className="flex items-center justify-between mb-3 sm:mb-4 gap-2">
-                <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold tracking-wider bg-amber-400/10 text-amber-300 border border-amber-400/20">
-                  {project.categoryLabel}
-                </span>
+              <div className="flex flex-wrap items-center justify-between mb-3 sm:mb-4 gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold tracking-wider bg-amber-400/10 text-amber-300 border border-amber-400/20">
+                    {project.categoryLabel}
+                  </span>
+                  {project.issues.some((i) => i.level === 'Beginner') && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                      <Sparkles size={11} />
+                      <span>Beginner Friendly</span>
+                    </span>
+                  )}
+                </div>
+                <a
+                  href={`https://github.com/Pratyush-Panda-2006/CAREERFORGE/tree/main/public/${project.title}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] font-mono text-gray-400 hover:text-amber-300 inline-flex items-center gap-1 transition-colors"
+                >
+                  <GitBranch size={12} />
+                  <span>Repo</span>
+                  <ExternalLink size={10} />
+                </a>
               </div>
 
               {/* Title & Desc */}
@@ -761,22 +879,27 @@ export default function Projects() {
                     <Layers size={13} />
                     OPEN ISSUES ({project.activeIssuesCount} ACTIVE)
                   </span>
+                  <span className="text-[10px] text-gray-500 font-normal">Click issue for guidelines &amp; PR submission</span>
                 </div>
                 <ul className="space-y-2 text-xs">
                   {project.issues.map((issue) => (
                     <li
                       key={issue.id}
-                      className="flex flex-col xs:flex-row xs:items-center justify-between gap-1.5 xs:gap-3 text-gray-300 bg-white/5 p-2 rounded-lg border border-white/5"
+                      onClick={() => setActiveModal({ project, issue })}
+                      className="flex flex-col xs:flex-row xs:items-center justify-between gap-1.5 xs:gap-3 text-gray-300 bg-white/5 hover:bg-white/10 hover:border-amber-400/40 p-2.5 rounded-lg border border-white/5 transition-all cursor-pointer group/item"
                     >
-                      <span className="truncate font-mono">
-                        <strong className="text-amber-300 font-semibold mr-1">{issue.id}</strong>
-                        {issue.title}
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-mono border whitespace-nowrap self-start xs:self-center ${issue.levelColor}`}
-                      >
-                        {issue.level}
-                      </span>
+                      <div className="flex items-center gap-2 truncate">
+                        <span className="font-mono text-amber-300 font-semibold">{issue.id}</span>
+                        <span className="truncate group-hover/item:text-white transition-colors">{issue.title}</span>
+                      </div>
+                      <div className="flex items-center gap-2 self-start xs:self-center">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono border whitespace-nowrap ${issue.levelColor}`}
+                        >
+                          {issue.level}
+                        </span>
+                        <HelpCircle size={13} className="text-gray-500 group-hover/item:text-amber-300" />
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -794,19 +917,133 @@ export default function Projects() {
                 <span>View Live Preview</span>
                 <ExternalLink size={14} />
               </a>
-              <a
-                href="https://github.com/Pratyush-Panda-2006/CAREERFORGE/issues"
-                target="_blank"
-                rel="noreferrer"
+              <Link
+                to={`/dashboard?project=${project.id}&projectTitle=${encodeURIComponent(project.title)}`}
                 className="w-full sm:w-1/2 liquid-glass text-white hover:bg-white/10 text-center px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all border border-white/10 active:scale-95 cursor-pointer min-h-[42px]"
               >
                 <span>Contribute / Submit PR</span>
                 <GitBranch size={14} className="text-amber-400" />
-              </a>
+              </Link>
             </div>
           </div>
         ))}
       </div>
+
+      {filteredProjects.length === 0 && (
+        <div className="liquid-glass rounded-2xl p-10 text-center border border-white/10 mb-12">
+          <Search size={32} className="text-gray-500 mx-auto mb-3" />
+          <h3 className="text-base sm:text-lg font-semibold text-white mb-1">
+            No matching projects or issues found
+          </h3>
+          <p className="text-xs sm:text-sm text-gray-400 max-w-md mx-auto mb-4 font-light">
+            Try clearing your search query or switching difficulty filters to explore all 40 open-source showcase projects.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setSelectedLevel('all');
+            }}
+            className="bg-amber-400 hover:bg-amber-300 text-black px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+          >
+            Reset Filters
+          </button>
+        </div>
+      )}
+
+      {/* Issue Guidelines & PR Drawer Modal */}
+      {activeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <div className="liquid-glass border border-white/20 rounded-2xl p-6 sm:p-8 max-w-xl w-full bg-black/95 shadow-2xl relative animate-fade-rise">
+            <button
+              type="button"
+              onClick={() => setActiveModal(null)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-white cursor-pointer"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="mb-4">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="font-mono text-xs font-bold text-amber-300 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
+                  {activeModal.issue.id}
+                </span>
+                <span className="text-xs font-mono text-gray-400">{activeModal.project.title}</span>
+                <span
+                  className={`text-[11px] px-2 py-0.5 rounded font-mono border ${activeModal.issue.levelColor}`}
+                >
+                  {activeModal.issue.level} ({
+                    activeModal.issue.level === 'Beginner'
+                      ? '100 PTS'
+                      : activeModal.issue.level === 'Intermediate'
+                      ? '250 PTS'
+                      : '500 PTS'
+                  })
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold text-white mb-2">
+                {activeModal.issue.title}
+              </h2>
+              <p className="text-xs text-gray-300 font-light">
+                {activeModal.issue.description ||
+                  `Enhance the ${activeModal.project.categoryLabel} showcase by implementing this feature with cross-browser fidelity, responsive layouts, and clean code.`}
+              </p>
+            </div>
+
+            {/* Required Skills & Tags */}
+            <div className="mb-4">
+              <span className="text-[11px] font-mono text-gray-400 uppercase tracking-wider block mb-1.5">
+                Required Skills &amp; Stack
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {(activeModal.issue.skills || activeModal.project.tags).map((skill) => (
+                  <span
+                    key={skill}
+                    className="px-2 py-0.5 rounded text-xs font-mono bg-white/5 text-gray-300 border border-white/10"
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Contribution Guidelines Box */}
+            <div className="bg-white/5 border border-white/10 rounded-xl p-4 mb-6 text-xs text-gray-300 space-y-2">
+              <div className="font-mono font-semibold text-amber-400 flex items-center gap-1.5 uppercase text-[11px]">
+                <BookOpen size={14} />
+                <span>Contribution Guidelines</span>
+              </div>
+              <ul className="space-y-1.5 text-gray-300 list-disc list-inside font-light">
+                <li>Create an isolated branch: <code className="font-mono text-amber-300">feat/{activeModal.issue.id.replace('#', '')}-feature-name</code></li>
+                <li>Write all edits under <code className="font-mono text-amber-300">{activeModal.project.title}/</code> without modifying root files</li>
+                <li>Verify styling in desktop, tablet, and mobile viewport widths</li>
+                <li>Submit your GitHub PR referencing issue <code className="font-mono text-amber-300">{activeModal.issue.id}</code></li>
+                <li>Register your PR link in the Contributor Dashboard to track status &amp; claim verified career points</li>
+              </ul>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <Link
+                to={`/dashboard?project=${activeModal.project.id}&projectTitle=${encodeURIComponent(activeModal.project.title)}&issueId=${encodeURIComponent(activeModal.issue.id)}&issueTitle=${encodeURIComponent(activeModal.issue.title)}&difficulty=${encodeURIComponent(activeModal.issue.level)}`}
+                className="w-full sm:w-1/2 bg-amber-400 hover:bg-amber-300 text-black text-center px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition-all"
+              >
+                <CheckCircle2 size={15} />
+                <span>Submit PR in Dashboard</span>
+              </Link>
+              <a
+                href={activeModal.project.githubUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full sm:w-1/2 liquid-glass text-white hover:bg-white/10 text-center px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border border-white/10"
+              >
+                <span>View on GitHub Issues</span>
+                <ExternalLink size={14} />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
