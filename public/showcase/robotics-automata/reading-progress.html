@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AUTOMATA | How the Arm Finds Its Angles</title>
+  <link rel="stylesheet" href="reading-progress.css">
+</head>
+<body data-reading-progress>
+  <header class="rp-top">
+    <div class="rp-top-inner">
+      <a class="rp-back" href="index.html">&larr; AUTOMATA</a>
+      <span class="rp-badge" id="rp-badge">Estimating...</span>
+    </div>
+    <div class="rp-bar" id="rp-bar" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="rp-fill" id="rp-fill"></div>
+    </div>
+  </header>
+
+  <main class="rp-main">
+    <div class="rp-meta">
+      <p class="rp-words" id="rp-words">Counting words...</p>
+      <div class="rp-speed">
+        <label for="rp-speed">Reading speed</label>
+        <select id="rp-speed">
+          <option value="150">Careful (150 wpm)</option>
+          <option value="200" selected>Average (200 wpm)</option>
+          <option value="260">Quick (260 wpm)</option>
+        </select>
+      </div>
+    </div>
+
+    <article class="rp-article" id="rp-article">
+      <p class="rp-eyebrow">AUTOMATA | Field notes</p>
+      <h1>How the arm finds its joint angles</h1>
+      <p class="rp-intro">In an arm simulator like AUTOMATA you move the tool tip of a planar arm and the joints follow. Behind that is inverse kinematics: working backwards from where you want the tip to be to the angle each joint has to turn to. These notes walk through how that works for two and three link planar arms.</p>
+
+      <h2>Forward kinematics first</h2>
+      <p>Going forwards is the easy direction. Put the shoulder at the origin, give the upper arm a length l1 and the forearm a length l2, and call the joint angles q1 (shoulder) and q2 (elbow, measured relative to the upper arm). The elbow ends up at (l1 cos q1, l1 sin q1). The tip adds the forearm on top of that, pointing along the summed angle q1 + q2, so x = l1 cos q1 + l2 cos(q1 + q2) and y = l1 sin q1 + l2 sin(q1 + q2).</p>
+      <p>Every link you add is one more term of the same shape. That is why forward kinematics is cheap enough to run every frame: a few sines, cosines and additions per link, no searching and no guessing.</p>
+
+      <h2>Turning it around</h2>
+      <p>Inverse kinematics asks the opposite question. You know the target point (x, y) and want q1 and q2. For two links there is a closed form answer, and it comes straight from the triangle made by the shoulder, the elbow and the tip.</p>
+      <p>The side from the shoulder to the tip has length r, the straight-line distance to the target, which is the square root of x squared plus y squared. The other two sides are the links. The law of cosines connects the three sides to the angle at the elbow: cos q2 = (x&sup2; + y&sup2; &minus; l1&sup2; &minus; l2&sup2;) / (2 l1 l2). Take the arc cosine and you have the elbow angle.</p>
+      <p>The shoulder angle is the direction to the target, atan2(y, x), minus the extra angle the bent forearm adds, atan2(l2 sin q2, l1 + l2 cos q2). Using atan2 instead of a plain arc tangent matters, because it keeps track of which quadrant the target is in, so the arm does not flip when the target crosses an axis.</p>
+
+      <h2>The reach envelope</h2>
+      <p>Not every point has an answer. If the target is further away than l1 + l2, the arm cannot stretch that far. If it is closer than the difference between the two link lengths, the forearm cannot fold back far enough. Between those two circles is a ring, the reach envelope, which simulators usually draw as a shaded band around the base.</p>
+      <p>In code the two checks happen before any trigonometry. Rounding can still push the cosine a hair past 1 or &minus;1 right at the edge of the ring, so the value is clamped before the arc cosine is taken. Without the clamp the result would be NaN and the arm would vanish from the screen for a frame.</p>
+
+      <h2>Elbow up or elbow down</h2>
+      <p>Inside the ring, almost every point has two answers. The arc cosine returns one elbow angle, but its negative works just as well: the arm reaches the same tip with the elbow bent the other way, like a mirror image across the line from shoulder to tip. Only at the outer and inner edges of the ring do the two answers merge into one.</p>
+      <p>A good rule is to keep whichever pose the arm is already in. Switching poses halfway through a move would swing the elbow across in a single frame, which looks odd on screen and is terrible for a real arm carrying a load.</p>
+
+      <h2>Adding a wrist</h2>
+      <p>A third link gives the tool an orientation, not just a position. With three joints and only two coordinates to hit, there are infinitely many solutions, so you pin one down by also choosing the angle the tool should point at, phi.</p>
+      <p>The trick is to work back from the tip. Step backwards from the target by the wrist length l3 along the direction phi, and you get the point where the wrist joint has to be. That point is now a plain two link problem for the shoulder and elbow, solved exactly as above. The wrist angle is whatever is left over: q3 = phi &minus; q1 &minus; q2.</p>
+
+      <h2>Moving between waypoints</h2>
+      <p>Once each waypoint has a set of joint angles, the arm still has to travel between them. The simplest approach interpolates in joint space: blend each angle from its start to its end value over the same time. Every joint starts and stops together, and the motion is always reachable, but the tip traces a curve rather than a straight line.</p>
+      <p>When the tip has to follow a straight line, for example to slide a part along a rail, you interpolate in Cartesian space instead. It splits the line into small steps, solves inverse kinematics at each step, and moves the joints through those solutions. That costs one IK solve per step and fails if the line leaves the reach envelope, which is why a planner should check the whole path before the arm starts to move.</p>
+
+      <h2>A worked example</h2>
+      <p>Take an upper arm of 0.30 m, a forearm of 0.25 m and a target at (0.35, 0.20). The distance to the target is about 0.40 m, comfortably inside the ring between 0.05 m and 0.55 m. The law of cosines gives an elbow angle of about 86.2 degrees, and the shoulder comes out at about &minus;8.5 degrees. The mirror pose is an elbow of &minus;86.2 degrees with the shoulder at 68.0 degrees.</p>
+      <p>Put either pair back into the forward equations and the tip lands on (0.35, 0.20). Checking an IK answer with forward kinematics like this is the quickest test you can write, and it catches most sign mistakes straight away.</p>
+    </article>
+  </main>
+
+  <p class="rp-sr" id="rp-live" role="status"></p>
+  <script type="module" src="reading-progress.js"></script>
+</body>
+</html>
