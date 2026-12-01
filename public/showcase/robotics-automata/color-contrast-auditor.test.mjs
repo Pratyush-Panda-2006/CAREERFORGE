@@ -29,3 +29,14 @@ test('RoboticsAutomataContrastAuditor - evaluateWcagCompliance accurately grades
   assert.equal(low.normalAA, false);
   assert.equal(low.uiComponents, false);
 });
+
+test('robotics-automata HUD warning & telemetry color contrast verification (#3453)', () => {
+  const auditor = new RoboticsAutomataContrastAuditor();
+  const cyanOnSlate = auditor.calculateRatio('#38bdf8', '#0f172a');
+  const compliance = auditor.evaluateWcagCompliance(cyanOnSlate);
+
+  assert.ok(cyanOnSlate >= 7.0);
+  assert.equal(compliance.normalAA, true);
+  assert.equal(compliance.normalAAA, true);
+});
+
