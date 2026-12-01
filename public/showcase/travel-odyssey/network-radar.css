@@ -1,0 +1,433 @@
+/* Travel Odyssey - Trip connection check */
+
+:root {
+  color-scheme: dark;
+  --radar-night: #0b132b;
+  --radar-card: #141f38;
+  --radar-inset: #0a1124;
+  --radar-line: #26375c;
+  --radar-sky: #38bdf8;
+  --radar-text: #f1f5f9;
+  --radar-muted: #94a3b8;
+  --radar-green: #34d399;
+  --radar-amber: #fbbf24;
+  --radar-rose: #fb7185;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at top, rgba(56, 189, 248, 0.12), transparent 55%) var(--radar-night);
+  color: var(--radar-text);
+  font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.radar-page {
+  --tone: var(--radar-muted);
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 16px 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.radar-page[data-status='online'] { --tone: var(--radar-green); }
+.radar-page[data-status='slow'] { --tone: var(--radar-amber); }
+.radar-page[data-status='offline'] { --tone: var(--radar-rose); }
+
+.radar-back {
+  color: var(--radar-sky);
+  justify-self: start;
+}
+
+.radar-tag {
+  margin: 0 0 4px;
+  color: var(--radar-sky);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.radar-header h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.5rem, 4.5vw, 2rem);
+  line-height: 1.2;
+}
+
+.radar-header p:last-child {
+  margin: 0;
+  max-width: 720px;
+  color: var(--radar-muted);
+}
+
+:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.radar-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 760px) {
+  .radar-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.radar-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--radar-line);
+  border-radius: 14px;
+  background: var(--radar-card);
+}
+
+.radar-card-head {
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.radar-card-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+/* Status pill with a pulsing beacon */
+.status-pill {
+  margin: 0;
+  padding: 4px 12px 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--tone);
+  border-radius: 999px;
+  color: var(--tone);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.beacon {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.beacon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--tone);
+  animation: radar-ping 1.6s ease-out infinite;
+}
+
+.radar-page[data-status='offline'] .beacon::after,
+.radar-page[data-status='checking'] .beacon::after {
+  animation: none;
+}
+
+@keyframes radar-ping {
+  from { transform: scale(1); opacity: 0.7; }
+  to { transform: scale(2.8); opacity: 0; }
+}
+
+/* Radial gauge */
+.gauge-wrap {
+  position: relative;
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.gauge {
+  display: block;
+  width: 100%;
+}
+
+.gauge-track,
+.gauge-value,
+.gauge-zone {
+  fill: none;
+  stroke-linecap: butt;
+}
+
+.gauge-track {
+  stroke: var(--radar-line);
+  stroke-width: 16;
+}
+
+.gauge-zone {
+  stroke-width: 4;
+  transform: scale(1.13);
+  transform-origin: 120px 120px;
+}
+
+.zone-good { stroke: var(--radar-green); }
+.zone-fair { stroke: var(--radar-amber); }
+.zone-poor { stroke: var(--radar-rose); }
+
+.gauge-value {
+  stroke: var(--tone);
+  stroke-width: 16;
+  transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease;
+}
+
+.gauge-ticks text {
+  fill: var(--radar-muted);
+  font-size: 11px;
+}
+
+.gauge-needle {
+  transform-origin: 120px 120px;
+  transform: rotate(-135deg);
+  transition: transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.gauge-needle line {
+  stroke: var(--radar-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.gauge-needle circle {
+  fill: var(--radar-text);
+}
+
+.gauge-readout {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2%;
+  margin: 0;
+  text-align: center;
+  color: var(--tone);
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gauge-unit {
+  color: var(--radar-muted);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.status-note {
+  min-height: 1.5em;
+  text-align: center;
+}
+
+.radar-hint {
+  margin: 8px 0 0;
+  color: var(--radar-muted);
+  font-size: 0.85rem;
+}
+
+.radar-hint:empty {
+  display: none;
+}
+
+.radar-actions {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+}
+
+.radar-btn {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid var(--radar-sky);
+  border-radius: 8px;
+  background: var(--radar-sky);
+  color: var(--radar-night);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.radar-btn[aria-busy='true'] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.radar-toggle {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.radar-toggle input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--radar-sky);
+}
+
+/* Stats, jitter badge and history */
+.jitter-badge {
+  padding: 4px 10px;
+  border: 1px solid var(--radar-line);
+  border-radius: 8px;
+  background: var(--radar-inset);
+  color: var(--radar-sky);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.radar-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  gap: 10px;
+}
+
+.radar-stats div {
+  padding: 10px 12px;
+  border: 1px solid var(--radar-line);
+  border-radius: 10px;
+  background: var(--radar-inset);
+}
+
+.radar-stats dt {
+  color: var(--radar-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.radar-stats dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-strip {
+  height: 64px;
+  margin-top: 16px;
+  padding: 6px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  border: 1px solid var(--radar-line);
+  border-radius: 10px;
+  background: var(--radar-inset);
+}
+
+.history-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 18px;
+  border-radius: 2px 2px 0 0;
+  background: var(--radar-green);
+}
+
+.history-bar.is-slow {
+  background: var(--radar-amber);
+}
+
+.history-bar.is-lost {
+  background: repeating-linear-gradient(45deg, var(--radar-rose) 0 3px, transparent 3px 6px);
+}
+
+.radar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  display: inline-block;
+  border-radius: 2px;
+}
+
+.legend-swatch.ok { background: var(--radar-green); }
+.legend-swatch.slow { background: var(--radar-amber); }
+.legend-swatch.lost { background: var(--radar-rose); }
+
+/* What the connection is good for */
+.use-title {
+  margin: 20px 0 8px;
+  font-size: 1rem;
+}
+
+.use-cases {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.use-cases li {
+  padding: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  border: 1px solid var(--radar-line);
+  border-left: 4px solid var(--radar-muted);
+  border-radius: 8px;
+  background: var(--radar-inset);
+}
+
+.use-cases li[data-grade='good'] { border-left-color: var(--radar-green); }
+.use-cases li[data-grade='patchy'] { border-left-color: var(--radar-amber); }
+.use-cases li[data-grade='no'] { border-left-color: var(--radar-rose); }
+.use-cases li[data-grade='good'] strong { color: var(--radar-green); }
+.use-cases li[data-grade='patchy'] strong { color: var(--radar-amber); }
+.use-cases li[data-grade='no'] strong { color: var(--radar-rose); }
+
+@media (prefers-reduced-motion: reduce) {
+  .beacon::after {
+    animation: none;
+  }
+
+  .gauge-value,
+  .gauge-needle {
+    transition: none;
+  }
+}
