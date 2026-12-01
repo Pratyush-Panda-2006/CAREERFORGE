@@ -1,0 +1,451 @@
+/**
+ * Aura Realms - Concierge Feedback
+ */
+
+:root {
+  --ar-bg: #0a090d;
+  --ar-card: #141218;
+  --ar-line: rgba(217, 119, 6, 0.28);
+  --ar-gold: #f59e0b;
+  --ar-gold-soft: rgba(245, 158, 11, 0.12);
+  --ar-text: #fafaf9;
+  --ar-muted: #c4bfb8;
+  --ar-error: #fca5a5;
+  --ar-serif: 'Cinzel', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--ar-bg);
+  background-image: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.12), rgba(10, 9, 13, 0) 60%);
+  color: var(--ar-text);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.55;
+}
+
+.fb-page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 28px 16px 56px;
+  display: grid;
+  gap: 22px;
+}
+
+.back-link {
+  justify-self: start;
+  color: var(--ar-gold);
+}
+
+.fb-kicker {
+  margin: 0 0 6px;
+  font-family: var(--ar-serif);
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ar-gold);
+}
+
+.fb-header h1 {
+  margin: 0 0 8px;
+  font-family: var(--ar-serif);
+  font-size: clamp(1.45rem, 5vw, 2.1rem);
+  line-height: 1.25;
+}
+
+.fb-header p {
+  margin: 0;
+  color: var(--ar-muted);
+}
+
+a:focus-visible,
+button:focus-visible,
+textarea:focus-visible,
+.fb-thanks:focus-visible {
+  outline: 3px solid var(--ar-gold);
+  outline-offset: 3px;
+}
+
+.fb-thanks:focus-visible {
+  outline-offset: 8px;
+}
+
+/* Floating card */
+.fb-card {
+  position: relative;
+  padding: 24px 22px;
+  border: 1px solid var(--ar-line);
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(245, 158, 11, 0.06), rgba(20, 18, 24, 0) 45%), var(--ar-card);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 2px 0 rgba(245, 158, 11, 0.12) inset;
+}
+
+.fb-form {
+  display: grid;
+  gap: 20px;
+}
+
+/* Sentiment scale: a real radio group, so arrow keys move between options */
+.moods {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.moods legend {
+  padding: 0;
+  margin-bottom: 14px;
+  font-family: var(--ar-serif);
+  font-size: 1.1rem;
+}
+
+.mood-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mood {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding: 14px 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+/* The radio stays in the page for keyboard and screen readers, it just isn't drawn. */
+.mood input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mood-face {
+  font-size: 2rem;
+  line-height: 1.2;
+  transition: transform 0.2s ease;
+}
+
+.mood-text {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--ar-muted);
+}
+
+.mood:hover {
+  transform: scale(1.05);
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.mood:hover .mood-face {
+  transform: scale(1.15);
+}
+
+.mood:has(input:checked) {
+  border-color: var(--ar-gold);
+  background: var(--ar-gold-soft);
+  box-shadow: 0 0 0 1px var(--ar-gold), 0 0 22px rgba(245, 158, 11, 0.45);
+}
+
+.mood:has(input:checked) .mood-text {
+  color: var(--ar-text);
+  font-weight: 600;
+}
+
+.mood:has(input:focus-visible) {
+  outline: 3px solid var(--ar-gold);
+  outline-offset: 3px;
+}
+
+.moods.has-error .mood {
+  border-color: rgba(252, 165, 165, 0.55);
+}
+
+/* Note */
+.fb-field {
+  display: grid;
+  gap: 6px;
+}
+
+.fb-field label {
+  font-weight: 600;
+}
+
+.fb-optional,
+.fb-hint,
+.fb-local,
+.fb-total,
+.fb-average-label {
+  color: var(--ar-muted);
+  font-weight: 400;
+}
+
+textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 10px 12px;
+  resize: vertical;
+  font: inherit;
+  color: var(--ar-text);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+}
+
+textarea::placeholder {
+  color: #8f8a84;
+}
+
+textarea[aria-invalid='true'] {
+  border-color: var(--ar-error);
+}
+
+.fb-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.fb-count {
+  color: var(--ar-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fb-count.is-over {
+  color: var(--ar-error);
+  font-weight: 700;
+}
+
+.fb-error {
+  margin: 10px 0 0;
+  color: var(--ar-error);
+  font-size: 0.9rem;
+}
+
+.fb-field .fb-error {
+  margin: 0;
+}
+
+.fb-local,
+.fb-status {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.fb-status:empty {
+  display: none;
+}
+
+/* Buttons */
+.fb-submit,
+.fb-btn {
+  font: inherit;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 10px 22px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.fb-submit {
+  justify-self: start;
+  font-family: var(--ar-serif);
+  letter-spacing: 0.04em;
+  color: #000;
+  background: var(--ar-gold);
+  border: 1px solid var(--ar-gold);
+}
+
+.fb-submit:hover {
+  transform: scale(1.04);
+}
+
+.fb-btn {
+  color: var(--ar-text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.fb-btn:hover {
+  border-color: var(--ar-gold);
+}
+
+.fb-btn-quiet {
+  background: transparent;
+}
+
+/* Acknowledgement banner */
+.fb-thanks {
+  display: grid;
+  gap: 16px;
+  border-radius: 14px;
+}
+
+.fb-thanks h2 {
+  margin: 0;
+  font-family: var(--ar-serif);
+  font-size: 1.3rem;
+  color: var(--ar-gold);
+}
+
+.fb-thanks p {
+  margin: 0;
+}
+
+.fb-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--ar-line);
+  border-radius: 14px;
+  background: var(--ar-gold-soft);
+}
+
+/* Five stars drawn twice: a dim row, and a gold row cut to the average. */
+.fb-stars {
+  position: relative;
+  display: inline-block;
+  font-size: 1.35rem;
+  letter-spacing: 2px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.18);
+}
+
+.fb-stars::before {
+  content: '\2605\2605\2605\2605\2605';
+}
+
+.fb-stars::after {
+  content: '\2605\2605\2605\2605\2605';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--fill, 0%);
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--ar-gold);
+}
+
+.fb-average #fbAverage {
+  font-family: var(--ar-serif);
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fb-total {
+  flex-basis: 100%;
+  font-size: 0.9rem;
+}
+
+.fb-notes-block h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  color: var(--ar-muted);
+  font-weight: 600;
+}
+
+.fb-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.fb-notes li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 12px;
+  border-left: 2px solid var(--ar-gold);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 0 10px 10px 0;
+}
+
+.note-score {
+  color: var(--ar-gold);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.note-text {
+  overflow-wrap: anywhere;
+}
+
+.fb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Narrow screens: the scale becomes a list so long labels stay readable. */
+@media (max-width: 520px) {
+  .fb-card {
+    padding: 18px 14px;
+  }
+
+  .mood-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .mood {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    text-align: left;
+  }
+
+  .mood:hover {
+    transform: scale(1.02);
+  }
+
+  .mood-face {
+    font-size: 1.6rem;
+  }
+
+  .mood-text {
+    font-size: 0.95rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mood,
+  .mood-face,
+  .fb-submit,
+  .fb-btn {
+    transition: none;
+  }
+
+  .mood:hover,
+  .mood:hover .mood-face,
+  .fb-submit:hover {
+    transform: none;
+  }
+}
