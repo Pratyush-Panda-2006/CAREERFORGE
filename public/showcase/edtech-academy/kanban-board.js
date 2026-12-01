@@ -18,8 +18,35 @@ const browserStorage = () => {
 export class EdtechAcademyKanbanBoard {
   constructor({ storage = browserStorage(), seed = [] } = {}) {
     this.storage = storage;
+    this.columns = [...COLUMNS];
     this.tasks = this.loadBoardState() ?? seed.map((task) => ({ ...task }));
     this.nextId = this.tasks.reduce((max, task) => Math.max(max, Number(task.id.slice(5)) || 0), 0) + 1;
+  }
+
+  /** Reorders workflow columns by moving sourceColumn to targetColumn's position. */
+  reorderColumns(sourceColumn, targetColumn) {
+    const from = this.columns.indexOf(sourceColumn);
+    const to = this.columns.indexOf(targetColumn);
+    if (from === -1 || to === -1) return false;
+    if (from === to) return true;
+    const [moved] = this.columns.splice(from, 1);
+    this.columns.splice(to, 0, moved);
+    return true;
+  }
+
+  /** Returns a shallow copy of tasks belonging to the specified column. */
+  getTasksByColumn(column) {
+    if (!COLUMNS.includes(column)) return [];
+    return this.tasks.filter((task) => task.column === column).map((task) => ({ ...task }));
+  }
+
+  /** Removes a task by id and persists the updated board state. */
+  deleteTask(taskId) {
+    const index = this.tasks.findIndex((task) => task.id === taskId);
+    if (index === -1) return false;
+    this.tasks.splice(index, 1);
+    this.saveBoardState();
+    return true;
   }
 
   loadBoardState() {
@@ -96,19 +123,49 @@ if (typeof document !== 'undefined') {
       // The board is redrawn, so put focus back on the same menu.
       [...document.querySelectorAll('article select')].find((node) => node.dataset.id === task.id)?.focus();
     });
+    const remove = element('button', { type: 'button', className: 'remove-task', textContent: 'Remove', ariaLabel: `Remove ${task.title}` });
+    remove.addEventListener('click', () => {
+      if (!board.deleteTask(task.id)) return;
+      render();
+      report();
+    });
     const node = element('article', { className: task.priority, draggable: true }, [
       element('strong', { textContent: task.title }),
       element('small', { textContent: `${task.priority} priority` }),
-      select,
+      element('div', { className: 'card-actions' }, [select, remove]),
     ]);
     node.addEventListener('dragstart', (event) => event.dataTransfer.setData('text/plain', task.id));
     return node;
   };
 
   function render() {
-    $('board').replaceChildren(...COLUMNS.map((name) => {
-      const tasks = board.tasks.filter((task) => task.column === name);
-      const lane = element('section', { ariaLabel: name }, [element('h2', { textContent: `${name} (${tasks.length})` }), ...tasks.map(card)]);
+    $('board').replaceChildren(...board.columns.map((name, colIdx) => {
+      const tasks = board.getTasksByColumn(name);
+      const shiftLeft = element('button', {
+        type: 'button',
+        className: 'col-shift',
+        textContent: '←',
+        disabled: colIdx === 0,
+        ariaLabel: `Move ${name} column left`,
+      });
+      shiftLeft.addEventListener('click', () => {
+        if (colIdx > 0 && board.reorderColumns(name, board.columns[colIdx - 1])) render();
+      });
+      const shiftRight = element('button', {
+        type: 'button',
+        className: 'col-shift',
+        textContent: '→',
+        disabled: colIdx === board.columns.length - 1,
+        ariaLabel: `Move ${name} column right`,
+      });
+      shiftRight.addEventListener('click', () => {
+        if (colIdx < board.columns.length - 1 && board.reorderColumns(name, board.columns[colIdx + 1])) render();
+      });
+      const header = element('div', { className: 'lane-header' }, [
+        element('h2', { textContent: `${name} (${tasks.length})` }),
+        element('div', { className: 'lane-controls' }, [shiftLeft, shiftRight]),
+      ]);
+      const lane = element('section', { ariaLabel: name }, [header, ...tasks.map(card)]);
       lane.addEventListener('dragover', (event) => {
         event.preventDefault();
         lane.classList.add('over');
