@@ -1,0 +1,165 @@
+:root {
+  color-scheme: dark;
+  --bg: #090a0f;
+  --card: rgba(255, 255, 255, 0.04);
+  --border: rgba(255, 255, 255, 0.12);
+  --accent: #10b981;
+  --accent-soft: rgba(16, 185, 129, 0.18);
+  --text: #f8fafc;
+  --muted: #94a3b8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.6 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow-x: hidden;
+}
+
+/* The canvas covers the whole window but never blocks clicks. */
+#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+a { color: #7cd8ba; justify-self: start; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 1.8rem; line-height: 1.2; }
+h2 { font-size: 1.1rem; }
+p { color: #cbd5e1; overflow-wrap: anywhere; }
+.muted { color: var(--muted); font-size: 0.9rem; }
+
+.note {
+  padding: 10px 12px;
+  border: 1px solid #fbbf24;
+  border-radius: 8px;
+  color: #fde68a;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  backdrop-filter: blur(12px);
+}
+
+.field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+.field label { grid-column: 1 / -1; font-weight: 600; }
+.value { color: var(--muted); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+button, select { font: inherit; color: inherit; border-radius: 8px; }
+
+select {
+  min-height: 40px;
+  padding: 6px 10px;
+  background: #0f172a;
+  border: 1px solid #475569;
+}
+
+.field select { grid-column: 1 / -1; }
+
+button {
+  min-height: 40px;
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid #475569;
+  cursor: pointer;
+}
+
+button.primary { background: #0b3b2f; border-color: var(--accent); }
+button:hover:not(:disabled) { border-color: #7cd8ba; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+:focus-visible { outline: 2px solid #7cd8ba; outline-offset: 2px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.progress-row { display: flex; align-items: center; gap: 12px; }
+progress { flex: 1; min-width: 0; height: 12px; accent-color: var(--accent); }
+#coverage-text { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.milestones { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+
+.milestones li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.milestones li.reached { border-color: var(--accent); color: var(--text); }
+
+.badge {
+  flex: none;
+  display: inline-block;
+  min-width: 3.2em;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font: 600 0.75rem/1.6 'JetBrains Mono', ui-monospace, monospace;
+  text-align: center;
+}
+
+.milestones li.reached .badge {
+  background: var(--accent-soft);
+  color: #6ee7b7;
+  animation: pulse 1.2s ease-out 2;
+}
+
+/* Celebration card shown when the run reaches its target depth. */
+.celebration {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(56, 189, 248, 0.12));
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  animation: pop-in 0.35s ease-out;
+}
+
+.celebration[hidden] { display: none; }
+.celebration .badge { color: #6ee7b7; background: var(--accent-soft); }
+.badge.pulse { animation: pulse 1.6s ease-out infinite; }
+
+#status { min-height: 1.6em; color: #86efac; font-size: 0.9rem; }
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+  100% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .milestones li.reached .badge,
+  .badge.pulse,
+  .celebration { animation: none; }
+}
