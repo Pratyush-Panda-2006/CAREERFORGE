@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sonora Stream Link Monitor</title>
+  <link rel="stylesheet" href="network-radar.css">
+</head>
+<body>
+  <main id="radar" class="radar" data-status="checking">
+    <a class="back" href="index.html">&larr; Back to Sonora</a>
+    <header class="intro">
+      <h1>Stream link monitor</h1>
+      <p>Live voice previews arrive as a stream of small audio chunks, so a slow or jumpy connection is heard as stutter. This page times small HEAD requests to its own URL to measure the round trip to the studio host, works out jitter over the last 15 checks and says how a streamed preview would hold up. It does not contact any other host.</p>
+    </header>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="dial-title">
+        <div class="panel-head">
+          <h2 id="dial-title">Round trip</h2>
+          <p class="pill" role="status">
+            <span class="beacon" aria-hidden="true"></span>
+            <span class="sr-only">Connection:</span>
+            <span id="status-text">Checking</span>
+          </p>
+        </div>
+        <canvas id="gauge" class="gauge" role="img" aria-label="Latency gauge, checking"></canvas>
+        <p class="readout" aria-hidden="true"><span id="latency">--</span> <span class="unit">ms</span></p>
+        <p id="status-detail" class="hint">Waiting for the first check.</p>
+        <div class="controls">
+          <button type="button" id="ping" class="btn">Ping now</button>
+          <span class="field">
+            <label for="auto">Auto check</label>
+            <select id="auto">
+              <option value="0">Off</option>
+              <option value="3000">Every 3 s</option>
+              <option value="5000" selected>Every 5 s</option>
+              <option value="10000">Every 10 s</option>
+            </select>
+          </span>
+        </div>
+        <p class="hint">Auto checks pause while this tab is hidden or the browser is offline.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="outlook-title">
+        <div class="panel-head">
+          <h2 id="outlook-title">Streaming outlook</h2>
+          <span id="jitter-badge" class="badge">Jitter -- ms</span>
+        </div>
+        <p id="verdict" class="verdict">Run a check to see how streaming would hold up.</p>
+        <dl class="stats">
+          <div><dt>Average</dt><dd id="avg">--</dd></div>
+          <div><dt>Best</dt><dd id="best">--</dd></div>
+          <div><dt>Worst</dt><dd id="worst">--</dd></div>
+          <div><dt>Lost checks</dt><dd id="loss">--</dd></div>
+          <div class="wide"><dt>Suggested preview buffer</dt><dd id="buffer">--</dd></div>
+        </dl>
+        <p class="hint">The buffer is a rule of thumb: twice the jitter rounded up to 20 ms audio frames, plus one spare frame.</p>
+        <h3>Recent checks</h3>
+        <ol id="log" class="log" aria-label="Recent checks, newest first"></ol>
+        <p id="browser-estimate" class="hint"></p>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="network-radar.js"></script>
+</body>
+</html>
