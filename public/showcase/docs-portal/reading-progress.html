@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prisma Docs - Streaming Guide Reading Progress</title>
+  <link rel="stylesheet" href="reading-progress.css">
+</head>
+<body>
+  <header class="rp-top">
+    <div id="rp-bar" class="rp-bar" role="progressbar" aria-label="Guide progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span id="rp-fill" class="rp-fill"></span>
+    </div>
+    <div class="rp-top-inner">
+      <a href="index.html" class="rp-home">&larr; Prisma Docs</a>
+      <p class="rp-now"><span class="rp-now-label">Now reading</span> <span id="rp-section" class="rp-section">Introduction</span></p>
+      <p class="rp-badges">
+        <span id="rp-time" class="rp-pill">3 min read</span>
+        <span id="rp-left" class="rp-pill rp-left">3 min left</span>
+      </p>
+    </div>
+  </header>
+
+  <main class="rp-main">
+    <article id="rp-article" class="rp-article" aria-labelledby="rp-title">
+      <p class="rp-kicker">Guides <span aria-hidden="true">/</span> Streaming</p>
+      <h1 id="rp-title">Streaming task output over SSE</h1>
+      <p id="rp-words" class="rp-words"></p>
+      <p class="rp-lead">A dispatched agent task can take a few seconds to finish. Instead of polling for the result, you can subscribe to its event stream and show tokens as they are generated. This guide covers opening the stream, reading it in the browser, and picking up again after a dropped connection.</p>
+
+      <h2>Opening the stream</h2>
+      <p>Every task you dispatch gets a <code>task_id</code> in the <code>202 Accepted</code> response. Use it to open the stream with a normal authenticated GET request:</p>
+      <pre class="rp-code" role="region" tabindex="0" aria-label="Stream request example"><code>GET /v1/agents/tasks/tsk_8f93e2b10ca4/stream
+Authorization: Bearer &lt;your-api-key&gt;
+Accept: text/event-stream</code></pre>
+      <p>The response stays open and has the content type <code>text/event-stream</code>. Each event is a few lines of text followed by a blank line. The connection closes on its own after the final event, so you do not need a timeout of your own for normal runs.</p>
+
+      <h2>Event types</h2>
+      <p>There are two kinds of events. A <code>token</code> event carries the next chunk of output and its position. A <code>done</code> event comes once at the end with the token count, the total latency and the reason the task stopped.</p>
+      <pre class="rp-code" role="region" tabindex="0" aria-label="Event stream example"><code>id: 1
+event: token
+data: {"chunk": "Synthesizing", "index": 0}
+
+id: 2
+event: token
+data: {"chunk": " semantic", "index": 1}
+
+event: done
+data: {"total_tokens": 42, "latency_ms": 114, "finish_reason": "stop"}</code></pre>
+      <p>Always join chunks by <code>index</code>, not by arrival order. The order is almost always the same, but after a reconnect you can get an event you have already seen, and the index makes it easy to skip it.</p>
+
+      <h2>Reading it in the browser</h2>
+      <p>The browser <code>EventSource</code> API cannot send an <code>Authorization</code> header, so it cannot open this stream directly with an API key. You have two options. The first is to read the response with <code>fetch()</code> and a stream reader, splitting the text on blank lines yourself. The second is to open the stream from your own backend and pass the events on to the page.</p>
+      <p>The second option is usually the better one, because it also keeps the API key out of the browser. Never ship a live key in front-end code, even for an internal tool.</p>
+
+      <h2>Reconnecting without losing tokens</h2>
+      <p>Networks drop. When the connection closes before a <code>done</code> event, open the stream again and send the last <code>id</code> you received in a <code>Last-Event-ID</code> header. The stream continues after that event instead of starting over.</p>
+      <p>Wait a little before each retry and double the wait every time it fails, up to about thirty seconds. If the task has already finished by the time you reconnect, you get the <code>done</code> event straight away.</p>
+
+      <h2>Errors before the stream starts</h2>
+      <p>If the request fails before the stream opens, you get a normal JSON error response instead of an event stream. The usual ones are <code>401</code> for a missing or wrong key, <code>404</code> when the task id does not belong to this workspace, and <code>429</code> when the key is over its rate limit.</p>
+      <p>So check the status code and the content type before you start reading events. Treating a JSON error body as a stream usually ends in a parser that waits forever for a blank line that never comes.</p>
+
+      <h2>Finishing up</h2>
+      <p>When the <code>done</code> event arrives, close your reader and check <code>finish_reason</code>. A value of <code>stop</code> means the agent finished normally. Anything else, such as hitting a token limit, is worth showing to the user so a cut-off answer does not look complete.</p>
+      <p>The <code>total_tokens</code> number matches what is billed for the task, so it is a good value to log next to the <code>task_id</code> if you track usage per feature.</p>
+    </article>
+
+    <nav class="rp-next" aria-label="Next guide">
+      <a href="index.html#rate-limits">Next: Rate limits and quotas &rarr;</a>
+    </nav>
+  </main>
+
+  <script type="module" src="reading-progress.js"></script>
+</body>
+</html>
