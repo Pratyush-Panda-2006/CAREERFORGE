@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Synapse Academy - Lesson Code Snippets</title>
+  <link rel="stylesheet" href="copy-code-block.css">
+</head>
+<body>
+  <main class="cc-page">
+    <a href="index.html" class="cc-back">&larr; Back to Synapse Academy</a>
+    <header class="cc-header">
+      <p class="cc-tag">// LESSON CODE</p>
+      <h1>Code from the lessons, ready to copy</h1>
+      <p class="cc-lead">Each box shows the language, numbers its lines and has a copy button. Copy takes only the code, never the line numbers. Long lines scroll inside the box.</p>
+    </header>
+
+    <section class="cc-lesson" aria-labelledby="serve-title">
+      <p class="cc-course">LLM Inference Architecture, week 1</p>
+      <h2 id="serve-title">Lesson 1.2: Start a vLLM server</h2>
+      <p class="cc-intro">The launch script from the continuous batching lesson. Two GPUs share the model with tensor parallelism, and the server exposes a chat completions style HTTP API.</p>
+      <figure class="cc-box" data-snippet data-language="bash" data-file="serve.sh" data-state="idle">
+        <figcaption class="cc-head">
+          <span class="cc-lang"></span>
+          <span class="cc-file">serve.sh</span>
+          <span class="cc-lines"></span>
+          <button type="button" class="cc-copy">
+            <span class="cc-copy-icon" aria-hidden="true"></span>
+            <span class="cc-copy-label">Copy</span><span class="cc-sr"> serve.sh</span>
+            <span class="cc-tip" aria-hidden="true">Copied!</span>
+          </button>
+        </figcaption>
+        <pre class="cc-pre" role="region" tabindex="0" aria-label="serve.sh, Bash code"><code>#!/usr/bin/env bash
+# Serve Llama 3.1 8B on two GPUs behind a chat completions style HTTP API on port 8000.
+# Check it from another terminal with: curl http://localhost:8000/v1/models
+set -euo pipefail
+
+MODEL="meta-llama/Llama-3.1-8B-Instruct"
+
+vllm serve "$MODEL" \
+  --tensor-parallel-size 2 \
+  --max-model-len 8192 \
+  --gpu-memory-utilization 0.90 \
+  --block-size 16 \
+  --port 8000</code></pre>
+      </figure>
+    </section>
+
+    <section class="cc-lesson" aria-labelledby="kv-title">
+      <p class="cc-course">LLM Inference Architecture, week 3</p>
+      <h2 id="kv-title">Lesson 3.1: Size the KV cache in blocks</h2>
+      <p class="cc-intro">Works out how many PagedAttention blocks a prompt needs. Change the shapes to match another model and run it again.</p>
+      <figure class="cc-box" data-snippet data-language="python" data-file="kv_cache_size.py" data-state="idle">
+        <figcaption class="cc-head">
+          <span class="cc-lang"></span>
+          <span class="cc-file">kv_cache_size.py</span>
+          <span class="cc-lines"></span>
+          <button type="button" class="cc-copy">
+            <span class="cc-copy-icon" aria-hidden="true"></span>
+            <span class="cc-copy-label">Copy</span><span class="cc-sr"> kv_cache_size.py</span>
+            <span class="cc-tip" aria-hidden="true">Copied!</span>
+          </button>
+        </figcaption>
+        <pre class="cc-pre" role="region" tabindex="0" aria-label="kv_cache_size.py, Python code"><code># How much GPU memory the KV cache needs, counted in PagedAttention blocks.
+# Shapes are Llama 3.1 8B: 32 layers, 8 KV heads (grouped-query attention), head dim 128.
+LAYERS, KV_HEADS, HEAD_DIM = 32, 8, 128
+BYTES_PER_VALUE = 2  # fp16 or bf16
+BLOCK_TOKENS = 16    # vLLM's default block size
+
+
+def kv_bytes_per_token():
+    # One key and one value vector per layer and per KV head.
+    return 2 * LAYERS * KV_HEADS * HEAD_DIM * BYTES_PER_VALUE
+
+
+def blocks_for(tokens):
+    # Round up: a half full block still takes a whole block.
+    return -(-tokens // BLOCK_TOKENS)
+
+
+per_token = kv_bytes_per_token()
+block_mib = per_token * BLOCK_TOKENS / 2**20
+print(f"{per_token // 1024} KiB per token, {block_mib:.0f} MiB per block")
+for prompt in (500, 4096, 8192):
+    blocks = blocks_for(prompt)
+    print(f"{prompt:&gt;5} tokens -&gt; {blocks:&gt;3} blocks = {blocks * block_mib:.0f} MiB")</code></pre>
+      </figure>
+      <div class="cc-output">
+        <p class="cc-output-title">Running it prints:</p>
+        <pre>128 KiB per token, 2 MiB per block
+  500 tokens -&gt;  32 blocks = 64 MiB
+ 4096 tokens -&gt; 256 blocks = 512 MiB
+ 8192 tokens -&gt; 512 blocks = 1024 MiB</pre>
+      </div>
+    </section>
+
+    <section class="cc-lesson" aria-labelledby="xdp-title">
+      <p class="cc-course">Rust Kernel &amp; eBPF Deep Dive, week 2</p>
+      <h2 id="xdp-title">Lab 2.1 starter: Drop UDP on one port</h2>
+      <p class="cc-intro">The XDP program you extend in the lab. Every header read is bounds checked first, or the verifier refuses to load it.</p>
+      <figure class="cc-box" data-snippet data-language="c" data-file="drop_udp.bpf.c" data-state="idle">
+        <figcaption class="cc-head">
+          <span class="cc-lang"></span>
+          <span class="cc-file">drop_udp.bpf.c</span>
+          <span class="cc-lines"></span>
+          <button type="button" class="cc-copy">
+            <span class="cc-copy-icon" aria-hidden="true"></span>
+            <span class="cc-copy-label">Copy</span><span class="cc-sr"> drop_udp.bpf.c</span>
+            <span class="cc-tip" aria-hidden="true">Copied!</span>
+          </button>
+        </figcaption>
+        <pre class="cc-pre" role="region" tabindex="0" aria-label="drop_udp.bpf.c, C code"><code>// Drops UDP packets sent to port 9999 at the driver, before the kernel network stack sees them.
+#include &lt;linux/bpf.h&gt;
+#include &lt;linux/if_ether.h&gt;
+#include &lt;linux/in.h&gt;
+#include &lt;linux/ip.h&gt;
+#include &lt;linux/udp.h&gt;
+#include &lt;bpf/bpf_helpers.h&gt;
+#include &lt;bpf/bpf_endian.h&gt;
+
+#define BLOCKED_PORT 9999
+
+SEC("xdp")
+int drop_udp_port(struct xdp_md *ctx)
+{
+    void *data = (void *)(long)ctx-&gt;data;
+    void *data_end = (void *)(long)ctx-&gt;data_end;
+
+    // The verifier rejects any read that is not bounds checked first.
+    struct ethhdr *eth = data;
+    if ((void *)(eth + 1) &gt; data_end || eth-&gt;h_proto != bpf_htons(ETH_P_IP))
+        return XDP_PASS;
+
+    struct iphdr *ip = (void *)(eth + 1);
+    if ((void *)(ip + 1) &gt; data_end || ip-&gt;protocol != IPPROTO_UDP || ip-&gt;ihl &lt; 5)
+        return XDP_PASS;
+
+    struct udphdr *udp = (void *)ip + ip-&gt;ihl * 4;
+    if ((void *)(udp + 1) &gt; data_end)
+        return XDP_PASS;
+
+    return udp-&gt;dest == bpf_htons(BLOCKED_PORT) ? XDP_DROP : XDP_PASS;
+}
+
+char LICENSE[] SEC("license") = "GPL";</code></pre>
+      </figure>
+    </section>
+
+    <p id="cc-live" class="cc-sr" role="status" aria-live="polite"></p>
+  </main>
+  <script type="module" src="copy-code-block.js"></script>
+</body>
+</html>
