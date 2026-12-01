@@ -33,3 +33,12 @@ test('counts characters, words and UTF-8 bytes', () => {
 test('ranks character frequency ignoring case and whitespace', () => {
   assert.deepEqual(analyzer.getCharacterFrequency('Aa b a', 2), [['a', 3], ['b', 1]]);
 });
+
+test('computes token density and budget status thresholds', () => {
+  assert.deepEqual(analyzer.getTokenDensity(''), { charsPerToken: 0, bytesPerToken: 0 });
+  const density = analyzer.getTokenDensity('Welcome back');
+  assert.equal(density.charsPerToken, 6);
+  assert.equal(analyzer.getBudgetStatus('one two three four five', 10).level, 'ok');
+  assert.equal(analyzer.getBudgetStatus('one two three four five', 6).level, 'near');
+  assert.equal(analyzer.getBudgetStatus('one two three four five', 4).level, 'over');
+});
