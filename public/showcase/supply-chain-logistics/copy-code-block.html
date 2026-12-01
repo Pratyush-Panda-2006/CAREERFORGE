@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Freight Flow - Dwell Time Code Snippets</title>
+  <link rel="stylesheet" href="copy-code-block.css">
+</head>
+<body>
+  <main class="snip-page">
+    <a href="index.html" class="back-link">&larr; Back to Freight Flow</a>
+    <header class="snip-header">
+      <h1>Dwell time snippets</h1>
+      <p>Small building blocks for the port congestion index: work out how long a box sat in the yard, the event shape it comes from, and a weekly query. Copy grabs only the code, never the line numbers.</p>
+    </header>
+
+    <figure class="code-card" data-code-block data-language="javascript" aria-labelledby="snipJsTitle">
+      <figcaption class="code-head">
+        <span id="snipJsTitle" class="code-title">Dwell hours from gate events</span>
+        <span class="lang-pill">JavaScript</span>
+        <span class="line-count" data-line-count></span>
+        <span class="copy-wrap">
+          <button type="button" class="copy-btn"><span class="copy-label">Copy</span><span class="sr-only"> dwell hours function</span></button>
+          <span class="copy-tip" role="status" aria-live="polite"></span>
+        </span>
+      </figcaption>
+      <pre class="code-body"><code>// Hours a container sat in the yard, from its gate-in and gate-out times
+export function dwellHours(gateIn, gateOut) {
+  const start = new Date(gateIn).getTime();
+  const end = new Date(gateOut).getTime();
+  if (Number.isNaN(start) || Number.isNaN(end) || end &lt; start) return null;
+  return Math.round(((end - start) / 3600000) * 10) / 10;
+}
+
+dwellHours('2026-11-28T06:15:00Z', '2026-11-30T18:45:00Z'); // 60.5</code></pre>
+    </figure>
+
+    <figure class="code-card" data-code-block data-language="json" aria-labelledby="snipJsonTitle">
+      <figcaption class="code-head">
+        <span id="snipJsonTitle" class="code-title">Example gate-out event</span>
+        <span class="lang-pill">JSON</span>
+        <span class="line-count" data-line-count></span>
+        <span class="copy-wrap">
+          <button type="button" class="copy-btn"><span class="copy-label">Copy</span><span class="sr-only"> example gate-out event</span></button>
+          <span class="copy-tip" role="status" aria-live="polite"></span>
+        </span>
+      </figcaption>
+      <pre class="code-body"><code>{
+  "shipment": "FF-2026-0418",
+  "lane": "asia-europe",
+  "port": "SGSIN",
+  "terminal": "pasir-panjang",
+  "gate_in": "2026-11-28T06:15:00Z",
+  "gate_out": "2026-11-30T18:45:00Z",
+  "dwell_hours": 60.5,
+  "reefer": false
+}</code></pre>
+    </figure>
+
+    <figure class="code-card" data-code-block data-language="sql" aria-labelledby="snipSqlTitle">
+      <figcaption class="code-head">
+        <span id="snipSqlTitle" class="code-title">Slowest ports this week</span>
+        <span class="lang-pill">SQL</span>
+        <span class="line-count" data-line-count></span>
+        <span class="copy-wrap">
+          <button type="button" class="copy-btn"><span class="copy-label">Copy</span><span class="sr-only"> slowest ports query</span></button>
+          <span class="copy-tip" role="status" aria-live="polite"></span>
+        </span>
+      </figcaption>
+      <pre class="code-body"><code>-- Ports where boxes waited longest over the last 7 days
+SELECT port, ROUND(AVG(dwell_hours), 1) AS avg_dwell, COUNT(*) AS boxes
+FROM gate_events
+WHERE gate_out &gt;= CURRENT_DATE - INTERVAL '7 days'
+GROUP BY port
+ORDER BY avg_dwell DESC
+LIMIT 5;</code></pre>
+    </figure>
+
+    <p class="snip-note">Copying stays in your browser. If the clipboard is blocked, the code gets selected so you can press Ctrl+C (or Cmd+C) yourself.</p>
+  </main>
+  <script type="module" src="copy-code-block.js"></script>
+</body>
+</html>

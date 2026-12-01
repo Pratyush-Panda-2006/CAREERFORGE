@@ -1,0 +1,280 @@
+/**
+ * Freight Flow - Dwell Time Code Snippets
+ */
+
+:root {
+  --sc-bg: #090a0f;
+  --sc-card: #12141c;
+  --sc-code: #0d0f15;
+  --sc-border: rgba(255, 255, 255, 0.12);
+  --sc-teal: #14b8a6;
+  --sc-teal-soft: rgba(20, 184, 166, 0.14);
+  --sc-green: #4ade80;
+  --sc-text: #f8fafc;
+  --sc-muted: #a3b1c6;
+  --sc-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+body {
+  margin: 0;
+  background: var(--sc-bg);
+  color: var(--sc-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.snip-page {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: grid;
+  gap: 20px;
+}
+
+.back-link {
+  color: var(--sc-teal);
+  justify-self: start;
+}
+
+.snip-header h1 {
+  margin: 0 0 6px;
+  font-size: clamp(1.5rem, 5vw, 2rem);
+}
+
+.snip-header p,
+.snip-note {
+  margin: 0;
+  color: var(--sc-muted);
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--sc-teal);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Card */
+.code-card {
+  margin: 0;
+  background: var(--sc-card);
+  border: 1px solid var(--sc-border);
+  border-radius: 14px;
+  min-width: 0;
+}
+
+.code-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--sc-border);
+}
+
+.code-title {
+  font-weight: 600;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+
+.lang-pill {
+  font-family: var(--sc-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sc-bg);
+  background: var(--sc-teal);
+  border-radius: 999px;
+  padding: 1px 10px;
+}
+
+.line-count {
+  font-size: 0.8rem;
+  color: var(--sc-muted);
+}
+
+/* Copy button and tooltip */
+.copy-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.copy-btn {
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--sc-text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--sc-border);
+  border-radius: 8px;
+  padding: 6px 14px;
+  min-width: 5.5rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.copy-btn:hover {
+  border-color: var(--sc-teal);
+  background: var(--sc-teal-soft);
+}
+
+.code-card[data-copy-state='copied'] .copy-btn {
+  color: var(--sc-green);
+  border-color: var(--sc-green);
+  background: rgba(74, 222, 128, 0.12);
+}
+
+.code-card[data-copy-state='copied'] .copy-label::before {
+  content: '\2713\00a0';
+}
+
+.copy-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: max-content;
+  max-width: min(260px, 70vw);
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: var(--sc-bg);
+  background: var(--sc-green);
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.copy-tip:empty {
+  padding: 0;
+}
+
+.code-card[data-copy-state='copied'] .copy-tip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Blocked clipboard: the hint stays as a full-width line under the button. */
+.code-card[data-copy-state='failed'] .copy-tip {
+  position: static;
+  opacity: 1;
+  transform: none;
+  color: var(--sc-text);
+  background: transparent;
+  padding: 0;
+  width: auto;
+  max-width: 100%;
+}
+
+.code-card[data-copy-state='failed'] .copy-wrap {
+  flex-basis: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* Code body with line number gutter */
+.code-body {
+  --gutter: 2ch;
+  margin: 0;
+  padding: 14px 0;
+  background: var(--sc-code);
+  border-radius: 0 0 14px 14px;
+  font-family: var(--sc-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: #e2e8f0;
+  tab-size: 4;
+}
+
+.code-line {
+  display: grid;
+  grid-template-columns: calc(var(--gutter) + 26px) minmax(0, 1fr);
+  column-gap: 14px;
+  padding: 0 14px 0 0;
+}
+
+.line-no {
+  text-align: right;
+  color: #64748b;
+  border-right: 1px solid var(--sc-border);
+  padding: 0 10px 0 14px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.line-no::before {
+  content: attr(data-n);
+}
+
+/* Long lines wrap, so the page never scrolls sideways (also before the script has run). */
+.code-body > code {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.line-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code-line:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.tok-comment { color: #7d8aa0; font-style: italic; }
+.tok-string { color: #a5e3a1; }
+.tok-key { color: #fbbf24; }
+.tok-keyword { color: #f472b6; }
+.tok-literal { color: #c4b5fd; }
+.tok-number { color: #fdba74; }
+.tok-flag { color: #7dd3fc; }
+
+.code-line ::selection,
+.code-line::selection {
+  background: rgba(20, 184, 166, 0.35);
+}
+
+@media (max-width: 480px) {
+  .code-body {
+    font-size: 0.8rem;
+  }
+
+  .code-line {
+    column-gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy-btn,
+  .copy-tip {
+    transition: none;
+  }
+
+  .copy-tip {
+    transform: none;
+  }
+}
