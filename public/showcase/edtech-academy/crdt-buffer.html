@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Synapse Academy — Sequence CRDT Collaborative Buffer</title>
+    <link rel="stylesheet" href="./crdt-buffer.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    />
+</head>
+
+<body>
+    <main class="crdt-shell">
+        <nav class="top-nav" aria-label="Breadcrumb">
+            <a href="index.html" class="back-link">← Back to Synapse Academy</a>
+            <span class="engine-badge">// DISTRIBUTED SYSTEMS LAB</span>
+        </nav>
+
+        <header class="crdt-header">
+            <div class="crdt-title-block">
+                <p class="crdt-eyebrow">EDTECH ACADEMY · PEER-TO-PEER COLLABORATIVE BUFFER</p>
+                <h1>Sequence CRDT Collaborative Buffer</h1>
+                <p class="crdt-subtitle">
+                    Fractional indexing + Lamport timestamps ensuring lock-free deterministic convergence across concurrent study lab replicas.
+                </p>
+            </div>
+            <div class="header-actions">
+                <span id="convergence-badge" class="convergence-badge is-converged" role="status" aria-live="polite">
+                    Converged
+                </span>
+                <button type="button" id="conflict-demo-btn" class="btn-secondary">
+                    Inject Conflict
+                </button>
+                <button type="button" id="shuffle-sync-btn" class="btn-secondary">
+                    Out-of-Order Sync
+                </button>
+                <button type="button" id="sync-btn" class="btn-sync">
+                    Network Sync
+                </button>
+                <button type="button" id="reset-btn" class="btn-ghost" title="Reset replicas">
+                    Reset
+                </button>
+            </div>
+        </header>
+
+        <section class="split-editors" aria-label="Dual Simulated CRDT Editors">
+            <article class="editor-card" data-replica="A">
+                <div class="editor-card__top">
+                    <div>
+                        <span class="replica-tag">REPLICA A</span>
+                        <h2>Client A — Lead Instructor</h2>
+                    </div>
+                    <span id="clock-a" class="lamport-pill">Lamport: 0</span>
+                </div>
+                <textarea
+                    id="editor-a"
+                    rows="6"
+                    spellcheck="false"
+                    aria-label="Client A editor"
+                    placeholder="Edit lab syllabus notes on Client A..."
+                ></textarea>
+                <div class="editor-card__meta">
+                    <div class="meta-pills">
+                        <span id="queue-a" class="meta-pill">Outbound: 0</span>
+                        <span id="tombstones-a" class="meta-pill">Tombstones: 0</span>
+                    </div>
+                    <span id="count-a" class="meta-count">0 chars</span>
+                </div>
+            </article>
+
+            <div class="sync-bridge" aria-hidden="true">
+                <div class="sync-lane">
+                    <span class="lane-label">A → B</span>
+                    <div class="lane-track">
+                        <div id="packet-ab" class="packet-indicator"></div>
+                    </div>
+                </div>
+                <div class="sync-bridge__node">CRDT</div>
+                <div class="sync-lane">
+                    <div class="lane-track">
+                        <div id="packet-ba" class="packet-indicator packet-indicator--reverse"></div>
+                    </div>
+                    <span class="lane-label">B → A</span>
+                </div>
+            </div>
+
+            <article class="editor-card" data-replica="B">
+                <div class="editor-card__top">
+                    <div>
+                        <span class="replica-tag">REPLICA B</span>
+                        <h2>Client B — Cohort Learner</h2>
+                    </div>
+                    <span id="clock-b" class="lamport-pill">Lamport: 0</span>
+                </div>
+                <textarea
+                    id="editor-b"
+                    rows="6"
+                    spellcheck="false"
+                    aria-label="Client B editor"
+                    placeholder="Edit lab syllabus notes on Client B..."
+                ></textarea>
+                <div class="editor-card__meta">
+                    <div class="meta-pills">
+                        <span id="queue-b" class="meta-pill">Outbound: 0</span>
+                        <span id="tombstones-b" class="meta-pill">Tombstones: 0</span>
+                    </div>
+                    <span id="count-b" class="meta-count">0 chars</span>
+                </div>
+            </article>
+        </section>
+
+        <details class="op-drawer" open>
+            <summary class="op-drawer__summary">
+                <span>Operation Log Inspector</span>
+                <div class="op-drawer__badges">
+                    <span id="parity-readout" class="parity-pill is-match">Replica Parity: IDENTICAL</span>
+                    <span id="op-count-pill" class="lamport-pill">0 events</span>
+                </div>
+            </summary>
+            <ul id="op-log-list" class="op-log-list" aria-live="polite"></ul>
+        </details>
+    </main>
+
+    <script type="module" src="./crdt-buffer.js"></script>
+</body>
+
+</html>
