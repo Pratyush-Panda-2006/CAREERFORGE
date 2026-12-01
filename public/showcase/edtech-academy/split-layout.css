@@ -1,0 +1,413 @@
+/**
+ * Edtech Academy - Split-pane study dock styling
+ */
+
+:root {
+  color-scheme: dark;
+  --dock-bg: #0b0f19;
+  --dock-glass: rgba(255, 255, 255, 0.04);
+  --dock-field: rgba(15, 23, 42, 0.85);
+  --dock-border: rgba(255, 255, 255, 0.1);
+  --dock-indigo: #6366f1;
+  --dock-indigo-light: #818cf8;
+  --dock-indigo-soft: rgba(99, 102, 241, 0.2);
+  --dock-emerald: #34d399;
+  --dock-text: #f3f4f6;
+  --dock-muted: #9ca3af;
+  --divider-size: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--dock-bg);
+  background-image:
+    radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(99, 102, 241, 0.06) 0%, transparent 40%);
+  color: var(--dock-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+.dock-page {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 28px 16px 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.back-link {
+  color: var(--dock-indigo-light);
+}
+
+.eyebrow {
+  color: var(--dock-indigo-light);
+  font: 700 0.8rem/1.4 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.08em;
+}
+
+.dock-header h1 {
+  margin: 4px 0 8px;
+  font-size: clamp(1.5rem, 4.5vw, 2rem);
+  line-height: 1.2;
+}
+
+.dock-header p {
+  margin: 0;
+  max-width: 80ch;
+  color: var(--dock-muted);
+}
+
+:focus-visible {
+  outline: 2px solid var(--dock-indigo-light);
+  outline-offset: 2px;
+}
+
+/* Toolbar */
+.dock-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tool-btn,
+.switch {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tool-btn:hover:not(:disabled),
+.switch:hover:not(:disabled) {
+  border-color: var(--dock-indigo-light);
+}
+
+.tool-btn[aria-pressed='true'] {
+  border-color: var(--dock-indigo);
+  background: var(--dock-indigo-soft);
+}
+
+.switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.switch-track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: #334155;
+  transition: background 0.2s ease;
+}
+
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--dock-text);
+  transition: transform 0.2s ease;
+}
+
+.switch[aria-checked='true'] .switch-track {
+  background: var(--dock-indigo);
+}
+
+.switch[aria-checked='true'] .switch-track::after {
+  transform: translateX(16px);
+}
+
+.ratio-readout {
+  margin-left: auto;
+  color: var(--dock-muted);
+  font: 0.85rem 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.stack-note {
+  margin: 0;
+  color: #fde68a;
+  font-size: 0.9rem;
+}
+
+/* Dock container. The first pane gets --split-ratio percent of the space left after the divider. */
+.study-dock {
+  display: flex;
+  height: clamp(420px, 66vh, 680px);
+  border: 1px solid var(--dock-border);
+  border-radius: 16px;
+  background: var(--dock-glass);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+.study-dock[data-orientation='vertical'] {
+  flex-direction: column;
+  height: clamp(560px, 84vh, 900px);
+}
+
+.dock-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  transition: flex-basis 0.25s ease;
+}
+
+.pane-lesson {
+  flex: 0 0 calc((100% - var(--divider-size)) * var(--split-ratio) / 100);
+}
+
+.pane-notes {
+  flex: 1 1 0;
+}
+
+.study-dock[data-collapsed='first'] .pane-lesson,
+.study-dock[data-collapsed='second'] .pane-notes {
+  overflow: hidden;
+}
+
+/* No easing while dragging, or the pane trails behind the pointer. */
+.study-dock.is-resizing {
+  user-select: none;
+}
+
+.study-dock.is-resizing .dock-pane {
+  transition: none;
+}
+
+.pane-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--dock-border);
+  background: rgba(11, 15, 25, 0.88);
+  backdrop-filter: blur(8px);
+}
+
+.pane-bar h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.pane-tag {
+  padding: 1px 10px;
+  border: 1px solid var(--dock-border);
+  border-radius: 999px;
+  color: var(--dock-muted);
+  font-size: 0.75rem;
+}
+
+.pane-content {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.lesson-text {
+  display: block;
+  max-width: 72ch;
+}
+
+.lesson-text h3 {
+  margin: 18px 0 6px;
+  color: var(--dock-indigo-light);
+  font-size: 0.95rem;
+}
+
+.lesson-text p {
+  margin: 0 0 10px;
+  color: #d1d5db;
+  overflow-wrap: anywhere;
+}
+
+.lesson-text strong {
+  color: var(--dock-text);
+}
+
+.lesson-note {
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+/* Divider */
+.dock-divider {
+  flex: 0 0 var(--divider-size);
+  display: grid;
+  place-items: center;
+  border-inline: 1px solid var(--dock-border);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: col-resize;
+  touch-action: none;
+  transition: background 0.15s ease;
+}
+
+.study-dock[data-orientation='vertical'] .dock-divider {
+  border-inline: 0;
+  border-block: 1px solid var(--dock-border);
+  cursor: row-resize;
+}
+
+.divider-grip {
+  width: 4px;
+  height: 40px;
+  border-radius: 999px;
+  background: #64748b;
+}
+
+.study-dock[data-orientation='vertical'] .divider-grip {
+  width: 40px;
+  height: 4px;
+}
+
+.dock-divider:hover,
+.dock-divider:focus-visible,
+.study-dock.is-resizing .dock-divider {
+  background: var(--dock-indigo-soft);
+}
+
+.dock-divider:hover .divider-grip,
+.dock-divider:focus-visible .divider-grip,
+.study-dock.is-resizing .divider-grip {
+  background: var(--dock-indigo-light);
+  box-shadow: 0 0 12px rgba(129, 140, 248, 0.6);
+}
+
+.dock-divider:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Notes pane */
+.notes-label {
+  font-weight: 600;
+}
+
+textarea {
+  width: 100%;
+  min-height: 170px;
+  padding: 10px 12px;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  background: var(--dock-field);
+  color: inherit;
+  font: inherit;
+  font-size: 0.92rem;
+  resize: vertical;
+}
+
+.note-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.note-stats div {
+  padding: 8px 12px;
+  border: 1px solid var(--dock-border);
+  border-radius: 10px;
+  background: var(--dock-field);
+}
+
+.note-stats dt {
+  color: var(--dock-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.note-stats dd {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.terms-heading {
+  margin: 4px 0 0;
+  color: var(--dock-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.term-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.term-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--dock-border);
+  border-radius: 8px;
+  color: var(--dock-muted);
+}
+
+.term-list li.is-covered {
+  border-color: rgba(52, 211, 153, 0.5);
+  color: var(--dock-text);
+}
+
+.term-state {
+  font-size: 0.8rem;
+}
+
+.term-list li.is-covered .term-state {
+  color: var(--dock-emerald);
+  font-weight: 700;
+}
+
+.dock-status {
+  min-height: 1.6em;
+  margin: 0;
+  color: #a5b4fc;
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-pane,
+  .dock-divider,
+  .switch-track,
+  .switch-track::after {
+    transition: none;
+  }
+}
