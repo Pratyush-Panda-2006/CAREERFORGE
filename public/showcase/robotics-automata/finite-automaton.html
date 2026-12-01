@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Robotics Automata — Regex to NFA/DFA State Machine Compiler</title>
+  <link rel="stylesheet" href="./finite-automaton.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="fa-topbar">
+    <div class="fa-brand">
+      <span class="fa-brand-mark">⚙</span>
+      <span>AUTOMATA // REGEX-TO-DFA COMPILER</span>
+    </div>
+    <span class="fa-badge">THOMPSON NFA → POWERSET DFA</span>
+  </header>
+
+  <main class="fa-shell">
+    <section class="fa-hero">
+      <h1>Finite State Automaton Compiler &amp; Step Debugger</h1>
+      <p>
+        Compile formal regular expressions into an Epsilon-NFA via Thompson's construction,
+        determinize via Powerset subset construction, and inspect every character transition.
+      </p>
+    </section>
+
+    <section class="fa-panel fa-controls-panel" aria-label="Compiler and Simulation Controls">
+      <div class="fa-inputs-grid">
+        <div class="fa-field">
+          <label for="regex-input">Regular Expression Pattern</label>
+          <input
+            type="text"
+            id="regex-input"
+            value="(a|b)*abb"
+            placeholder="e.g. (a|b)*abb or cmd-(ok|err)+"
+            spellcheck="false"
+            autocomplete="off"
+          >
+          <small class="fa-hint">Operators: concatenation, union <code>|</code>, Kleene <code>*</code>, <code>+</code>, <code>?</code>, <code>( )</code>, <code>[a-z]</code>, <code>ε</code></small>
+        </div>
+
+        <div class="fa-field">
+          <label for="test-string-input">Candidate Test String</label>
+          <input
+            type="text"
+            id="test-string-input"
+            value="ababb"
+            placeholder="Enter string to validate or leave empty for ε"
+            spellcheck="false"
+            autocomplete="off"
+          >
+          <small class="fa-hint">Exact full-string matching from start state to accepting state.</small>
+        </div>
+      </div>
+
+      <div class="fa-actions-row">
+        <div class="fa-btn-group">
+          <button type="button" id="compile-btn" class="btn btn--primary">Compile Regex</button>
+          <button type="button" id="step-btn" class="btn btn--accent">Step Char →</button>
+          <button type="button" id="run-btn" class="btn btn--secondary">Simulate All</button>
+          <button type="button" id="autoplay-btn" class="btn btn--ghost">Auto Play</button>
+          <button type="button" id="reset-btn" class="btn btn--ghost">Reset</button>
+        </div>
+
+        <div class="fa-presets" aria-label="Preset Patterns">
+          <span class="fa-presets-label">Presets:</span>
+          <button type="button" class="preset-chip" data-preset-regex="(a|b)*abb" data-preset-test="ababb">(a|b)*abb</button>
+          <button type="button" class="preset-chip" data-preset-regex="a(b|c)*d" data-preset-test="abcbd">a(b|c)*d</button>
+          <button type="button" class="preset-chip" data-preset-regex="(0|1)+" data-preset-test="1011">(0|1)+</button>
+          <button type="button" class="preset-chip" data-preset-regex="nav-(go|stop)?" data-preset-test="nav-go">nav-(go|stop)?</button>
+        </div>
+      </div>
+
+      <div class="fa-tape-wrap">
+        <span class="fa-tape-label">Input Tape</span>
+        <div id="input-tape" class="fa-tape" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="outcome-banner" class="outcome-banner outcome-banner--stepping" role="status" aria-live="polite">
+      <div class="outcome-indicator"></div>
+      <div class="outcome-text">
+        <strong id="outcome-title">READY</strong>
+        <p id="outcome-detail">Compile a regular expression to inspect its state machine.</p>
+      </div>
+    </section>
+
+    <section class="fa-stats-grid" aria-label="Automaton Metrics">
+      <div class="stat-card">
+        <span class="stat-label">DFA States</span>
+        <span class="stat-value" id="stat-states">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">NFA States (Thompson)</span>
+        <span class="stat-value" id="stat-nfa-states">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Alphabet Σ</span>
+        <span class="stat-value" id="stat-alphabet">{}</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Active DFA State</span>
+        <span class="stat-value" id="stat-active">—</span>
+      </div>
+    </section>
+
+    <section class="fa-panel fa-diagram-panel">
+      <div class="fa-panel-header">
+        <div>
+          <h2>Interactive State Transition Diagram</h2>
+          <p class="fa-panel-sub">Double circle = accepting state · Pulsing glow = active state · Violet dashed = ε-transition</p>
+        </div>
+        <div class="fa-view-toggle" role="group" aria-label="Automaton View Mode">
+          <button type="button" id="mode-dfa-btn" class="toggle-btn toggle-btn--active">DFA (Powerset)</button>
+          <button type="button" id="mode-nfa-btn" class="toggle-btn">NFA (Thompson ε)</button>
+        </div>
+      </div>
+
+      <div class="fa-svg-stage">
+        <svg id="automaton-svg" class="automaton-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Finite State Automaton Graph"></svg>
+      </div>
+    </section>
+
+    <section class="fa-bottom-grid">
+      <div class="fa-panel">
+        <div class="fa-panel-header">
+          <h2>Transition Table δ(q, a)</h2>
+        </div>
+        <div id="transition-table-wrap" class="transition-table-wrap"></div>
+      </div>
+
+      <div class="fa-panel">
+        <div class="fa-panel-header">
+          <h2>Execution Step Trace</h2>
+        </div>
+        <div id="trace-log" class="trace-log"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { mountAutomatonVisualizer } from './finite-automaton.js';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      mountAutomatonVisualizer(document);
+    });
+  </script>
+</body>
+</html>

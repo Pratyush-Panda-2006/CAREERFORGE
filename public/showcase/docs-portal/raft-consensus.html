@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocsPortal — Distributed Raft Consensus &amp; Leader Election</title>
+  <link rel="stylesheet" href="raft-consensus.css" />
+  <script type="module" src="raft-consensus.js"></script>
+</head>
+<body>
+  <div class="raft-shell">
+    <header class="raft-header">
+      <div class="header-left">
+        <a class="back-link" href="index.html">← Back to Prisma Docs Portal</a>
+        <h1>Distributed Raft Consensus Engine</h1>
+        <p class="subtitle">
+          Interactive multi-node state machine modeling Leader, Follower, and Candidate elections,
+          randomized timeouts, RPC exchanges, network partitions, and quorum log replication.
+        </p>
+      </div>
+      <div class="telemetry-strip" aria-label="Cluster status metrics">
+        <div class="metric-card">
+          <span class="metric-label">Current Term</span>
+          <strong class="metric-value" id="termCounter">0</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Active Leader</span>
+          <strong class="metric-value" id="leaderBadge" data-has-leader="false">No Leader</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Majority Quorum</span>
+          <strong class="metric-value" id="quorumBadge">3 / 5</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Commit Index</span>
+          <strong class="metric-value" id="commitIndexBadge">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="control-bar" aria-label="Cluster simulation controls">
+      <div class="control-group">
+        <label for="nodeCountSelect">Cluster Size</label>
+        <select id="nodeCountSelect">
+          <option value="3">3 Nodes (Quorum 2)</option>
+          <option value="5" selected>5 Nodes (Quorum 3)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="selectedNodeSelect">Target Node</label>
+        <select id="selectedNodeSelect"></select>
+      </div>
+
+      <div class="control-actions">
+        <button type="button" class="btn btn-danger" id="killNodeBtn">Kill node-1</button>
+        <button type="button" class="btn btn-warn" id="partitionToggleBtn" aria-pressed="false">Partition node-1</button>
+        <button type="button" class="btn btn-secondary" id="healPartitionBtn">Heal Partitions</button>
+        <button type="button" class="btn btn-purple" id="triggerElectionBtn">Start Election</button>
+        <button type="button" class="btn btn-primary" id="sendHeartbeatBtn">Send Heartbeats</button>
+        <button type="button" class="btn btn-secondary" id="splitVoteBtn">Simulate Split Vote</button>
+        <button type="button" class="btn btn-secondary" id="autoTickToggleBtn" aria-pressed="true">Pause Clock</button>
+        <button type="button" class="btn btn-ghost" id="resetClusterBtn">Reset</button>
+      </div>
+    </section>
+
+    <main class="workspace-grid">
+      <section class="cluster-panel" aria-labelledby="clusterHeading">
+        <div class="panel-header">
+          <h2 id="clusterHeading">Cluster Topology</h2>
+          <div class="state-legend" aria-label="Node state legend">
+            <span class="legend-item"><i class="dot dot-leader"></i>Leader (Gold)</span>
+            <span class="legend-item"><i class="dot dot-follower"></i>Follower (Cyan)</span>
+            <span class="legend-item"><i class="dot dot-candidate"></i>Candidate (Purple)</span>
+            <span class="legend-item"><i class="dot dot-packet"></i>RPC Packet</span>
+          </div>
+        </div>
+
+        <div class="cluster-diagram" id="clusterDiagram" role="region" aria-label="Raft cluster node ring">
+          <div class="topology-ring" aria-hidden="true"></div>
+          <div class="packet-layer" id="packetLayer" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <section class="replication-panel" aria-labelledby="replicationHeading">
+          <div class="panel-header">
+            <h2 id="replicationHeading">Log Replication Viewer</h2>
+          </div>
+          <form class="log-form" id="logReplicationForm">
+            <label class="sr-only" for="logCommandInput">Command to replicate</label>
+            <input
+              type="text"
+              id="logCommandInput"
+              placeholder="e.g. SET docs.version = 2.4.0"
+              maxlength="80"
+              required
+            />
+            <button type="submit" class="btn btn-gold">Replicate Command</button>
+          </form>
+          <div class="log-viewer" id="logReplicationViewer" aria-live="polite"></div>
+        </section>
+
+        <section class="events-panel" aria-labelledby="eventsHeading">
+          <div class="panel-header">
+            <h2 id="eventsHeading">Consensus Event Stream</h2>
+          </div>
+          <ul class="event-timeline" id="eventTimeline" aria-live="polite"></ul>
+        </section>
+      </aside>
+    </main>
+  </div>
+</body>
+</html>

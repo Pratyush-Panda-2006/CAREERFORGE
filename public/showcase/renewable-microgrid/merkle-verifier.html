@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Renewable Microgrid — Cryptographic Merkle Tree &amp; Proof Verifier</title>
+  <link rel="stylesheet" href="merkle-verifier.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body class="mv-body">
+  <div class="mv-shell">
+    <header class="glass-nav">
+      <div class="brand">
+        <span class="brand-icon">⚡</span>
+        <span>SOLIS-GRID // MERKLE VERIFIER</span>
+      </div>
+      <div id="rootStatusPill" class="root-pill root-pill--verified" role="status" aria-live="polite">
+        <span class="pill-dot" aria-hidden="true"></span>
+        <span id="rootPillState">INTEGRITY VERIFIED</span>
+        <code id="rootPillHash" class="mono">—</code>
+      </div>
+    </header>
+
+    <header class="hero-header">
+      <div class="header-top">
+        <span class="badge">SHA-256 CRYPTOGRAPHIC INTEGRITY ENGINE</span>
+        <a href="index.html" class="back-link">&larr; Return to SOLIS-GRID Showcase</a>
+      </div>
+      <h1>Renewable Microgrid Merkle Tree &amp; Proof Verification Engine</h1>
+      <p>
+        Constructs balanced binary hash trees from solar, wind, and battery telemetry records,
+        generates cryptographic audit paths, and verifies mathematical inclusion proofs in sub-millisecond execution time.
+      </p>
+    </header>
+
+    <main class="mv-grid">
+      <!-- Dataset Input Container -->
+      <section class="mv-card dataset-panel" aria-labelledby="datasetHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="datasetHeading">Microgrid Telemetry Dataset Input</h2>
+            <p class="card-subtitle">Enter one generation, storage, or dispatch record per line to calculate SHA-256 leaf digests.</p>
+          </div>
+          <div class="preset-group" aria-label="Microgrid telemetry presets">
+            <button type="button" class="btn btn-ghost btn-sm" data-preset="telemetry">4x Solar/Wind</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-preset="storage">4x Storage</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-preset="loadBalancing">4x Balancing</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-preset="oddNodes">5x Odd Clust</button>
+          </div>
+        </div>
+
+        <label class="field-label" for="datasetInput">Grid Telemetry Records (1 record per line)</label>
+        <textarea
+          id="datasetInput"
+          class="dataset-textarea mono"
+          rows="6"
+          spellcheck="false"
+          placeholder="PV-ARRAY-01 | Solar Generation: 450.2 kW | Irradiance: 890 W/m² | Inverter Eff: 98.4%"
+        ></textarea>
+
+        <div class="dataset-actions">
+          <div class="quick-add-row">
+            <input
+              id="quickRecordInput"
+              type="text"
+              class="text-input mono"
+              placeholder="Append telemetry node record (e.g. PV-ARRAY-03 | 410 kW)..."
+              aria-label="Append telemetry node record"
+            />
+            <button type="button" id="appendRecordBtn" class="btn btn-secondary">Add Record</button>
+          </div>
+          <button type="button" id="buildTreeBtn" class="btn btn-primary">Build Merkle Tree</button>
+        </div>
+
+        <div class="leaf-selector-block">
+          <div class="selector-head">
+            <span class="field-label">Select Target Leaf to Audit &amp; Verify</span>
+            <span id="leafCountMeta" class="mono muted-meta">0 records</span>
+          </div>
+          <div id="leafChipList" class="leaf-chip-list" role="listbox" aria-label="Merkle tree leaves"></div>
+        </div>
+      </section>
+
+      <!-- Proof Verification Status Card -->
+      <section id="verificationCard" class="mv-card status-card status-card--verified" aria-labelledby="verificationHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="verificationHeading">Proof Verification Status</h2>
+            <p class="card-subtitle">Cryptographic inclusion verification &amp; real-time tamper simulation console.</p>
+          </div>
+          <span id="verifyBadge" class="verify-badge verify-badge--verified">PROOF VALID (GENUINE)</span>
+        </div>
+
+        <div class="metrics-strip">
+          <div class="metric-tile">
+            <span class="metric-label">VERIFY LATENCY</span>
+            <span id="verifyTimeValue" class="metric-value mono">0.000 ms</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">AUDIT HOPS</span>
+            <span id="proofLengthValue" class="metric-value mono">0</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">TREE DEPTH</span>
+            <span id="treeDepthValue" class="metric-value mono">0</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">BUILD LATENCY</span>
+            <span id="buildTimeValue" class="metric-value mono">0.000 ms</span>
+          </div>
+        </div>
+
+        <div class="tamper-controls">
+          <div class="payload-header">
+            <span class="field-label">Audited Leaf Payload (<span id="selectedLeafLabel" class="mono">Leaf #0</span>)</span>
+            <span id="tamperFlag" class="tamper-flag" hidden>MODIFIED DATA</span>
+          </div>
+          <input
+            id="auditedLeafInput"
+            type="text"
+            class="text-input mono"
+            aria-label="Audited leaf payload"
+          />
+          <div class="tamper-buttons">
+            <button type="button" id="simulateTamperBtn" class="btn btn-danger">Simulate Tamper</button>
+            <button type="button" id="restoreLeafBtn" class="btn btn-secondary" disabled>Restore Authentic</button>
+          </div>
+        </div>
+
+        <div class="hash-comparison">
+          <div class="hash-row">
+            <span class="hash-key">Leaf SHA-256 Digest</span>
+            <code id="leafHashDisplay" class="hash-val mono">—</code>
+          </div>
+          <div class="hash-row">
+            <span class="hash-key">Reconstructed Candidate Root</span>
+            <code id="reconstructedRootDisplay" class="hash-val mono">—</code>
+          </div>
+          <div class="hash-row">
+            <span class="hash-key">Expected Trusted Root</span>
+            <code id="expectedRootDisplay" class="hash-val mono">—</code>
+          </div>
+        </div>
+
+        <div class="audit-path-block">
+          <div class="selector-head">
+            <span class="field-label">Cryptographic Audit Proof Path</span>
+            <span class="muted-meta">Bottom-up sibling digests</span>
+          </div>
+          <ol id="auditPathList" class="audit-path-list"></ol>
+        </div>
+      </section>
+
+      <!-- Tree Depth Visualizer -->
+      <section class="mv-card tree-panel" aria-labelledby="visualizerHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="visualizerHeading">Tree Depth &amp; Hierarchy Visualizer</h2>
+            <p class="card-subtitle">Click any leaf node (bottom layer) to inspect its audit path from leaf to root.</p>
+          </div>
+          <div class="tree-legend" aria-label="Tree visualizer legend">
+            <span class="legend-item"><i class="swatch swatch--verified"></i>Verified Path</span>
+            <span class="legend-item"><i class="swatch swatch--target"></i>Target Leaf</span>
+            <span class="legend-item"><i class="swatch swatch--sibling"></i>Audit Sibling</span>
+            <span class="legend-item"><i class="swatch swatch--tampered"></i>Tampered Node</span>
+          </div>
+        </div>
+
+        <div id="treeViewport" class="tree-viewport">
+          <div id="treeCanvas" class="tree-canvas">
+            <svg id="treeConnectors" class="tree-connectors" aria-hidden="true"></svg>
+            <div id="treeLevels" class="tree-levels"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="mv-footer">
+      <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 &middot; Renewable Microgrid Merkle Tree Verification Engine</p>
+    </footer>
+  </div>
+
+  <script type="module" src="merkle-verifier.js"></script>
+</body>
+</html>

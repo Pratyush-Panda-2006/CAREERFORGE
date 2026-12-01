@@ -21,23 +21,38 @@ function computeTier(points: number): Contributor['tier'] {
   return 'Rising Star';
 }
 
-const fallbackContributors: Contributor[] = [
-  { rank: 1, name: 'AdityaNarayanPadhi', handle: '@AdityaNarayanPadhi', avatar: 'AN', mergedPRs: 475, points: 102125, tier: 'Grandmaster' },
-  { rank: 2, name: 'souravranjanmirdha-sudo', handle: '@souravranjanmirdha-sudo', avatar: 'SR', mergedPRs: 359, points: 77185, tier: 'Grandmaster' },
-  { rank: 3, name: 'Harshit214713', handle: '@Harshit214713', avatar: 'HB', mergedPRs: 137, points: 29455, tier: 'Grandmaster' },
-  { rank: 4, name: 'divyanshAgarwal123', handle: '@divyanshAgarwal123', avatar: 'DA', mergedPRs: 106, points: 22790, tier: 'Grandmaster' },
-  { rank: 5, name: 'Sarbajit-Sengupta', handle: '@Sarbajit-Sengupta', avatar: 'SS', mergedPRs: 25, points: 5375, tier: 'Elite Contributor' },
-  { rank: 6, name: 'Anshuu2004', handle: '@Anshuu2004', avatar: 'AC', mergedPRs: 8, points: 1720, tier: 'Verified Contributor' },
-  { rank: 7, name: 'kunal-yelgate', handle: '@kunal-yelgate', avatar: 'KY', mergedPRs: 5, points: 1075, tier: 'Verified Contributor' },
-  { rank: 8, name: 'SwatiManjari', handle: '@SwatiManjari', avatar: 'SM', mergedPRs: 5, points: 1075, tier: 'Verified Contributor' },
-  { rank: 9, name: 'shahkhushi0307', handle: '@shahkhushi0307', avatar: 'SK', mergedPRs: 2, points: 430, tier: 'Rising Star' },
-  { rank: 10, name: 'Trunal2005', handle: '@Trunal2005', avatar: 'T2', mergedPRs: 2, points: 430, tier: 'Rising Star' },
-  { rank: 11, name: 'Aaqibhafeezkhan', handle: '@Aaqibhafeezkhan', avatar: 'AK', mergedPRs: 2, points: 430, tier: 'Rising Star' },
-  { rank: 12, name: 'riteshbonthalakoti', handle: '@riteshbonthalakoti', avatar: 'RB', mergedPRs: 1, points: 215, tier: 'Rising Star' },
-  { rank: 13, name: 'sumittiwari1302', handle: '@sumittiwari1302', avatar: 'ST', mergedPRs: 1, points: 215, tier: 'Rising Star' },
-  { rank: 14, name: 'yash-sharmaji', handle: '@yash-sharmaji', avatar: 'YS', mergedPRs: 1, points: 215, tier: 'Rising Star' },
-  { rank: 15, name: 'chanchall26', handle: '@chanchall26', avatar: 'C2', mergedPRs: 1, points: 215, tier: 'Rising Star' },
+const rawFallbackContributors: Array<{
+  rank: number;
+  name: string;
+  handle: string;
+  avatar: string;
+  mergedPRs: number;
+}> = [
+  { rank: 1, name: 'AdityaNarayanPadhi', handle: '@AdityaNarayanPadhi', avatar: 'AN', mergedPRs: 554 },
+  { rank: 2, name: 'souravranjanmirdha-sudo', handle: '@souravranjanmirdha-sudo', avatar: 'SR', mergedPRs: 427 },
+  { rank: 3, name: 'riteshbonthalakoti', handle: '@riteshbonthalakoti', avatar: 'RB', mergedPRs: 282 },
+  { rank: 4, name: 'Harshit214713', handle: '@Harshit214713', avatar: 'HB', mergedPRs: 176 },
+  { rank: 5, name: 'harshvardhan60792', handle: '@harshvardhan60792', avatar: 'HV', mergedPRs: 151 },
+  { rank: 6, name: 'divyanshAgarwal123', handle: '@divyanshAgarwal123', avatar: 'DA', mergedPRs: 144 },
+  { rank: 7, name: 'Aditya8369', handle: '@Aditya8369', avatar: 'A8', mergedPRs: 61 },
+  { rank: 8, name: 'gavalidivya0-arch', handle: '@gavalidivya0-arch', avatar: 'GA', mergedPRs: 47 },
+  { rank: 9, name: 'Pruthviraj-patil20', handle: '@Pruthviraj-patil20', avatar: 'PP', mergedPRs: 37 },
+  { rank: 10, name: 'Anshuu2004', handle: '@Anshuu2004', avatar: 'AC', mergedPRs: 33 },
+  { rank: 11, name: 'SwatiManjari', handle: '@SwatiManjari', avatar: 'SM', mergedPRs: 27 },
+  { rank: 12, name: 'Sarbajit-Sengupta', handle: '@Sarbajit-Sengupta', avatar: 'SS', mergedPRs: 25 },
+  { rank: 13, name: 'shahkhushi0307', handle: '@shahkhushi0307', avatar: 'SK', mergedPRs: 14 },
+  { rank: 14, name: 'sumittiwari1302', handle: '@sumittiwari1302', avatar: 'ST', mergedPRs: 14 },
+  { rank: 15, name: 'chanchall26', handle: '@chanchall26', avatar: 'C2', mergedPRs: 11 },
 ];
+
+const fallbackContributors: Contributor[] = rawFallbackContributors.map((c) => {
+  const points = c.mergedPRs * 215;
+  return {
+    ...c,
+    points,
+    tier: computeTier(points),
+  };
+});
 
 export default function Leaderboard() {
   const [searchQuery, setSearchQuery] = useState('');

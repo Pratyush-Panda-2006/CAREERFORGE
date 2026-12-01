@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Freight-Flow — Binary Heap Priority Event Queue &amp; Backpressure Dispatcher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./priority-queue.css" />
+  <script type="module" src="./priority-queue.js"></script>
+</head>
+<body>
+  <div class="pq-app-shell" data-priority-queue-app>
+    <!-- Navigation Header -->
+    <header class="pq-nav-header">
+      <div class="pq-brand">
+        <a href="./index.html" class="pq-back-link">&larr; Back to Freight-Flow Logistics</a>
+        <div class="pq-title-group">
+          <h1>Corridor Priority Event Queue &amp; Dispatcher</h1>
+          <p class="pq-subtitle">In-memory binary heap &amp; token-bucket backpressure pacer for maritime, rail, and air freight pipelines.</p>
+        </div>
+      </div>
+      <div class="pq-header-badges">
+        <span class="status-badge" id="dispatcher-status-badge" data-state="active">PACER ACTIVE</span>
+        <span class="status-badge" id="backpressure-badge" data-level="nominal">NOMINAL</span>
+      </div>
+    </header>
+
+    <!-- Real-Time Telemetry Summary Strip -->
+    <section class="telemetry-strip" aria-label="Queue Metrics">
+      <div class="telemetry-item">
+        <span class="telemetry-label">Queue Depth / Limit</span>
+        <span class="telemetry-val"><span id="depth-val">0</span> / <span id="max-capacity-val">30</span></span>
+      </div>
+      <div class="telemetry-item">
+        <span class="telemetry-label">Highest Precedence</span>
+        <span class="telemetry-val" id="top-priority-val">None (Idle)</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="telemetry-label">Total Dispatched</span>
+        <span class="telemetry-val" id="dispatched-count-val">0</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="telemetry-label">Dropped (Backpressure)</span>
+        <span class="telemetry-val" id="dropped-count-val">0</span>
+      </div>
+    </section>
+
+    <!-- Main Workspace Grid -->
+    <main class="pq-main-grid">
+      <!-- Left Column: Enqueue Form & Backpressure Pacing Controls -->
+      <div class="pq-column">
+        <!-- Task Enqueue Card -->
+        <section class="pq-card">
+          <div class="card-title-row">
+            <h2>⚡ Enqueue Freight Event</h2>
+            <div class="mode-toggle-group" role="group" aria-label="Heap Mode">
+              <button type="button" id="mode-max-btn" class="mode-btn is-active" title="Highest priority score dispatched first">Max-Heap</button>
+              <button type="button" id="mode-min-btn" class="mode-btn" title="Lowest priority score dispatched first">Min-Heap</button>
+            </div>
+          </div>
+
+          <form id="enqueue-form" class="enqueue-form">
+            <div class="form-field">
+              <label for="task-payload">Freight Event Payload / Corridor Incident:</label>
+              <input
+                id="task-payload"
+                class="form-input"
+                type="text"
+                placeholder="e.g. CRITICAL: Reefer temp failure in Reefer MSCU-7729"
+                required
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-field">
+                <label for="priority-select">Priority Rank:</label>
+                <select id="priority-select" class="form-select">
+                  <option value="Urgent">Urgent (Tier 4)</option>
+                  <option value="High">High (Tier 3)</option>
+                  <option value="Normal" selected>Normal (Tier 2)</option>
+                  <option value="Low">Low (Tier 1)</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="preset-select">Quick Logistics Presets:</label>
+                <select id="preset-select" class="form-select">
+                  <option value="" disabled selected>Select preset...</option>
+                  <option value="EMERGENCY: Cold-Chain Reefer Temp Spike (+6°C) — Container MSCU-9021|Urgent">Cold-Chain Temp Breach (Urgent)</option>
+                  <option value="CRITICAL: Port of Singapore Berth Collision Hazard Alert — M/V Polaris|Urgent">Berth Collision Hazard (Urgent)</option>
+                  <option value="CUSTOMS HOLD: Expedited Air Cargo Manifest Check — Flight FX-302|High">Air Manifest Hold (High)</option>
+                  <option value="PORT CONGESTION: Terminal 4 Yard Crane Queue Reaches 42 Trucks|High">Terminal Bottleneck (High)</option>
+                  <option value="INTERMODAL ROUTING: Rail Handover Manifest Scheduled — Corridor West|Normal">Intermodal Rail Handover (Normal)</option>
+                  <option value="ROUTINE: Empty TEU Container Repositioning to Rotterdam Depot|Low">Empty TEU Reposition (Low)</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary">
+              <span>➕ Push to Binary Heap</span>
+            </button>
+          </form>
+        </section>
+
+        <!-- Live Depth Gauge & Rate Pacing Controls Card -->
+        <section class="pq-card">
+          <div class="card-title-row">
+            <h2>⏱ Rate Pacing &amp; Backpressure</h2>
+          </div>
+
+          <!-- Queue Depth Progress Bar -->
+          <div class="gauge-container">
+            <div class="gauge-header">
+              <span>Corridor Capacity Utilization:</span>
+              <strong id="gauge-percent">0% (0/30 Units)</strong>
+            </div>
+            <div class="progress-track">
+              <div id="depth-progress-bar" class="progress-fill" style="width: 0%;" data-level="nominal"></div>
+            </div>
+          </div>
+
+          <!-- Token-Bucket Dispatch Rate Slider -->
+          <div class="rate-control-group">
+            <div class="rate-control-header">
+              <label for="rate-slider">Token-Bucket Rate Limit:</label>
+              <span id="rate-display" class="rate-badge">600 ms / event</span>
+            </div>
+            <input
+              id="rate-slider"
+              class="rate-slider"
+              type="range"
+              min="100"
+              max="2500"
+              step="50"
+              value="600"
+            />
+            <div class="rate-ticks">
+              <span>Fast (100ms)</span>
+              <span>Balanced (600ms)</span>
+              <span>Paced (2.5s)</span>
+            </div>
+          </div>
+
+          <!-- Interactive Action Buttons -->
+          <div class="btn-cluster">
+            <button type="button" id="toggle-dispatcher-btn" class="btn-secondary active">⏸ Pause Pacer</button>
+            <button type="button" id="manual-dequeue-btn" class="btn-secondary">⚡ Dequeue Step</button>
+            <button type="button" id="clear-queue-btn" class="btn-danger">🗑 Clear Queue</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Live Heap Visualizer & Processed Event Feed -->
+      <div class="pq-column">
+        <!-- Heap Queue Inspection Card -->
+        <section class="pq-card">
+          <div class="card-title-row">
+            <h2>📦 Priority Heap Array (Next Up)</h2>
+            <span class="card-count-badge">In-Memory Binary Heap</span>
+          </div>
+          <div id="heap-nodes-list" class="heap-nodes-list" aria-live="polite">
+            <p class="empty-state">No freight events in corridor queue. Heap is clear.</p>
+          </div>
+        </section>
+
+        <!-- Processed Event Feed Card -->
+        <section class="pq-card">
+          <div class="card-title-row">
+            <h2>🚀 Dispatched Freight Events Stream</h2>
+            <span id="processed-count" class="card-count-badge">0 dispatched</span>
+          </div>
+          <div id="processed-feed" class="feed-container" aria-live="polite">
+            <p class="empty-state">Dispatched events will stream here according to rate limit pacing.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

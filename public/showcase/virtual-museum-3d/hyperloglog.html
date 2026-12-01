@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Museum 3D — HyperLogLog Cardinality Estimator</title>
+  <link rel="stylesheet" href="hyperloglog.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="hll-nav">
+    <div class="hll-brand">
+      <span class="brand-glyph">◈</span>
+      <span>LOUVRE-VIRTUAL // HYPERLOGLOG ENGINE</span>
+    </div>
+    <div class="comparison-badge neutral" id="hll-comparison-badge">IDLE · AWAITING STREAM</div>
+  </header>
+
+  <main class="hll-container">
+    <section class="hll-hero">
+      <span class="hll-pill">PROBABILISTIC CARDINALITY · 64-BIT FNV-1a + SPLITMIX64</span>
+      <h1>Distinct Element Cardinality Estimator</h1>
+      <p>
+        Sub-linear streaming telemetry engine estimating unique visitor sessions, artifact scans,
+        and gallery interactions using harmonic mean register buckets.
+      </p>
+    </section>
+
+    <!-- Cardinality Display Stats Cards -->
+    <section class="stats-grid" aria-label="Cardinality Statistics">
+      <article class="stat-card accent-pink">
+        <div class="stat-label">Estimated Cardinality</div>
+        <div class="stat-value" id="hll-estimated-count">0</div>
+        <div class="stat-sub">Harmonic mean + Linear Counting</div>
+      </article>
+
+      <article class="stat-card accent-cyan">
+        <div class="stat-label">Exact Distinct Count</div>
+        <div class="stat-value" id="hll-exact-count">0</div>
+        <div class="stat-sub">Ground-truth Set baseline</div>
+      </article>
+
+      <article class="stat-card accent-emerald">
+        <div class="stat-label">Error Margin Readout</div>
+        <div class="stat-value" id="hll-error-margin">0.00%</div>
+        <div class="stat-sub">Theoretical SE: <span id="hll-std-error">±1.63%</span></div>
+      </article>
+
+      <article class="stat-card accent-amber">
+        <div class="stat-label">Register Memory / Events</div>
+        <div class="stat-value" id="hll-memory-footprint">4.0 KB</div>
+        <div class="stat-sub">Ingested events: <span id="hll-total-events">0</span></div>
+      </article>
+    </section>
+
+    <!-- Stream Ingestion Controls -->
+    <section class="panel stream-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Stream Ingestion &amp; Register Controls</h2>
+          <p>Enter comma- or newline-separated visitor/artifact tokens, or simulate bulk streams.</p>
+        </div>
+        <div class="precision-control">
+          <label for="hll-precision-select">Precision (p)</label>
+          <select id="hll-precision-select">
+            <option value="6">p = 6 (64 Registers · 1:1 Matrix)</option>
+            <option value="10">p = 10 (1,024 Registers · ±3.25% SE)</option>
+            <option value="12" selected>p = 12 (4,096 Registers · ±1.63% SE)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ingestion-row">
+        <input
+          type="text"
+          id="hll-stream-input"
+          placeholder="e.g. visitor-804, artifact-mona-lisa, audio-tour-12"
+          aria-label="Stream ingestion input"
+        />
+        <button type="button" class="btn btn-primary" id="hll-ingest-btn">Ingest Stream</button>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" class="btn btn-secondary" id="hll-sim-1k">+1,000 Unique Visitors</button>
+        <button type="button" class="btn btn-secondary" id="hll-sim-10k">+10,000 Events (30% Dupes)</button>
+        <button type="button" class="btn btn-secondary" id="hll-merge-wing">Merge Wing-B Registers (+2.5K)</button>
+        <button type="button" class="btn btn-danger" id="hll-reset-btn">Reset Registers</button>
+      </div>
+    </section>
+
+    <!-- 64-Register Bucket Cell Matrix Heatmap -->
+    <section class="panel matrix-panel">
+      <div class="panel-header">
+        <div>
+          <h2>64-Register Bucket Heatmap Matrix</h2>
+          <p id="hll-matrix-mode-label">64-Bucket Folded Matrix (p = 12, 4096 registers / 64 cells)</p>
+        </div>
+        <div class="intensity-legend" aria-label="Leading zeros intensity scale">
+          <span>ρ = 0</span>
+          <span class="legend-swatch intensity-0" title="0"></span>
+          <span class="legend-swatch intensity-1" title="1"></span>
+          <span class="legend-swatch intensity-2" title="2"></span>
+          <span class="legend-swatch intensity-3" title="3-4"></span>
+          <span class="legend-swatch intensity-4" title="5-6"></span>
+          <span class="legend-swatch intensity-5" title="7-9"></span>
+          <span class="legend-swatch intensity-6" title="10+"></span>
+          <span>10+</span>
+        </div>
+      </div>
+
+      <div class="register-matrix" id="hll-bucket-matrix" role="grid" aria-label="64-register bucket heatmap"></div>
+
+      <div class="inspector-bar" id="hll-register-inspector">
+        Click any register cell in the 64-register matrix to inspect ρ and weight.
+      </div>
+    </section>
+
+    <!-- Stream Telemetry Log -->
+    <section class="panel log-panel">
+      <h2>Engine Telemetry Log</h2>
+      <div class="stream-log" id="hll-stream-log">
+        <div class="hll-log-entry">[Ready] HyperLogLog estimator initialized with 64-bit FNV-1a + SplitMix64 hashing.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="hll-footer">
+    Virtual Museum 3D · Isolated HyperLogLog Cardinality Module
+  </footer>
+
+  <script type="module" src="hyperloglog.js"></script>
+</body>
+</html>

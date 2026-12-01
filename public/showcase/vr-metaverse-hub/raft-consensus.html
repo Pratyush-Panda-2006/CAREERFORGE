@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VR Metaverse Hub - Distributed Raft Consensus & Leader Election Engine</title>
+  <link rel="stylesheet" href="raft-consensus.css">
+</head>
+<body>
+  <div class="raft-viewport">
+    <!-- Header -->
+    <header class="raft-header">
+      <div class="header-brand">
+        <div class="brand-badge">CORE ENGINE // NSoC '26</div>
+        <h1>VR Metaverse Hub — Distributed Raft Consensus</h1>
+        <p>Interactive spatial cluster state machine modeling Leader, Follower & Candidate transitions, randomized election timeouts, RPC broadcasts, network partitions, and quorum-replicated spatial logs.</p>
+      </div>
+
+      <div class="header-config">
+        <label class="config-label" for="cluster-size-select">
+          <span>Cluster Mesh</span>
+          <select id="cluster-size-select" class="select-input" aria-label="Select cluster size">
+            <option value="3">3 Spatial Pods (Quorum 2)</option>
+            <option value="5" selected>5 Spatial Pods (Quorum 3)</option>
+          </select>
+        </label>
+        <button id="reset-cluster-btn" class="btn btn-secondary" type="button">Reset Cluster</button>
+      </div>
+    </header>
+
+    <!-- Cluster Telemetry Dashboard -->
+    <section class="telemetry-deck" aria-label="Consensus cluster telemetry">
+      <div class="stat-tile">
+        <span class="stat-caption">Current Term</span>
+        <span id="term-counter" class="stat-number">0</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-caption">Active Leader</span>
+        <span id="leader-badge" class="stat-number leader-highlight">NONE</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-caption">Majority Quorum</span>
+        <span id="quorum-badge" class="stat-number">3 / 5</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-caption">Network Topology</span>
+        <span id="partition-status" class="stat-number status-ok">HEALTHY MESH</span>
+      </div>
+    </section>
+
+    <!-- Control Operations Bar -->
+    <section class="action-deck" aria-label="Simulation control deck">
+      <div class="control-actions">
+        <button id="toggle-sim-btn" class="btn btn-primary" type="button">Start Auto Simulation</button>
+        <button id="step-tick-btn" class="btn btn-secondary" type="button">Step Tick (+60ms)</button>
+        <button id="send-heartbeat-btn" class="btn btn-secondary" type="button">Send Heartbeats</button>
+        <button id="split-vote-btn" class="btn btn-secondary" type="button">Simulate Split Vote</button>
+        <button id="partition-toggle-btn" class="btn btn-partition" type="button">Partition Network</button>
+      </div>
+
+      <div class="command-dispatcher">
+        <input
+          id="command-input"
+          class="command-field"
+          type="text"
+          placeholder="Enter metaverse state command (e.g. SPATIAL_SYNC realm=Oasis x=128)"
+          aria-label="State machine command"
+        >
+        <button id="replicate-cmd-btn" class="btn btn-replicate" type="button">Replicate Log</button>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="cluster-workbench">
+      <!-- Node Diagram Stage -->
+      <section class="stage-section" aria-label="VR cluster node topology">
+        <div class="section-titlebar">
+          <h2>Spatial Cluster Nodes & RPC Packets</h2>
+          <div class="role-legend">
+            <span class="legend-chip chip-leader">Leader</span>
+            <span class="legend-chip chip-follower">Follower</span>
+            <span class="legend-chip chip-candidate">Candidate</span>
+          </div>
+        </div>
+
+        <div class="cluster-canvas-container">
+          <!-- Animation layer for travelling RPC packets -->
+          <div id="packet-layer" class="packet-layer" aria-hidden="true"></div>
+          <!-- Node Cards Grid -->
+          <div id="cluster-nodes" class="nodes-grid" data-count="5"></div>
+        </div>
+      </section>
+
+      <!-- Side Panels: Log Replication Viewer & RPC Log -->
+      <aside class="sidebar-section">
+        <!-- Log Replication Viewer -->
+        <section class="panel-box" aria-label="Log replication viewer">
+          <div class="section-titlebar">
+            <h2>Log Replication Viewer</h2>
+            <span class="badge-sub">Committed vs Uncommitted</span>
+          </div>
+          <div id="log-replication-viewer" class="log-stream-container"></div>
+        </section>
+
+        <!-- RPC Stream Log -->
+        <section class="panel-box" aria-label="RPC message exchange stream">
+          <div class="section-titlebar">
+            <h2>RPC Exchange Stream</h2>
+            <span class="badge-sub">RequestVote / AppendEntries</span>
+          </div>
+          <div id="rpc-event-log" class="rpc-stream-container"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="raft-consensus.js"></script>
+</body>
+</html>
