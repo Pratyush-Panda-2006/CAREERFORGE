@@ -1,0 +1,449 @@
+/* CloudPulse - Launch celebrations (issue #4587) */
+:root {
+  --cc-bg: #0b0f19;
+  --cc-border: rgba(255, 255, 255, 0.1);
+  --cc-text: #f3f4f6;
+  --cc-muted: #9ca3af;
+  --cc-blue: #3b82f6;
+  --cc-cyan: #06b6d4;
+  --cc-green: #10b981;
+  --cc-amber: #f59e0b;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font: 15px/1.6 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--cc-text);
+  background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, var(--cc-bg) 70%) no-repeat, var(--cc-bg);
+  overflow-x: hidden;
+}
+
+a {
+  color: #93c5fd;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cc-cyan);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Full window overlay. It never takes clicks, so everything under it keeps working. */
+.confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 50;
+}
+
+.celebration-page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 24px;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: 4px 12px;
+  font: 600 0.75rem/1.4 ui-monospace, 'JetBrains Mono', monospace;
+  letter-spacing: 0.08em;
+  color: var(--cc-cyan);
+  border: 1px solid rgba(6, 182, 212, 0.35);
+  border-radius: 999px;
+  background: rgba(6, 182, 212, 0.08);
+}
+
+.celebration-header h1 {
+  margin: 14px 0 8px;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  line-height: 1.2;
+}
+
+.celebration-header p {
+  max-width: 68ch;
+  margin: 0 0 24px;
+  color: var(--cc-muted);
+}
+
+.motion-note {
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-left: 4px solid var(--cc-amber);
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.celebration-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.celebration-card {
+  position: relative;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--cc-border);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+
+.celebration-card h2 {
+  margin: 0 0 14px;
+  font-size: 1.15rem;
+}
+
+.muted {
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  color: var(--cc-muted);
+}
+
+.card-tag {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cc-cyan);
+  border-radius: 999px;
+  background: rgba(6, 182, 212, 0.12);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.field label,
+.progress-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.field-value {
+  font-size: 0.85rem;
+  color: var(--cc-muted);
+}
+
+input[type='range'] {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--cc-blue);
+}
+
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--cc-text);
+  background: rgba(2, 6, 23, 0.6);
+  border: 1px solid var(--cc-border);
+  border-radius: 10px;
+}
+
+select option {
+  background: #0f172a;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn {
+  min-height: 44px;
+  padding: 10px 20px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--cc-text);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--cc-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.btn-primary {
+  color: #fff;
+  background: var(--cc-blue);
+  border-color: var(--cc-blue);
+}
+
+.btn-primary:hover {
+  background: #2563eb;
+}
+
+/* Checklist and progress */
+.progress-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 6px 0 14px;
+}
+
+progress {
+  flex: 1 1 160px;
+  height: 10px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--cc-blue), var(--cc-cyan));
+}
+
+progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--cc-blue), var(--cc-cyan));
+}
+
+#launchProgressText {
+  font-size: 0.85rem;
+  color: var(--cc-muted);
+}
+
+.task-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--cc-border);
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.45);
+  cursor: pointer;
+}
+
+.task:has(input:checked) {
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.task input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--cc-green);
+}
+
+.milestone-heading {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.milestone-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.milestone-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px dashed var(--cc-border);
+  border-radius: 10px;
+}
+
+.milestone-badge {
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--cc-muted);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.milestone-state {
+  font-size: 0.8rem;
+  color: var(--cc-muted);
+}
+
+.milestone-list li.is-reached {
+  border-style: solid;
+  border-color: rgba(16, 185, 129, 0.5);
+}
+
+.milestone-list li.is-reached .milestone-badge {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.18);
+  animation: cc-pulse 1.6s ease-out 3;
+}
+
+.milestone-list li.is-reached .milestone-state {
+  font-weight: 700;
+  color: #6ee7b7;
+}
+
+.celebration-status {
+  min-height: 1.6em;
+  margin: 20px 0 0;
+  color: #a5f3fc;
+}
+
+/* Launch modal. The dialog has no transform, so the canvas moved into it still covers the window. */
+.live-dialog {
+  width: min(440px, calc(100% - 32px));
+  max-width: none;
+  padding: 0;
+  color: var(--cc-text);
+  border: 0;
+  background: transparent;
+}
+
+.live-dialog::backdrop {
+  background: rgba(3, 6, 15, 0.75);
+}
+
+.live-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 22px 20px;
+  text-align: center;
+  border: 1px solid rgba(59, 130, 246, 0.55);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(30, 58, 138, 0.95), rgba(15, 23, 42, 0.97));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(6, 182, 212, 0.2);
+  animation: cc-pop 0.35s ease-out;
+}
+
+.live-card h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.live-card p {
+  margin: 0;
+  color: #bfdbfe;
+}
+
+.live-card .actions {
+  justify-content: center;
+}
+
+.live-status {
+  min-height: 1.4em;
+  font-size: 0.85rem;
+}
+
+.pulse-badge {
+  padding: 4px 14px;
+  font: 700 0.8rem/1.4 ui-monospace, 'JetBrains Mono', monospace;
+  letter-spacing: 0.12em;
+  color: #6ee7b7;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.18);
+  animation: cc-pulse 1.6s ease-out infinite;
+}
+
+@keyframes cc-pulse {
+  from { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+  to { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+}
+
+@keyframes cc-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 760px) {
+  .celebration-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .celebration-card {
+    padding: 18px 14px;
+  }
+
+  .milestone-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .milestone-badge {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .milestone-list li.is-reached .milestone-badge,
+  .pulse-badge,
+  .live-card {
+    animation: none;
+  }
+}
