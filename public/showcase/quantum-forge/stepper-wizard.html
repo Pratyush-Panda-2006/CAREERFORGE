@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quantum Forge - Circuit Job Wizard</title>
+  <link rel="stylesheet" href="stepper-wizard.css">
+</head>
+<body>
+  <div class="wizard-page">
+    <a href="index.html" class="back-link">&larr; Back to Quantum Forge</a>
+    <header class="wizard-header">
+      <p class="eyebrow">Job builder</p>
+      <h1>Circuit job wizard</h1>
+      <p>Set up a circuit run in four steps. Every step is checked before you move on, and the last one writes the OpenQASM 2.0 program and a JSON job spec right here in the browser. Nothing is submitted to any backend.</p>
+    </header>
+
+    <nav class="wizard-steps" aria-label="Wizard steps">
+      <div id="progressBar" class="progress-track" role="progressbar" aria-label="Wizard progress"
+        aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+      <ol class="step-list">
+        <li><button type="button" class="step-pill" data-step="0"><span class="step-dot" aria-hidden="true"><span class="step-num">1</span></span><span class="step-label">Circuit</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="1"><span class="step-dot" aria-hidden="true"><span class="step-num">2</span></span><span class="step-label">Backend</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="2"><span class="step-dot" aria-hidden="true"><span class="step-num">3</span></span><span class="step-label">Run options</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="3"><span class="step-dot" aria-hidden="true"><span class="step-num">4</span></span><span class="step-label">Review</span><span class="step-state sr-only"></span></button></li>
+      </ol>
+    </nav>
+
+    <form id="jobForm" class="wizard-card" novalidate>
+      <div id="errorBanner" class="error-banner" role="alert" hidden>
+        <p><strong>Fix these before moving on:</strong></p>
+        <ul id="errorList"></ul>
+      </div>
+
+      <section class="wizard-panel" aria-labelledby="circuitTitle">
+        <h2 id="circuitTitle" tabindex="-1">Circuit</h2>
+        <div class="field">
+          <label for="jobName">Job name</label>
+          <input id="jobName" name="jobName" type="text" maxlength="40" autocomplete="off" required aria-describedby="jobNameHint jobNameError">
+          <p id="jobNameHint" class="hint">3 to 40 characters, e.g. ghz-8 calibration.</p>
+          <p id="jobNameError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="template">Circuit template</label>
+          <select id="template" name="template" required aria-describedby="templateHint templateError">
+            <option value="">Choose a template</option>
+            <option value="bell">Bell pair</option>
+            <option value="ghz">GHZ state</option>
+            <option value="superposition">Uniform superposition</option>
+            <option value="qft">Quantum Fourier transform</option>
+          </select>
+          <p id="templateHint" class="hint">A Bell pair is always 2 qubits. GHZ and QFT need at least 2.</p>
+          <p id="templateError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="qubits">Qubit count</label>
+          <input id="qubits" name="qubits" type="number" inputmode="numeric" min="1" max="32" step="1" required aria-describedby="qubitsHint qubitsError">
+          <p id="qubitsHint" class="hint">1 to 32. The backend you pick next sets the real limit.</p>
+          <p id="qubitsError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="backendTitle" hidden>
+        <h2 id="backendTitle" tabindex="-1">Backend</h2>
+        <fieldset class="field" aria-describedby="backendHint backendError">
+          <legend>Backend</legend>
+          <div class="radio-grid">
+            <label class="radio-option"><input id="backendStatevector" type="radio" name="backend" value="statevector"> Statevector simulator <span class="hint">up to 24 qubits, no noise</span></label>
+            <label class="radio-option"><input id="backendDensity" type="radio" name="backend" value="density"> Noisy density-matrix simulator <span class="hint">up to 12 qubits</span></label>
+            <label class="radio-option"><input id="backendSuperconducting" type="radio" name="backend" value="superconducting"> Superconducting QPU <span class="hint">27 qubits</span></label>
+            <label class="radio-option"><input id="backendIon" type="radio" name="backend" value="ion"> Trapped-ion QPU <span class="hint">11 qubits</span></label>
+          </div>
+          <p id="backendHint" class="hint">Example capacity limits for each kind of backend. <span id="memoryHint"></span></p>
+          <p id="backendError" class="field-error" hidden></p>
+        </fieldset>
+        <div class="field">
+          <label for="shots">Shots</label>
+          <input id="shots" name="shots" type="number" inputmode="numeric" min="1" max="100000" step="1" value="1024" required aria-describedby="shotsHint shotsError">
+          <p id="shotsHint" class="hint">How many times the circuit is run and measured, 1 to 100,000.</p>
+          <p id="shotsError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="optionsTitle" hidden>
+        <h2 id="optionsTitle" tabindex="-1">Run options</h2>
+        <div class="field">
+          <label for="optimization">Optimization level</label>
+          <select id="optimization" name="optimization" required aria-describedby="optimizationHint optimizationError">
+            <option value="0">0, no optimization</option>
+            <option value="1" selected>1, light</option>
+            <option value="2">2, medium</option>
+            <option value="3">3, heavy</option>
+          </select>
+          <p id="optimizationHint" class="hint">How hard the transpiler works to shrink the circuit for the backend.</p>
+          <p id="optimizationError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="mitigation">Error mitigation</label>
+          <select id="mitigation" name="mitigation" required aria-describedby="mitigationError">
+            <option value="none" selected>None</option>
+            <option value="readout">Readout error correction</option>
+            <option value="zne">Zero-noise extrapolation</option>
+          </select>
+          <p id="mitigationError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="seed">Simulator seed <span class="optional">(optional)</span></label>
+          <input id="seed" name="seed" type="number" inputmode="numeric" min="0" step="1" aria-describedby="seedHint seedError">
+          <p id="seedHint" class="hint">Fixes the sampling so a simulator run can be repeated. Leave empty for QPUs.</p>
+          <p id="seedError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="reviewTitle" hidden>
+        <h2 id="reviewTitle" tabindex="-1">Review</h2>
+        <p class="hint">Check the job below. Edit jumps back to a step.</p>
+        <div id="reviewList" class="review-list"></div>
+      </section>
+
+      <div class="wizard-nav">
+        <button type="button" id="backBtn" class="btn btn-secondary">Back</button>
+        <button type="submit" id="nextBtn" class="btn btn-primary">Next</button>
+      </div>
+    </form>
+
+    <section id="jobResult" class="wizard-card result-card" aria-labelledby="resultTitle" hidden>
+      <h2 id="resultTitle" tabindex="-1">Job ready</h2>
+      <p class="hint">Built from your answers in this browser. Paste the program into any OpenQASM 2.0 tool.</p>
+      <h3>OpenQASM 2.0</h3>
+      <pre id="qasmOutput" class="code-output" tabindex="0" aria-label="OpenQASM program"></pre>
+      <h3>Job spec</h3>
+      <pre id="specOutput" class="code-output" tabindex="0" aria-label="Job spec JSON"></pre>
+      <div class="wizard-nav">
+        <button type="button" id="copyQasm" class="btn btn-secondary">Copy QASM</button>
+        <button type="button" id="copySpec" class="btn btn-secondary">Copy spec</button>
+        <button type="button" id="restartBtn" class="btn btn-primary">Start over</button>
+      </div>
+      <p id="copyStatus" class="hint" role="status"></p>
+    </section>
+  </div>
+
+  <script type="module" src="stepper-wizard.js"></script>
+</body>
+</html>
