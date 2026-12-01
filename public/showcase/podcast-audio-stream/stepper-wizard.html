@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waveform Episode Publishing Wizard</title>
+  <link rel="stylesheet" href="stepper-wizard.css">
+</head>
+<body>
+  <main class="wizard-page">
+    <a href="index.html" class="back-link">&larr; Back to Waveform</a>
+    <header class="wizard-header">
+      <h1>Episode publishing wizard</h1>
+      <p>Get a new episode ready for the feed in four steps. Each step is checked before you can move on, and the last one builds the RSS &lt;item&gt; for your feed right in your browser. Nothing is uploaded or sent anywhere.</p>
+    </header>
+
+    <nav class="wizard-steps" aria-label="Wizard steps">
+      <div id="wizardProgress" class="progress-track" role="progressbar" aria-label="Wizard progress"
+        aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
+        <div id="wizardProgressFill" class="progress-fill"></div>
+      </div>
+      <ol class="step-list">
+        <li><button type="button" class="step-pill" data-step="0"><span class="step-dot" aria-hidden="true"><span class="step-num">1</span></span><span class="step-label">Episode</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="1"><span class="step-dot" aria-hidden="true"><span class="step-num">2</span></span><span class="step-label">Audio</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="2"><span class="step-dot" aria-hidden="true"><span class="step-num">3</span></span><span class="step-label">Release</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="3"><span class="step-dot" aria-hidden="true"><span class="step-num">4</span></span><span class="step-label">Review</span><span class="step-state sr-only"></span></button></li>
+      </ol>
+    </nav>
+
+    <form id="wizardForm" class="wizard-card" novalidate>
+      <div id="wizardBanner" class="wizard-banner" role="alert" hidden>
+        <p><strong>Fix these before moving on:</strong></p>
+        <ul id="wizardBannerList"></ul>
+      </div>
+
+      <section class="wizard-panel" aria-labelledby="panelEpisodeTitle">
+        <h2 id="panelEpisodeTitle" tabindex="-1">Episode</h2>
+        <div class="field">
+          <label for="title">Episode title</label>
+          <input id="title" name="title" type="text" maxlength="120" autocomplete="off" required aria-describedby="titleHint titleError">
+          <p id="titleHint" class="hint">5 to 120 characters, e.g. Teaching robots to remember.</p>
+          <p id="titleError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="episodeNumber">Episode number</label>
+          <input id="episodeNumber" name="episodeNumber" type="number" inputmode="numeric" min="1" max="9999" step="1" required aria-describedby="episodeNumberError">
+          <p id="episodeNumberError" class="field-error" hidden></p>
+        </div>
+        <fieldset class="field" aria-describedby="episodeTypeError">
+          <legend>Episode type</legend>
+          <div class="radio-grid">
+            <label class="radio-option"><input id="typeFull" type="radio" name="episodeType" value="full"> Full episode</label>
+            <label class="radio-option"><input id="typeTrailer" type="radio" name="episodeType" value="trailer"> Trailer</label>
+            <label class="radio-option"><input id="typeBonus" type="radio" name="episodeType" value="bonus"> Bonus</label>
+          </div>
+          <p id="episodeTypeError" class="field-error" hidden></p>
+        </fieldset>
+        <div class="field">
+          <label for="description">Description</label>
+          <textarea id="description" name="description" rows="5" maxlength="4000" required aria-describedby="descriptionHint descriptionCount descriptionError"></textarea>
+          <p class="hint"><span id="descriptionHint">At least 20 characters. This is what listeners see in their app.</span> <span id="descriptionCount">0 / 4000</span></p>
+          <p id="descriptionError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="panelAudioTitle" hidden>
+        <h2 id="panelAudioTitle" tabindex="-1">Audio</h2>
+        <div class="field">
+          <label for="audioUrl">Audio file URL</label>
+          <input id="audioUrl" name="audioUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+            placeholder="https://cdn.example.com/ep143.mp3" required aria-describedby="audioUrlHint audioUrlError">
+          <p id="audioUrlHint" class="hint">Where your host serves the file. Must be https and end in .mp3, .m4a, .aac or .ogg.</p>
+          <p id="audioUrlError" class="field-error" hidden></p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="duration">Duration</label>
+            <input id="duration" name="duration" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="48:00"
+              required aria-describedby="durationHint durationError">
+            <p id="durationHint" class="hint">Like 48:00 or 1:02:30.</p>
+            <p id="durationError" class="field-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="fileSize">File size (MB)</label>
+            <input id="fileSize" name="fileSize" type="number" inputmode="decimal" min="0.1" max="500" step="any" required
+              aria-describedby="fileSizeHint fileSizeError">
+            <p id="fileSizeHint" class="hint">Goes into the feed in bytes (1 MB = 1,048,576 bytes).</p>
+            <p id="fileSizeError" class="field-error" hidden></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="panelReleaseTitle" hidden>
+        <h2 id="panelReleaseTitle" tabindex="-1">Release</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="publishDate">Release date</label>
+            <input id="publishDate" name="publishDate" type="date" required aria-describedby="publishDateError">
+            <p id="publishDateError" class="field-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="publishTime">Release time</label>
+            <input id="publishTime" name="publishTime" type="time" value="06:00" required aria-describedby="publishTimeHint publishTimeError">
+            <p id="publishTimeHint" class="hint">Your local time.</p>
+            <p id="publishTimeError" class="field-error" hidden></p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="explicit">Content rating</label>
+          <select id="explicit" name="explicit" required aria-describedby="explicitError">
+            <option value="">Choose a rating</option>
+            <option value="false">Clean</option>
+            <option value="true">Explicit</option>
+          </select>
+          <p id="explicitError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label class="check-option"><input id="rightsConfirmed" name="rightsConfirmed" type="checkbox" required aria-describedby="rightsConfirmedError"> I have the rights to all music and clips in this episode</label>
+          <p id="rightsConfirmedError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="panelReviewTitle" hidden>
+        <h2 id="panelReviewTitle" tabindex="-1">Review</h2>
+        <p class="hint">Check the details below. Use Edit to jump back to a step.</p>
+        <div id="reviewSummary" class="review-summary"></div>
+      </section>
+
+      <div class="wizard-nav">
+        <button type="button" id="wizardBack" class="btn btn-secondary">Back</button>
+        <button type="submit" id="wizardNext" class="btn btn-primary">Next</button>
+      </div>
+    </form>
+
+    <section id="wizardResult" class="wizard-card result-card" aria-labelledby="resultTitle" hidden>
+      <h2 id="resultTitle" tabindex="-1">RSS item ready</h2>
+      <p class="hint">Built from your answers in this browser. Paste it inside the &lt;channel&gt; of your feed, or give it to your podcast host.</p>
+      <pre id="rssOutput" class="rss-output" tabindex="0" aria-label="RSS item XML"></pre>
+      <div class="wizard-nav">
+        <button type="button" id="copyRss" class="btn btn-secondary">Copy XML</button>
+        <button type="button" id="restartWizard" class="btn btn-primary">Start over</button>
+      </div>
+      <p id="copyStatus" class="hint" role="status"></p>
+    </section>
+  </main>
+
+  <script type="module" src="stepper-wizard.js"></script>
+</body>
+</html>
