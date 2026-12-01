@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevCraft - Code Snippet Box</title>
+  <link rel="stylesheet" href="copy-code-block.css">
+</head>
+<body>
+  <main>
+    <a href="index.html">&larr; Back to DevCraft</a>
+    <h1>Snippet box</h1>
+    <p class="lead">Short code samples in the style of Alex's projects. Each box shows the language, numbers the lines and has a copy button. Copy grabs only the code, never the line numbers, and long lines scroll inside the box.</p>
+
+    <figure class="cb" data-code-block data-language="rust" data-file="route_lookup.rs" data-state="idle">
+      <figcaption class="cb-head">
+        <span class="cb-lang">Rust</span>
+        <span class="cb-file">route_lookup.rs</span>
+        <span class="cb-count"></span>
+        <button type="button" class="cb-copy"><span class="cb-copy-text">Copy</span><span class="sr-only"> route_lookup.rs</span><span class="cb-tip" aria-hidden="true">Copied to clipboard</span></button>
+      </figcaption>
+      <div class="cb-body">
+        <pre class="cb-gutter" aria-hidden="true"></pre>
+        <pre class="cb-code" role="region" tabindex="0" aria-label="route_lookup.rs source"><code>use flatbuffers::root;
+use crate::schema::route_table::RouteTable;
+
+// Reads the route table straight out of the receive buffer: no copy and no allocation per request.
+pub fn lookup_upstream&lt;'a&gt;(buf: &amp;'a [u8], host: &amp;str) -&gt; Option&lt;&amp;'a str&gt; {
+    let table = root::&lt;RouteTable&gt;(buf).ok()?;
+    for route in table.routes()?.iter() {
+        if route.host() == Some(host) {
+            return route.upstream();
+        }
+    }
+    None
+}</code></pre>
+      </div>
+    </figure>
+
+    <figure class="cb" data-code-block data-language="go" data-file="healthz.go" data-state="idle">
+      <figcaption class="cb-head">
+        <span class="cb-lang">Go</span>
+        <span class="cb-file">healthz.go</span>
+        <span class="cb-count"></span>
+        <button type="button" class="cb-copy"><span class="cb-copy-text">Copy</span><span class="sr-only"> healthz.go</span><span class="cb-tip" aria-hidden="true">Copied to clipboard</span></button>
+      </figcaption>
+      <div class="cb-body">
+        <pre class="cb-gutter" aria-hidden="true"></pre>
+        <pre class="cb-code" role="region" tabindex="0" aria-label="healthz.go source"><code>package mesh
+
+import (
+	"encoding/json"
+	"net/http"
+	"time"
+)
+
+// healthz reports how long the router has been up, so the load balancer can drain a stuck pod.
+func healthz(started time.Time) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{
+			"status":   "ok",
+			"uptime_s": int(time.Since(started).Seconds()),
+		})
+	}
+}</code></pre>
+      </div>
+    </figure>
+
+    <figure class="cb" data-code-block data-language="yaml" data-file="daemonset.yaml" data-state="idle">
+      <figcaption class="cb-head">
+        <span class="cb-lang">YAML</span>
+        <span class="cb-file">daemonset.yaml</span>
+        <span class="cb-count"></span>
+        <button type="button" class="cb-copy"><span class="cb-copy-text">Copy</span><span class="sr-only"> daemonset.yaml</span><span class="cb-tip" aria-hidden="true">Copied to clipboard</span></button>
+      </figcaption>
+      <div class="cb-body">
+        <pre class="cb-gutter" aria-hidden="true"></pre>
+        <pre class="cb-code" role="region" tabindex="0" aria-label="daemonset.yaml source"><code># One wasm-container-daemon pod per node, with a readiness probe on the health port.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: wasm-container-daemon
+  namespace: runtime
+spec:
+  selector:
+    matchLabels:
+      app: wasm-container-daemon
+  template:
+    metadata:
+      labels:
+        app: wasm-container-daemon
+    spec:
+      containers:
+        - name: daemon
+          image: wasm-container-daemon:0.4.2
+          resources:
+            limits:
+              memory: "128Mi"
+              cpu: "250m"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 9090</code></pre>
+      </div>
+    </figure>
+
+    <p id="copy-status" class="status" role="status" aria-live="polite"></p>
+  </main>
+  <script type="module" src="copy-code-block.js"></script>
+</body>
+</html>
