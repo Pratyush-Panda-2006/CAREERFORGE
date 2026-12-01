@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TerraInitia - Verification Code Snippets</title>
+  <link rel="stylesheet" href="copy-code-block.css">
+</head>
+<body>
+  <main class="np-code-page">
+    <a class="np-back" href="index.html">&larr; Back to TerraInitia</a>
+
+    <header class="np-code-intro">
+      <span class="np-kicker">Open-source verification</span>
+      <h1>Code behind our satellite checks</h1>
+      <p>Two small pieces from the tooling our field partners use: the canopy health check that runs on satellite bands, and the record that releases a grant tranche. Values are sample data for this showcase.</p>
+      <p class="np-hint">The Copy button copies only the code, never the line numbers. Long lines scroll inside the box: focus the code and use the arrow keys.</p>
+    </header>
+
+    <figure class="np-code-block" data-language="python" data-file="canopy_check.py">
+      <figcaption class="np-code-bar">
+        <span class="np-lang-pill"><span class="np-lang-dot" aria-hidden="true"></span>Python</span>
+        <span class="np-file">canopy_check.py</span>
+        <span class="np-meta" data-role="meta"></span>
+        <span class="np-copy-slot">
+          <button type="button" class="np-copy-btn"><svg class="np-icon np-icon-copy" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><svg class="np-icon np-icon-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="np-copy-text">Copy</span><span class="np-sr"> canopy_check.py</span></button>
+          <span class="np-copy-tip" aria-hidden="true">Copied!</span>
+        </span>
+      </figcaption>
+      <pre class="np-code-scroll" tabindex="0" role="region" aria-label="canopy_check.py source"><code># Flags a restoration plot as verified when its canopy is healthy enough.
+# NDVI = (NIR - Red) / (NIR + Red), read from two satellite bands.
+from statistics import mean
+
+NDVI_THRESHOLD = 0.45
+
+def ndvi(nir: float, red: float) -&gt; float:
+    total = nir + red
+    return 0.0 if total == 0 else (nir - red) / total
+
+def verify_plot(plot_id: str, pixels: list[tuple[float, float]]) -&gt; dict:
+    scores = [ndvi(nir, red) for nir, red in pixels]
+    canopy = round(mean(scores), 3) if scores else 0.0
+    return {"plot": plot_id, "ndvi": canopy, "verified": canopy &gt;= NDVI_THRESHOLD}
+
+print(verify_plot("BR-AM-0142", [(0.52, 0.08), (0.47, 0.11), (0.39, 0.14)]))
+# {'plot': 'BR-AM-0142', 'ndvi': 0.609, 'verified': True}
+</code></pre>
+    </figure>
+
+    <figure class="np-code-block" data-language="json" data-file="grant-tranche.json">
+      <figcaption class="np-code-bar">
+        <span class="np-lang-pill"><span class="np-lang-dot" aria-hidden="true"></span>JSON</span>
+        <span class="np-file">grant-tranche.json</span>
+        <span class="np-meta" data-role="meta"></span>
+        <span class="np-copy-slot">
+          <button type="button" class="np-copy-btn"><svg class="np-icon np-icon-copy" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><svg class="np-icon np-icon-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="np-copy-text">Copy</span><span class="np-sr"> grant-tranche.json</span></button>
+          <span class="np-copy-tip" aria-hidden="true">Copied!</span>
+        </span>
+      </figcaption>
+      <pre class="np-code-scroll" tabindex="0" role="region" aria-label="grant-tranche.json source"><code>{
+  "grantId": "TI-2026-0381",
+  "partner": "Coastal mangrove cooperative",
+  "plot": "ID-SU-0077",
+  "tranche": 2,
+  "amountUsd": 12500,
+  "releaseWhen": {
+    "minSurvivalRate": 0.8,
+    "satelliteCheck": "passed",
+    "fieldAudit": true
+  },
+  "notes": null
+}
+</code></pre>
+    </figure>
+
+    <p id="np-copy-status" class="np-status" role="status" aria-live="polite"></p>
+  </main>
+
+  <script type="module" src="copy-code-block.js"></script>
+</body>
+</html>
