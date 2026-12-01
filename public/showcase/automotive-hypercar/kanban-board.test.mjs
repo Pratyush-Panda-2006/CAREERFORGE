@@ -45,3 +45,16 @@ test('keeps working when storage is full or unavailable', () => {
   assert.equal(board.saveBoardState(), false);
   assert.equal(new AutomotiveHypercarKanbanBoard({ storage: null }).saveBoardState(), false);
 });
+
+test('supports column reordering, column filtering, and task deletion', () => {
+  const board = new AutomotiveHypercarKanbanBoard({ storage: memory() });
+  const task = board.addTask('Aero wind-tunnel check', 'high');
+  assert.equal(board.getTasksByColumn('Backlog').length, 1);
+  assert.deepEqual(board.getTasksByColumn('Invalid'), []);
+  assert.equal(board.reorderColumns('Done', 'Backlog'), true);
+  assert.equal(board.columns[0], 'Done');
+  assert.equal(board.reorderColumns('Unknown', 'Backlog'), false);
+  assert.equal(board.deleteTask(task.id), true);
+  assert.equal(board.deleteTask('missing'), false);
+  assert.equal(board.tasks.length, 0);
+});
