@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevCraft - Reading Progress</title>
+  <link rel="stylesheet" href="reading-progress.css">
+</head>
+<body>
+  <header class="rp-header">
+    <div id="rp-bar" class="rp-bar" role="progressbar" aria-label="Article read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span id="rp-fill" class="rp-fill"></span>
+    </div>
+    <div class="rp-header-inner">
+      <a href="index.html" class="rp-back">&larr; DevCraft</a>
+      <span class="rp-header-title" aria-hidden="true">eBPF verifier notes</span>
+      <p class="rp-badge">
+        <span id="rp-total">4 min read</span>
+        <span id="rp-left" class="rp-left">4 min left</span>
+      </p>
+    </div>
+  </header>
+
+  <main class="rp-main">
+    <article id="rp-article" class="rp-article" aria-labelledby="rp-title">
+      <p class="rp-kicker">Linux kernel <span aria-hidden="true">/</span> Nov 02, 2026 <span aria-hidden="true">/</span> Alex Vance</p>
+      <h1 id="rp-title">Navigating Linux eBPF Verifier Constraints at Scale</h1>
+      <p class="rp-lead">Our packet tracer loads a dozen eBPF programs on every node. On rollouts, most of the failures were not logic bugs. They were the verifier saying no. These are the notes I wish I had before the first one.</p>
+
+      <div class="rp-tools">
+        <span id="rp-words" class="rp-words">0 words</span>
+        <label for="rp-speed">Reading speed</label>
+        <select id="rp-speed">
+          <option value="150">Careful (150 wpm)</option>
+          <option value="200" selected>Average (200 wpm)</option>
+          <option value="260">Skimming (260 wpm)</option>
+        </select>
+      </div>
+
+      <h2>What the verifier actually checks</h2>
+      <p>Before a program is attached, the kernel walks every path through it. It tracks the type and the possible range of each register (R0 to R10) and of every stack slot, and it rejects the program if any path could read uninitialised memory, touch a pointer without a bounds check, or never finish.</p>
+      <p>It is static analysis, so it is conservative. If it cannot prove an access is safe, the answer is no, even when you know the value is always in range. Most of the work is writing code in a shape the verifier can follow.</p>
+
+      <h2>Loops: bounded or unrolled</h2>
+      <p>Before kernel 5.3, any backward jump was rejected, so every loop had to be unrolled at compile time with <code>#pragma unroll</code>. Since 5.3, bounded loops are allowed as long as the verifier can see the bound. Since 5.17, the <code>bpf_loop()</code> helper runs a callback a given number of times without the verifier walking each iteration.</p>
+      <p>Our rule of thumb now: tiny fixed loops get unrolled, header parsing loops use a constant upper bound, and anything that depends on packet data goes through <code>bpf_loop()</code>. We still build for 5.10 nodes, so the older paths stay around.</p>
+
+      <h2>The one million instruction budget</h2>
+      <p>The verifier stops after it has processed one million instructions. That counts every path it explores, not the length of the program, so a short function with a lot of branches can still hit it. Each unresolved branch can double the number of states to check, and only state pruning keeps that in check.</p>
+      <p>Two things helped. First, keeping fewer live values across branches, which lets pruning match more states. Second, moving rarely used logic into global (non-static) functions. Since 5.6 those are verified once on their own instead of at every call site. The trade-off is that the verifier only trusts the argument types, not their values, so the function has to check its own inputs.</p>
+
+      <h2>512 bytes of stack</h2>
+      <p>Each program gets 512 bytes of stack. An IPv6 header copy, a flow key and a couple of counters fill that quickly. We moved the larger scratch structs into a per-CPU array map with a single entry, looked up once at the start of the program.</p>
+
+      <h2>Pointer checks it needs to see</h2>
+      <p>Every packet read needs a comparison against <code>data_end</code> on the same path, right before the access. Every map lookup returns either a pointer or NULL, and the NULL check has to come before the first dereference.</p>
+      <pre class="rp-code" role="region" tabindex="0" aria-label="XDP bounds check example"><code>struct ethhdr *eth = data;
+if ((void *)(eth + 1) &gt; data_end)
+    return XDP_PASS;
+
+struct flow_stats *stats = bpf_map_lookup_elem(&amp;flows, &amp;key);
+if (!stats)
+    return XDP_PASS;
+stats-&gt;packets++;</code></pre>
+      <p>The catch is that the compiler is free to move or merge these checks. When a check that is clearly in the source goes missing in the verifier log, repeating it right next to the access, or reading the length into a fresh variable first, usually fixes it.</p>
+
+      <h2>Reading the verifier log</h2>
+      <p>libbpf prints the verifier log when a load fails. It is long, but the last twenty lines are what matter: the failing instruction, the register it complains about, and the state the verifier had for it. A line like <code>R2 invalid mem access 'scalar'</code> means a plain number was used as a pointer, which almost always means a bounds check got lost on that path.</p>
+
+      <h2>What I would tell my past self</h2>
+      <ul>
+        <li>Load every program in CI against the oldest kernel you support, not just the newest.</li>
+        <li>Treat the instruction count like a budget and watch it grow in review.</li>
+        <li>Keep big structs off the stack from day one.</li>
+        <li>Put the bounds check right next to the read, even if it looks repeated.</li>
+      </ul>
+      <p class="rp-end">Thanks for reading. Corrections are welcome, the <code>contact</code> command in the portfolio terminal has the details.</p>
+    </article>
+  </main>
+
+  <script type="module" src="reading-progress.js"></script>
+</body>
+</html>
