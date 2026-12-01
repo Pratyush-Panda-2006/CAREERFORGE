@@ -1,0 +1,190 @@
+:root {
+  color-scheme: dark;
+  --bg: #030712;
+  --panel: rgba(17, 24, 39, 0.72);
+  --line: #1f2937;
+  --line-strong: #374151;
+  --green: #10b981;
+  --green-text: #34d399;
+  --green-soft: rgba(16, 185, 129, 0.16);
+  --red: #f87171;
+  --red-soft: rgba(248, 113, 113, 0.16);
+  --text: #f8fafc;
+  --muted: #9ca3af;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg) radial-gradient(ellipse 70% 40% at 50% -10%, rgba(16, 185, 129, 0.12), transparent);
+  color: var(--text);
+  font: 15px/1.6 Inter, system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Full window overlay for the particles. It never takes clicks. */
+#confetti-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 20;
+}
+
+main {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+a { color: #7cd8ba; justify-self: start; }
+h1, h2, p, ol, ul { margin: 0; }
+h1 { font-size: 1.8rem; line-height: 1.2; }
+h2 { font-size: 1.1rem; }
+p { color: #cbd5e1; overflow-wrap: anywhere; }
+.muted { color: var(--muted); font-size: 0.9rem; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.note {
+  padding: 10px 12px;
+  border: 1px solid #fbbf24;
+  border-radius: 8px;
+  color: #fde68a;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--panel);
+  backdrop-filter: blur(10px);
+}
+
+.field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+.field label { grid-column: 1 / -1; font-weight: 600; }
+.field select { grid-column: 1 / -1; }
+.value { color: var(--muted); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--green); }
+
+button, select { font: inherit; color: inherit; border-radius: 8px; }
+select { min-height: 40px; padding: 6px 10px; background: #0f172a; border: 1px solid #475569; }
+
+button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #475569;
+  background: transparent;
+  cursor: pointer;
+}
+
+button.primary { background: #073931; border-color: var(--green); }
+button:hover { border-color: #7cd8ba; }
+:focus-visible { outline: 2px solid #7cd8ba; outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.queue-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+
+.progress-row { display: flex; align-items: center; gap: 12px; }
+progress { flex: 1; min-width: 0; height: 12px; accent-color: var(--green); }
+#queue-progress-text { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* Badges. The open count pulses red until the queue is empty, then turns green. */
+.badge {
+  flex: none;
+  display: inline-block;
+  min-width: 2.4em;
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font: 600 0.8rem/1.6 'Fira Code', ui-monospace, monospace;
+  text-align: center;
+}
+
+#open-badge[data-state="open"] { color: var(--red); background: var(--red-soft); --pulse: rgba(248, 113, 113, 0.55); }
+#open-badge[data-state="clear"] { color: var(--green-text); background: var(--green-soft); animation: none; }
+.badge.pulse { animation: pulse 1.6s ease-out infinite; }
+.badge.shield { color: var(--green-text); background: var(--green-soft); }
+
+.milestones { padding: 0; list-style: none; display: grid; gap: 6px; }
+
+.milestones li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.milestones li.reached { border-color: var(--green); color: var(--text); }
+.milestones li.reached .badge { color: var(--green-text); background: var(--green-soft); animation: pulse 1.2s ease-out 2; }
+
+.alert-list { padding: 0; list-style: none; display: grid; gap: 8px; }
+
+.alert {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--red);
+  border-radius: 10px;
+  background: rgba(3, 7, 18, 0.6);
+}
+
+.alert > div { display: grid; flex: 1 1 220px; min-width: 0; }
+.host { font: 600 0.8rem 'Fira Code', ui-monospace, monospace; color: #fca5a5; }
+.alert.resolved { border-left-color: var(--green); opacity: 0.75; }
+.alert.resolved .host { color: var(--green-text); }
+.resolved-tag { font-size: 0.85rem; color: var(--green-text); }
+
+#status { min-height: 1.6em; color: #86efac; font-size: 0.9rem; }
+
+/* Celebration modal */
+.celebration {
+  width: min(420px, calc(100% - 32px));
+  padding: 24px;
+  border: 1px solid var(--green);
+  border-radius: 16px;
+  background: linear-gradient(150deg, #052e24, #0b1220 70%);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.celebration[open] { display: grid; justify-items: start; gap: 10px; animation: pop-in 0.3s ease-out; }
+.celebration::backdrop { background: rgba(3, 7, 18, 0.45); }
+
+@keyframes pulse {
+  from { box-shadow: 0 0 0 0 var(--pulse, rgba(16, 185, 129, 0.6)); }
+  to { box-shadow: 0 0 0 10px transparent; }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge.pulse,
+  .milestones li.reached .badge,
+  .celebration[open] { animation: none; }
+}
