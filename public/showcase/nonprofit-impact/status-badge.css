@@ -1,0 +1,336 @@
+/* TerraInitia satellite feed status pill */
+:root {
+  color-scheme: dark;
+  --np-bg: #06180e;
+  --np-glass: rgba(14, 40, 24, 0.55);
+  --np-glass-strong: rgba(8, 26, 15, 0.92);
+  --np-border: rgba(34, 197, 94, 0.24);
+  --np-rule: rgba(134, 239, 172, 0.14);
+  --np-text: #f0fdf4;
+  --np-muted: #a7d9b8;
+  --np-focus: #fbbf24;
+  --np-lamp-green: #22c55e;
+  --np-lamp-amber: #f59e0b;
+  --np-lamp-red: #ef4444;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 70% 40% at 85% -5%, rgba(34, 197, 94, 0.16), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 0% 100%, rgba(6, 182, 212, 0.08), transparent 70%),
+    var(--np-bg);
+  color: var(--np-text);
+  font: 15px/1.6 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.np-status-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 16px 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+h1, h2, p, dl, dd, fieldset { margin: 0; }
+
+a { color: #86efac; }
+.np-back { justify-self: start; font-size: 0.9rem; }
+
+:focus-visible {
+  outline: 3px solid var(--np-focus);
+  outline-offset: 2px;
+}
+
+.np-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.np-status-intro { display: grid; gap: 8px; }
+
+.np-kicker {
+  justify-self: start;
+  padding: 3px 12px;
+  border: 1px solid var(--np-border);
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.1);
+  color: #86efac;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1 { font-size: clamp(1.5rem, 4.4vw, 2.1rem); line-height: 1.2; font-weight: 800; }
+h2 { font-size: 1.05rem; }
+.np-status-intro p { color: var(--np-muted); max-width: 66ch; }
+
+.np-small { color: var(--np-muted); font-size: 0.85rem; }
+
+/* Dark glass card frame */
+.np-glass {
+  min-width: 0;
+  padding: 22px 18px;
+  border: 1px solid var(--np-border);
+  border-radius: 18px;
+  background: var(--np-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.np-pill-anchor { display: grid; justify-items: start; gap: 12px; }
+
+/* The pill */
+.np-pill {
+  --lamp: var(--np-lamp-green);
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  max-width: 100%;
+  padding: 8px 14px 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--lamp) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lamp) 10%, rgba(2, 10, 5, 0.6));
+  color: var(--np-text);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.np-pill[data-lamp="amber"] { --lamp: var(--np-lamp-amber); }
+.np-pill[data-lamp="red"] { --lamp: var(--np-lamp-red); }
+
+.np-pill:hover { background: color-mix(in srgb, var(--lamp) 18%, rgba(2, 10, 5, 0.6)); }
+
+.np-lamp {
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 10px var(--lamp);
+}
+
+.np-lamp-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--lamp);
+  animation: np-ping 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+.np-pill[data-lamp="amber"] .np-lamp-ring { animation-duration: 2.8s; }
+.np-pill[data-lamp="red"] .np-lamp-ring { animation: none; opacity: 0; }
+
+@keyframes np-ping {
+  0% { transform: scale(1); opacity: 0.85; }
+  80%, 100% { transform: scale(2.8); opacity: 0; }
+}
+
+.np-pill-service { font-weight: 700; }
+
+.np-pill-state {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lamp) 22%, transparent);
+  color: color-mix(in srgb, var(--lamp) 45%, #ffffff);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.np-pill-uptime { color: var(--np-muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+
+.np-chevron {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  transition: transform 0.2s ease;
+}
+
+.np-pill[aria-expanded="true"] .np-chevron { transform: rotate(180deg); }
+
+/* Collapsible uptime tooltip */
+.np-uptime {
+  position: relative;
+  width: min(100%, 440px);
+  padding: 16px;
+  border: 1px solid var(--np-border);
+  border-radius: 14px;
+  background: var(--np-glass-strong);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+  display: grid;
+  gap: 14px;
+  animation: np-drop 0.18s ease-out;
+}
+
+.np-uptime::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 26px;
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid var(--np-border);
+  border-left: 1px solid var(--np-border);
+  background: var(--np-glass-strong);
+  transform: rotate(45deg);
+}
+
+@keyframes np-drop {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.np-uptime-head { display: flex; align-items: center; gap: 14px; }
+
+.np-gauge {
+  --pct: 0;
+  flex: none;
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background:
+    radial-gradient(closest-side, var(--np-glass-strong) 76%, transparent 78%),
+    conic-gradient(var(--np-lamp-green) calc(var(--pct) * 1%), rgba(239, 68, 68, 0.55) 0);
+}
+
+.np-gauge strong { font-size: 1.05rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.np-gauge span { color: var(--np-muted); font-size: 0.7rem; }
+
+.np-state-detail { color: var(--np-muted); font-size: 0.88rem; }
+
+.np-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.np-metrics dt { color: var(--np-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.np-metrics dd { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.np-history {
+  height: 44px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.np-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 14px;
+  height: var(--h, 50%);
+  border-radius: 2px 2px 0 0;
+  background: var(--np-lamp-green);
+}
+
+.np-bar-fail {
+  background: repeating-linear-gradient(135deg, var(--np-lamp-red) 0 3px, rgba(239, 68, 68, 0.35) 3px 6px);
+}
+
+/* Simulator */
+.np-sim { display: grid; gap: 14px; }
+
+.np-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+}
+
+.np-states legend { margin-bottom: 8px; font-weight: 600; font-size: 0.9rem; }
+
+.np-state-option {
+  --lamp: var(--np-lamp-green);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--np-rule);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+
+.np-state-option[data-lamp="amber"] { --lamp: var(--np-lamp-amber); }
+.np-state-option[data-lamp="red"] { --lamp: var(--np-lamp-red); }
+
+.np-state-option input { accent-color: var(--lamp); margin: 0; }
+.np-state-option:has(input:checked) { border-color: var(--lamp); background: color-mix(in srgb, var(--lamp) 14%, transparent); }
+.np-state-option:has(input:focus-visible) { outline: 3px solid var(--np-focus); outline-offset: 2px; }
+.np-state-option input:focus-visible { outline: none; }
+
+.np-sim-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.np-btn {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--np-border);
+  border-radius: 10px;
+  background: rgba(34, 197, 94, 0.14);
+  color: var(--np-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.np-btn:hover:not(:disabled) { background: rgba(34, 197, 94, 0.24); }
+.np-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.np-btn-toggle::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  vertical-align: 1px;
+}
+
+.np-btn-toggle[aria-pressed="true"]::before { background: var(--np-lamp-green); border-color: var(--np-lamp-green); }
+
+.np-paused { color: #fca5a5; }
+
+@media (max-width: 420px) {
+  .np-uptime-head { flex-direction: column; align-items: flex-start; }
+  .np-metrics { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* With reduced motion the ring stays still as a soft halo instead of pulsing. */
+@media (prefers-reduced-motion: reduce) {
+  .np-lamp-ring { animation: none; opacity: 0.4; transform: scale(1.8); }
+  .np-uptime { animation: none; }
+  .np-pill,
+  .np-chevron { transition: none; }
+}
