@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crypto Exchange Pro — Regex-to-NFA/DFA State Machine Compiler &amp; Visualizer</title>
+  <link rel="stylesheet" href="finite-automaton.css">
+</head>
+<body>
+  <div class="automaton-app">
+    <header class="automaton-header">
+      <div class="header-copy">
+        <span class="header-badge">Crypto Exchange Pro · Formal Automata Engine</span>
+        <h1>Regex → NFA / DFA State Machine Compiler</h1>
+        <p>
+          Thompson's construction with explicit ε-transitions, powerset subset construction, and interactive
+          character-by-character state debugger for order routing and ticker validation.
+        </p>
+      </div>
+
+      <div class="mode-switch" role="group" aria-label="Automaton view mode">
+        <button type="button" class="mode-btn is-active" data-mode="dfa" aria-pressed="true">
+          DFA (Subset)
+        </button>
+        <button type="button" class="mode-btn" data-mode="nfa" aria-pressed="false">
+          NFA (Thompson)
+        </button>
+      </div>
+    </header>
+
+    <section class="telemetry-grid" aria-label="Automaton telemetry">
+      <div class="telemetry-card">
+        <span class="telemetry-label">NFA States</span>
+        <strong id="metric-nfa-states" class="telemetry-value">—</strong>
+      </div>
+      <div class="telemetry-card">
+        <span class="telemetry-label">DFA States</span>
+        <strong id="metric-dfa-states" class="telemetry-value">—</strong>
+      </div>
+      <div class="telemetry-card">
+        <span class="telemetry-label">Alphabet Σ</span>
+        <strong id="metric-alphabet" class="telemetry-value">—</strong>
+      </div>
+      <div class="telemetry-card">
+        <span class="telemetry-label">Active State(s)</span>
+        <strong id="metric-active-state" class="telemetry-value telemetry-accent">—</strong>
+      </div>
+    </section>
+
+    <section class="controls-panel" aria-label="Regex compiler and step-by-step debugger">
+      <div class="inputs-grid">
+        <div class="input-group">
+          <label for="regex-input">Regular Expression Pattern</label>
+          <div class="input-row">
+            <input
+              id="regex-input"
+              type="text"
+              value="(BTC|ETH)-(USD|USDT)"
+              placeholder="e.g. (BTC|ETH)-(USD|USDT), (a|b)*abb, [0-9]+"
+              spellcheck="false"
+              autocomplete="off"
+            >
+            <button id="compile-btn" type="button" class="btn btn-primary">Compile Regex</button>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="test-string-input">Candidate Test String</label>
+          <div class="input-row">
+            <input
+              id="test-string-input"
+              type="text"
+              value="BTC-USDT"
+              placeholder="Enter candidate input string..."
+              spellcheck="false"
+              autocomplete="off"
+            >
+            <button id="simulate-btn" type="button" class="btn btn-accent">Simulate All</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="presets-bar">
+        <span class="presets-label">Exchange Presets:</span>
+        <div id="preset-strip" class="preset-strip"></div>
+      </div>
+
+      <div id="regex-error-banner" class="error-banner" role="alert" hidden></div>
+
+      <div class="debugger-bar">
+        <div class="debugger-controls">
+          <button id="step-btn" type="button" class="btn btn-primary">Step Char →</button>
+          <button id="step-back-btn" type="button" class="btn btn-secondary">← Step Back</button>
+          <button id="auto-run-btn" type="button" class="btn btn-secondary">Auto Play</button>
+          <button id="reset-btn" type="button" class="btn btn-ghost">Reset</button>
+        </div>
+
+        <div class="tape-container" aria-label="Candidate input tape">
+          <span class="tape-label">Input Tape</span>
+          <div id="input-tape" class="input-tape"></div>
+        </div>
+      </div>
+
+      <div id="outcome-banner" class="outcome-banner is-stepping" role="status">
+        Ready to step or simulate.
+      </div>
+    </section>
+
+    <main class="workspace-grid">
+      <section class="diagram-card" aria-label="Interactive state transition diagram">
+        <div class="panel-header">
+          <div>
+            <h2>Interactive State Transition Diagram</h2>
+            <span id="diagram-meta" class="panel-subtitle">DFA · 0 states</span>
+          </div>
+          <div class="diagram-legend">
+            <span class="legend-item"><i class="legend-dot start"></i> Start</span>
+            <span class="legend-item"><i class="legend-dot accept"></i> Accept</span>
+            <span class="legend-item"><i class="legend-dot active"></i> Active</span>
+            <span class="legend-item"><i class="legend-line epsilon"></i> ε-Transition</span>
+          </div>
+        </div>
+
+        <div class="svg-stage">
+          <svg id="automaton-svg" class="automaton-svg" role="img" aria-label="Finite state machine graph"></svg>
+        </div>
+      </section>
+
+      <aside class="inspector-column">
+        <section class="panel-card" aria-label="State transition table">
+          <div class="panel-header">
+            <h2>Transition Table</h2>
+            <span class="panel-subtitle">δ(q, σ)</span>
+          </div>
+          <div class="table-wrapper">
+            <table id="transition-table" class="transition-table"></table>
+          </div>
+        </section>
+
+        <section class="panel-card" aria-label="Step execution trace">
+          <div class="panel-header">
+            <h2>Execution Trace</h2>
+            <span class="panel-subtitle">Character transitions</span>
+          </div>
+          <ul id="step-trace-list" class="trace-list"></ul>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="finite-automaton.js"></script>
+</body>
+</html>
