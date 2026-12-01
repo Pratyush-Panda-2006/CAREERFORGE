@@ -1,0 +1,225 @@
+:root {
+  color-scheme: dark;
+  --bg: #06180e;
+  --glass: rgba(14, 40, 24, 0.55);
+  --glass-strong: rgba(6, 24, 14, 0.88);
+  --border: rgba(74, 222, 128, 0.22);
+  --green: #4ade80;
+  --green-soft: rgba(74, 222, 128, 0.18);
+  --amber: #fbbf24;
+  --text: #f0fdf4;
+  --muted: #a7c9b2;
+  --gutter: 14px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse 70% 45% at 15% -10%, rgba(34, 197, 94, 0.18), transparent),
+    radial-gradient(ellipse 60% 40% at 100% 0%, rgba(6, 182, 212, 0.1), transparent);
+  color: var(--text);
+  font: 15px/1.6 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  overflow-x: hidden;
+}
+
+.dock-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 16px 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+h1, h2, h3, p, dl, dd, ul { margin: 0; }
+h1 { font-size: clamp(1.5rem, 4vw, 2.1rem); line-height: 1.2; letter-spacing: -0.02em; }
+h2 { font-size: 1rem; }
+h3 { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+p { color: #cfe5d6; overflow-wrap: anywhere; }
+
+.back-link { color: var(--green); justify-self: start; }
+.eyebrow { color: var(--green); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.dock-header { display: grid; gap: 8px; }
+#dock-help { max-width: 75ch; font-size: 0.92rem; }
+
+button, textarea { font: inherit; color: inherit; }
+
+button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid rgba(167, 201, 178, 0.45);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) { border-color: var(--green); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button[aria-pressed="true"] { background: var(--green-soft); border-color: var(--green); }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+.dock-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dock-readout { margin-left: auto; color: var(--muted); font: 0.85rem 'JetBrains Mono', ui-monospace, monospace; }
+.dock-note { color: var(--amber); font-size: 0.9rem; }
+
+/* Orientation switch */
+.switch { display: inline-flex; align-items: center; gap: 10px; }
+
+.switch-track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: #2f4a3a;
+  transition: background 0.2s ease;
+}
+
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.2s ease;
+}
+
+.switch[aria-checked="true"] .switch-track { background: #16a34a; }
+.switch[aria-checked="true"] .switch-track::after { transform: translateX(16px); }
+
+/* Dock. The first track takes --split-first percent of the space left after the gutter. */
+.dock {
+  --first: calc((100% - var(--gutter)) * var(--split-first) / 100);
+  display: grid;
+  grid-template-columns: var(--first) var(--gutter) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: clamp(380px, 64vh, 620px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  transition: grid-template-columns 0.25s ease, grid-template-rows 0.25s ease;
+}
+
+.dock[data-layout="vertical"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--first) var(--gutter) minmax(0, 1fr);
+  height: clamp(560px, 82vh, 860px);
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.dock[data-collapsed="first"] #pane-log,
+.dock[data-collapsed="second"] #pane-summary { overflow: hidden; visibility: hidden; }
+
+/* While the pointer moves the tracks follow it directly, without easing. */
+.dock.is-dragging { transition: none; user-select: none; }
+
+.pane-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--glass-strong);
+  backdrop-filter: blur(8px);
+}
+
+.pane-tag {
+  padding: 1px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pane-body { display: grid; gap: 12px; padding: 16px; }
+.pane-body label { font-size: 0.9rem; font-weight: 600; }
+.hint { color: var(--muted); font-size: 0.85rem; }
+
+textarea {
+  width: 100%;
+  min-height: 200px;
+  padding: 12px;
+  border: 1px solid rgba(167, 201, 178, 0.4);
+  border-radius: 10px;
+  background: rgba(2, 12, 7, 0.7);
+  font: 0.85rem/1.7 'JetBrains Mono', ui-monospace, monospace;
+  resize: vertical;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.problems {
+  padding: 10px 12px;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  border-radius: 10px;
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.problems h3 { color: var(--amber); }
+.problems ul { padding-left: 18px; color: #fde68a; font-size: 0.88rem; }
+
+/* Gutter */
+.gutter {
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.03);
+  border-inline: 1px solid var(--border);
+  cursor: col-resize;
+  touch-action: none;
+  transition: background 0.15s ease;
+}
+
+.dock[data-layout="vertical"] .gutter { border-inline: 0; border-block: 1px solid var(--border); cursor: row-resize; }
+
+.grip { width: 4px; height: 40px; border-radius: 999px; background: #5f8a70; }
+.dock[data-layout="vertical"] .grip { width: 40px; height: 4px; }
+
+.gutter:hover,
+.gutter:focus-visible,
+.dock.is-dragging .gutter { background: var(--green-soft); }
+
+.gutter:hover .grip,
+.gutter:focus-visible .grip,
+.dock.is-dragging .grip { background: var(--green); }
+
+.gutter:focus-visible { outline-offset: -2px; }
+
+/* Summary pane */
+.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.totals div { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: rgba(255, 255, 255, 0.03); }
+.totals dt { color: var(--muted); font-size: 0.8rem; }
+.totals dd { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.species { padding: 0; list-style: none; display: grid; gap: 10px; }
+.species li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.species-name { font-weight: 600; overflow-wrap: anywhere; }
+.species-bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.species-fill { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #16a34a, var(--green)); transition: width 0.25s ease; }
+.species-figure { color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+
+.dock-status { min-height: 1.6em; color: var(--green); font-size: 0.9rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dock, .switch-track, .switch-track::after, .gutter, .species-fill { transition: none; }
+}
