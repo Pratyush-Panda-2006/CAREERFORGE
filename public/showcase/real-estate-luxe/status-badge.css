@@ -1,0 +1,210 @@
+:root {
+  color-scheme: dark;
+  --bg: #09090b;
+  --glass: rgba(24, 24, 27, 0.72);
+  --border: rgba(255, 255, 255, 0.1);
+  --gold: #eab308;
+  --gold-soft: #facc15;
+  --text: #f4f4f5;
+  --text-muted: #a1a1aa;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --lamp: var(--green);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at 20% 0%, rgba(234, 179, 8, 0.1), transparent 55%), var(--bg);
+  color: var(--text);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.status-page { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+.back-link { color: var(--gold-soft); }
+a:focus-visible,
+button:focus-visible,
+input:focus-visible { outline: 3px solid var(--gold-soft); outline-offset: 3px; }
+
+.brand {
+  margin: 1.5rem 0 0.4rem;
+  color: var(--gold);
+  font-family: Cinzel, Georgia, 'Times New Roman', serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+}
+h1 { margin: 0; font-size: clamp(1.5rem, 5vw, 2rem); }
+h2 { margin: 0 0 0.9rem; font-size: 1.15rem; }
+h3 { margin: 1.25rem 0 0.5rem; font-size: 0.95rem; }
+.intro, .muted, .pill-hint, .panel-note { color: var(--text-muted); }
+.intro { margin: 0.5rem 0 1.5rem; }
+
+.status-card,
+.controls-card {
+  margin-bottom: 1.25rem;
+  padding: 1.5rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--glass);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(16px);
+}
+
+/* Keeps the open uptime panel above the next card, which is its own stacking context too. */
+.status-card { position: relative; z-index: 2; }
+.status-card[data-lamp="green"] { --lamp: var(--green); }
+.status-card[data-lamp="amber"] { --lamp: var(--amber); }
+.status-card[data-lamp="red"] { --lamp: var(--red); }
+
+.pill-wrap { position: relative; display: inline-block; max-width: 100%; }
+
+.status-pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 1rem 0.55rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--lamp) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lamp) 12%, rgba(0, 0, 0, 0.4));
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.status-pill:hover { background: color-mix(in srgb, var(--lamp) 20%, rgba(0, 0, 0, 0.4)); }
+
+.lamp {
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 10px var(--lamp);
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--lamp);
+  animation: ping-ring 1.8s ease-out infinite;
+}
+
+/* Nothing is answering during maintenance, so the lamp stops pulsing. */
+.status-card[data-lamp="red"] .ring { animation: none; opacity: 0; }
+
+@keyframes ping-ring {
+  0% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
+.service-name { font-weight: 600; }
+.state-text {
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lamp) 22%, transparent);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.chevron { color: var(--text-muted); transition: transform 0.2s ease; }
+.status-pill[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+
+.uptime-panel {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  left: 0;
+  z-index: 5;
+  width: min(22rem, calc(100vw - 4.5rem));
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #121215;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+}
+.uptime-panel::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 1.4rem;
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  background: inherit;
+  transform: rotate(45deg);
+}
+.uptime-panel h3 { margin-top: 0; }
+
+.stats { display: grid; gap: 0.45rem; margin: 0; }
+.stats div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.stats dt { color: var(--text-muted); }
+.stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.panel-note { margin: 0.75rem 0 0; font-size: 0.8rem; }
+.pill-hint { margin: 1rem 0 0; font-size: 0.85rem; }
+
+.state-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.state-btn,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.state-btn:hover, .btn:hover { border-color: var(--gold); }
+.state-btn[aria-pressed="true"] { border-color: var(--gold); background: rgba(234, 179, 8, 0.16); font-weight: 600; }
+.swatch { width: 10px; height: 10px; border-radius: 50%; }
+.swatch.green { background: var(--green); }
+.swatch.amber { background: var(--amber); }
+.swatch.red { background: var(--red); }
+
+.ping-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 1rem; }
+.btn { border-color: var(--gold); background: var(--gold); color: #18181b; font-weight: 600; }
+.btn:hover { background: var(--gold-soft); }
+.auto { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; cursor: pointer; }
+.auto input { width: 18px; height: 18px; accent-color: var(--gold); }
+
+.ping-log { margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.ping-log li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0.2rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+.ping-log li.miss { color: #fca5a5; }
+.log-time { color: var(--text-muted); }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring { animation: none; opacity: 0; }
+  .chevron { transition: none; }
+}
