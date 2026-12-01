@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090a0f" />
+  <title>ATLAS-METEO // In-Browser Vector Embedding &amp; Cosine Similarity Matcher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="vector-similarity.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <a href="index.html" class="back-link">&larr; ATLAS-METEO</a>
+      <span class="brand-divider" aria-hidden="true">/</span>
+      <span class="brand-title">VECTOR SIMILARITY ENGINE</span>
+    </div>
+    <span class="header-badge">8D DOPPLER CELL EMBEDDINGS</span>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero-panel">
+      <span class="eyebrow">IN-BROWSER NEAREST NEIGHBOR INDEX</span>
+      <h1>Weather Radar Atlas Vector Embedding &amp; Similarity Matcher</h1>
+      <p>
+        Execute sub-millisecond Top-K nearest neighbor queries across 8-dimensional Doppler storm
+        cell embeddings using pre-normalized Cosine Similarity or Euclidean Distance.
+      </p>
+    </section>
+
+    <section class="telemetry-strip" aria-label="Engine execution telemetry">
+      <div class="stat-card">
+        <span class="stat-label">Indexed Storm Cells</span>
+        <strong class="stat-value" id="stat-doc-count">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Embedding Space</span>
+        <strong class="stat-value" id="stat-dimensions">8D</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Query Latency</span>
+        <strong class="stat-value accent-radar" id="stat-latency">0.000 ms</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Matched / K</span>
+        <strong class="stat-value" id="stat-matches">0 / 5</strong>
+      </div>
+    </section>
+
+    <section class="controls-panel" aria-label="Vector query configuration">
+      <div class="panel-header">
+        <div>
+          <h2>Query Vector &amp; Similarity Controls</h2>
+          <p>Select an atmospheric radar preset or enter custom 8D meteorological feature weights.</p>
+        </div>
+        <div class="metric-toggle" role="group" aria-label="Distance metric toggle">
+          <button type="button" class="toggle-btn is-active" data-metric="cosine" aria-pressed="true">
+            Cosine Similarity
+          </button>
+          <button type="button" class="toggle-btn" data-metric="euclidean" aria-pressed="false">
+            Euclidean Distance
+          </button>
+        </div>
+      </div>
+
+      <div class="preset-bar" role="group" aria-label="Storm signature query presets">
+        <span class="preset-label">Presets:</span>
+        <button type="button" class="preset-btn is-selected" data-preset="supercell-meso">Supercell &amp; Tornadic Shear</button>
+        <button type="button" class="preset-btn" data-preset="atmospheric-river">Tropical &amp; Marine Plume</button>
+        <button type="button" class="preset-btn" data-preset="winter-stratiform">Stratiform &amp; Lake-Effect Band</button>
+        <button type="button" class="preset-btn" data-preset="convective-hail">High-CAPE Hail &amp; Microburst</button>
+      </div>
+
+      <div class="query-grid">
+        <div class="field-group field-wide">
+          <label for="query-vector-input">Query Embedding Vector (comma-separated 8D components)</label>
+          <div class="input-action-row">
+            <input
+              id="query-vector-input"
+              type="text"
+              value="0.94, 0.91, 0.86, 0.92, 0.75, 0.95, 0.94, 0.84"
+              placeholder="e.g. 0.94, 0.91, 0.86, 0.92, 0.75, 0.95, 0.94, 0.84"
+              spellcheck="false"
+            />
+            <button type="button" id="run-query-btn" class="primary-btn">Run Top-K Match</button>
+          </div>
+          <div id="query-vector-chips" class="vector-chips-grid" aria-live="polite"></div>
+        </div>
+
+        <div class="field-group">
+          <div class="slider-header">
+            <label id="threshold-label" for="threshold-slider">Min Cosine Similarity Threshold</label>
+            <span id="threshold-value" class="threshold-readout">0.20 (20%)</span>
+          </div>
+          <input
+            id="threshold-slider"
+            type="range"
+            min="-1"
+            max="1"
+            step="0.05"
+            value="0.20"
+          />
+        </div>
+
+        <div class="field-group">
+          <label for="topk-input">Top-K Nearest Neighbors</label>
+          <input id="topk-input" type="number" min="1" max="50" value="5" />
+        </div>
+      </div>
+
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+    </section>
+
+    <section class="results-panel" aria-label="Top-K nearest neighbor results">
+      <div class="panel-header">
+        <div>
+          <h2>Top-K Nearest Neighbor Ranking</h2>
+          <p>Sorted by active distance metric with L2-normalized atmospheric vector alignment.</p>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">Radar Cell Document</th>
+              <th scope="col">Dimensional Vector Profile</th>
+              <th scope="col">Cosine Similarity</th>
+              <th scope="col">Euclidean Dist</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ingest-panel" aria-label="Index new storm cell vector">
+      <div class="panel-header">
+        <div>
+          <h2>Index New Storm Cell Embedding</h2>
+          <p>Append a custom 8-dimensional Doppler telemetry signature directly into the in-memory index.</p>
+        </div>
+      </div>
+      <form id="add-vector-form" class="ingest-form">
+        <div class="field-group">
+          <label for="new-doc-id">Cell ID</label>
+          <input id="new-doc-id" type="text" required placeholder="e.g. CELL-EF4-990" />
+        </div>
+        <div class="field-group">
+          <label for="new-doc-title">Storm Signature Title</label>
+          <input id="new-doc-title" type="text" required placeholder="e.g. Dryline Classic Supercell Rotation" />
+        </div>
+        <div class="field-group">
+          <label for="new-doc-category">Classification</label>
+          <input id="new-doc-category" type="text" placeholder="e.g. Tornadic Supercell" />
+        </div>
+        <div class="field-group">
+          <label for="new-doc-station">Radar Station</label>
+          <input id="new-doc-station" type="text" placeholder="e.g. KFDR Frederick NEXRAD" />
+        </div>
+        <div class="field-group field-wide">
+          <label for="new-doc-vector">8D Vector Components</label>
+          <div class="input-action-row">
+            <input
+              id="new-doc-vector"
+              type="text"
+              required
+              placeholder="0.93, 0.90, 0.85, 0.94, 0.72, 0.96, 0.95, 0.81"
+              spellcheck="false"
+            />
+            <button type="submit" class="secondary-btn">Add Vector to Index</button>
+          </div>
+        </div>
+      </form>
+      <p id="add-status" class="add-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script type="module" src="vector-similarity.js"></script>
+</body>
+</html>
