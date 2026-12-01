@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VortexDEX Account Setup Wizard</title>
+  <link rel="stylesheet" href="stepper-wizard.css">
+</head>
+<body>
+  <main>
+    <a href="index.html">&larr; Back to VortexDEX</a>
+    <h1>Trading account setup</h1>
+    <p class="lead">Set up a perpetuals account in five steps. Each step is checked before the next one opens, and the last step builds your account settings as JSON. No wallet is connected and nothing leaves this page.</p>
+
+    <nav class="stepper" aria-label="Setup steps">
+      <div id="stepProgress" class="progress" role="progressbar" aria-label="Setup progress"
+        aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><span class="progress-fill"></span></div>
+      <ol class="step-list">
+        <li><button type="button" class="step-pill"><span class="pill-dot" aria-hidden="true"><span class="pill-num">1</span></span><span class="pill-label">Wallet</span><span class="pill-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill"><span class="pill-dot" aria-hidden="true"><span class="pill-num">2</span></span><span class="pill-label">Margin</span><span class="pill-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill"><span class="pill-dot" aria-hidden="true"><span class="pill-num">3</span></span><span class="pill-label">Risk controls</span><span class="pill-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill"><span class="pill-dot" aria-hidden="true"><span class="pill-num">4</span></span><span class="pill-label">Alerts</span><span class="pill-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill"><span class="pill-dot" aria-hidden="true"><span class="pill-num">5</span></span><span class="pill-label">Review</span><span class="pill-state sr-only"></span></button></li>
+      </ol>
+    </nav>
+
+    <form id="setupForm" class="card" novalidate>
+      <div id="stepBanner" class="banner" role="alert" hidden>
+        <p><strong>This step has problems:</strong></p>
+        <ul id="stepBannerList"></ul>
+      </div>
+
+      <section class="step-panel" aria-labelledby="walletTitle">
+        <h2 id="walletTitle" tabindex="-1">Wallet</h2>
+        <div class="field">
+          <label for="accountLabel">Account label</label>
+          <input id="accountLabel" name="accountLabel" type="text" maxlength="24" autocomplete="off" required
+            aria-describedby="accountLabelHint accountLabelError">
+          <p id="accountLabelHint" class="hint">3 to 24 characters, e.g. Main perps or Swing_2.</p>
+          <p id="accountLabelError" class="error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="walletAddress">Wallet address</label>
+          <input id="walletAddress" name="walletAddress" type="text" maxlength="42" autocomplete="off" autocapitalize="off"
+            spellcheck="false" placeholder="0x..." class="mono" required aria-describedby="walletAddressHint walletAddressError">
+          <p id="walletAddressHint" class="hint">The EVM address that will own the account: 0x plus 40 hex characters.</p>
+          <p id="walletAddressError" class="error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="network">Network</label>
+          <select id="network" name="network" required aria-describedby="networkError">
+            <option value="">Choose a network</option>
+            <option value="arbitrum">Arbitrum One</option>
+            <option value="base">Base</option>
+            <option value="optimism">OP Mainnet</option>
+            <option value="ethereum">Ethereum mainnet</option>
+          </select>
+          <p id="networkError" class="error" hidden></p>
+        </div>
+      </section>
+
+      <section class="step-panel" aria-labelledby="marginTitle" hidden>
+        <h2 id="marginTitle" tabindex="-1">Margin</h2>
+        <fieldset class="field" aria-describedby="settlementAssetError">
+          <legend>Settlement asset</legend>
+          <div class="choices">
+            <label class="choice"><input id="assetUsdc" type="radio" name="settlementAsset" value="usdc" checked> USDC</label>
+            <label class="choice"><input id="assetUsdt" type="radio" name="settlementAsset" value="usdt"> USDT</label>
+          </div>
+          <p id="settlementAssetError" class="error" hidden></p>
+        </fieldset>
+        <fieldset class="field" aria-describedby="marginModeHint marginModeError">
+          <legend>Margin mode</legend>
+          <div class="choices">
+            <label class="choice"><input id="modeIsolated" type="radio" name="marginMode" value="isolated" checked> Isolated</label>
+            <label class="choice"><input id="modeCross" type="radio" name="marginMode" value="cross"> Cross</label>
+          </div>
+          <p id="marginModeHint" class="hint">Isolated limits a loss to the margin of one position. Cross shares the whole balance.</p>
+          <p id="marginModeError" class="error" hidden></p>
+        </fieldset>
+        <div class="field">
+          <label for="experience">Futures experience</label>
+          <select id="experience" name="experience" required aria-describedby="experienceError">
+            <option value="">Choose one</option>
+            <option value="new">New to futures</option>
+            <option value="beginner">Less than 1 year</option>
+            <option value="intermediate">1 to 3 years</option>
+            <option value="advanced">More than 3 years</option>
+          </select>
+          <p id="experienceError" class="error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="defaultLeverage">Default leverage (x)</label>
+          <input id="defaultLeverage" name="defaultLeverage" type="number" inputmode="numeric" min="1" max="100" step="1" value="5"
+            required aria-describedby="leverageHint defaultLeverageError">
+          <p id="leverageHint" class="hint"></p>
+          <p id="defaultLeverageError" class="error" hidden></p>
+        </div>
+      </section>
+
+      <section class="step-panel" aria-labelledby="riskTitle" hidden>
+        <h2 id="riskTitle" tabindex="-1">Risk controls</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="stopLossPct">Default stop loss (%)</label>
+            <input id="stopLossPct" name="stopLossPct" type="number" inputmode="decimal" min="0.1" max="50" step="any"
+              required aria-describedby="stopLossHint stopLossPctError">
+            <p id="stopLossPctError" class="error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="takeProfitPct">Default take profit (%) <span class="tag">(optional)</span></label>
+            <input id="takeProfitPct" name="takeProfitPct" type="number" inputmode="decimal" min="0.1" max="1000" step="any"
+              aria-describedby="takeProfitPctError">
+            <p id="takeProfitPctError" class="error" hidden></p>
+          </div>
+        </div>
+        <p id="stopLossHint" class="hint"></p>
+        <div class="field">
+          <label for="dailyLossLimit">Daily loss limit (USD)</label>
+          <input id="dailyLossLimit" name="dailyLossLimit" type="number" inputmode="numeric" min="10" max="1000000" step="1"
+            required aria-describedby="dailyLossLimitHint dailyLossLimitError">
+          <p id="dailyLossLimitHint" class="hint">New orders are blocked for the rest of the UTC day once realised losses reach this.</p>
+          <p id="dailyLossLimitError" class="error" hidden></p>
+        </div>
+        <div class="field">
+          <label class="check"><input id="riskAck" name="riskAck" type="checkbox" aria-describedby="riskAckError">
+            I understand that a leveraged position can be liquidated and its margin lost.</label>
+          <p id="riskAckError" class="error" hidden></p>
+        </div>
+      </section>
+
+      <section class="step-panel" aria-labelledby="alertsTitle" hidden>
+        <h2 id="alertsTitle" tabindex="-1">Alerts</h2>
+        <fieldset class="field" aria-describedby="sessionDaysHint sessionDaysError">
+          <legend>Trading session key lifetime</legend>
+          <div class="choices">
+            <label class="choice"><input id="session1" type="radio" name="sessionDays" value="1"> 1 day</label>
+            <label class="choice"><input id="session7" type="radio" name="sessionDays" value="7" checked> 7 days</label>
+            <label class="choice"><input id="session30" type="radio" name="sessionDays" value="30"> 30 days</label>
+          </div>
+          <p id="sessionDaysHint" class="hint">How long one-click trading works before your wallet has to sign a new session key.</p>
+          <p id="sessionDaysError" class="error" hidden></p>
+        </fieldset>
+        <div class="field">
+          <label class="check"><input id="marginAlerts" name="marginAlerts" type="checkbox">
+            Email me when a position's margin ratio passes 80%</label>
+        </div>
+        <div id="alertEmailField" class="field">
+          <label for="alertEmail">Alert email <span id="alertEmailTag" class="tag">(optional)</span></label>
+          <input id="alertEmail" name="alertEmail" type="email" autocomplete="email" spellcheck="false"
+            aria-describedby="alertEmailError">
+          <p id="alertEmailError" class="error" hidden></p>
+        </div>
+      </section>
+
+      <section class="step-panel" aria-labelledby="reviewTitle" hidden>
+        <h2 id="reviewTitle" tabindex="-1">Review</h2>
+        <p class="hint">Check everything below, especially the wallet address. Edit takes you back to that step.</p>
+        <div id="reviewList" class="review-list"></div>
+      </section>
+
+      <div class="nav-row">
+        <button type="button" id="backBtn" class="btn">Back</button>
+        <button type="submit" id="nextBtn" class="btn primary">Next</button>
+      </div>
+    </form>
+
+    <section id="resultCard" class="card result" aria-labelledby="resultTitle" hidden>
+      <h2 id="resultTitle" tabindex="-1">Account settings ready</h2>
+      <p class="hint">Built in this browser from your answers. On a live account these would be signed by your wallet; here nothing was sent.</p>
+      <pre id="settingsOutput" tabindex="0" aria-label="Account settings JSON"></pre>
+      <div class="nav-row">
+        <button type="button" id="copyBtn" class="btn">Copy JSON</button>
+        <button type="button" id="restartBtn" class="btn primary">Start over</button>
+      </div>
+      <p id="copyStatus" class="hint" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="stepper-wizard.js"></script>
+</body>
+</html>
