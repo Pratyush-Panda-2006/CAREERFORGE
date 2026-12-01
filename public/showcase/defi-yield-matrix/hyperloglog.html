@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeFi Yield Matrix — HyperLogLog Cardinality Estimator</title>
+  <link rel="stylesheet" href="hyperloglog.css" />
+</head>
+<body>
+  <div class="hll-container">
+    <header class="hll-header">
+      <div class="hll-badge-tag">DeFi Yield Matrix // Probabilistic Engine</div>
+      <h1>HyperLogLog Distinct Element Estimator</h1>
+      <p>
+        Sub-linear 64-bit FNV-1a + SplitMix64 cardinality estimation across high-throughput
+        DeFi swap streams, wallet addresses, and liquidity pool events.
+      </p>
+    </header>
+
+    <section class="hll-comparison-bar" aria-live="polite">
+      <div class="hll-comparison-badge" id="comparisonBadge">
+        IDLE STREAM — AWAITING INGESTION
+      </div>
+      <div class="hll-error-readout">
+        <span class="hll-error-label">Empirical Error Margin:</span>
+        <strong class="hll-error-value" id="errorMarginReadout">0.00%</strong>
+        <span class="hll-theoretical-pill">
+          Theoretical σ: <strong id="theoreticalBound">±13.00%</strong>
+        </span>
+      </div>
+    </section>
+
+    <section class="hll-stats-grid">
+      <article class="hll-stat-card hll-stat-primary">
+        <span class="hll-stat-label">Estimated Distinct (HLL)</span>
+        <div class="hll-stat-value" id="estimatedCount">0</div>
+        <span class="hll-stat-sub">Harmonic mean + Linear Counting</span>
+      </article>
+
+      <article class="hll-stat-card">
+        <span class="hll-stat-label">Exact Distinct (Set)</span>
+        <div class="hll-stat-value" id="exactCount">0</div>
+        <span class="hll-stat-sub">Reference ground truth</span>
+      </article>
+
+      <article class="hll-stat-card">
+        <span class="hll-stat-label">Active Buckets</span>
+        <div class="hll-stat-value" id="activeBucketsValue">0 / 64</div>
+        <span class="hll-stat-sub">Non-zero register coverage</span>
+      </article>
+
+      <article class="hll-stat-card">
+        <span class="hll-stat-label">Peak Leading Zeros (ρ<sub>max</sub>)</span>
+        <div class="hll-stat-value" id="maxRhoValue">0</div>
+        <span class="hll-stat-sub">Max observed bit rank</span>
+      </article>
+
+      <article class="hll-stat-card">
+        <span class="hll-stat-label">Total Events Processed</span>
+        <div class="hll-stat-value" id="totalEventsValue">0</div>
+        <span class="hll-stat-sub">Includes duplicate replays</span>
+      </article>
+
+      <article class="hll-stat-card">
+        <span class="hll-stat-label">HLL Register Memory</span>
+        <div class="hll-stat-value" id="memoryFootprintValue">64 B</div>
+        <span class="hll-stat-sub">Fixed Uint8Array allocation</span>
+      </article>
+    </section>
+
+    <main class="hll-workspace">
+      <section class="hll-panel hll-controls-panel">
+        <div class="hll-panel-header">
+          <h2>Stream Ingestion</h2>
+          <div class="hll-precision-control">
+            <label for="precisionSelect">Precision (p)</label>
+            <select id="precisionSelect">
+              <option value="6" selected>p = 6 (64 Registers)</option>
+              <option value="8">p = 8 (256 Registers)</option>
+              <option value="10">p = 10 (1,024 Registers)</option>
+              <option value="12">p = 12 (4,096 Registers)</option>
+            </select>
+          </div>
+        </div>
+
+        <form id="streamForm" class="hll-stream-form">
+          <label for="streamInput">Ingest Wallet, Pool ID, or Batch (comma/newline separated)</label>
+          <textarea
+            id="streamInput"
+            rows="3"
+            placeholder="e.g. 0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D, ETH-USDC-0.05%, tx_0042"
+          ></textarea>
+          <button type="submit" class="hll-btn hll-btn-primary">Ingest Into Stream</button>
+        </form>
+
+        <div class="hll-quick-actions">
+          <button type="button" class="hll-btn hll-btn-secondary" id="btnInject100">+100 Wallets</button>
+          <button type="button" class="hll-btn hll-btn-secondary" id="btnInject1000">+1,000 Swaps</button>
+          <button type="button" class="hll-btn hll-btn-secondary" id="btnInjectDupes">Replay 250 Dupes</button>
+          <button type="button" class="hll-btn hll-btn-accent" id="btnMergeReplica">Merge Partition B (+300)</button>
+          <button type="button" class="hll-btn hll-btn-danger" id="btnReset">Reset Matrix</button>
+        </div>
+
+        <div class="hll-log-section">
+          <h3>Telemetry Stream Log</h3>
+          <div class="hll-stream-log" id="streamLog"></div>
+        </div>
+      </section>
+
+      <section class="hll-panel hll-matrix-panel">
+        <div class="hll-panel-header">
+          <h2>64-Register Bucket Heatmap Matrix</h2>
+          <div class="hll-legend" aria-label="Leading-zeros intensity color ramp">
+            <span>ρ = 0</span>
+            <span class="hll-legend-swatch level-0"></span>
+            <span class="hll-legend-swatch level-1"></span>
+            <span class="hll-legend-swatch level-2"></span>
+            <span class="hll-legend-swatch level-4"></span>
+            <span class="hll-legend-swatch level-6"></span>
+            <span class="hll-legend-swatch level-8"></span>
+            <span>ρ ≥ 8</span>
+          </div>
+        </div>
+
+        <div class="hll-register-grid" id="registerGrid" role="grid" aria-label="HyperLogLog 64-register matrix">
+          <!-- 64 register cells rendered dynamically -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="hyperloglog.js"></script>
+</body>
+</html>
