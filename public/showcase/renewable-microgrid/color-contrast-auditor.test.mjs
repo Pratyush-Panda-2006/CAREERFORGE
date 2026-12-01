@@ -123,3 +123,14 @@ test('suggestAccessibleColor adjusts lightness to meet target ratio when reachab
   const impossible = auditor.suggestAccessibleColor('#94a3b8', '#808080', 7.0);
   assert.equal(impossible, null);
 });
+
+test('renewable-microgrid WCAG compliance audit across telemetry status tokens (#3433)', () => {
+  const auditor = new RenewableMicrogridContrastAuditor();
+  const solarGreenOnDark = auditor.calculateRatio('#22c55e', '#090a0f');
+  const compliance = auditor.evaluateWcagCompliance(solarGreenOnDark);
+
+  assert.ok(solarGreenOnDark >= 7.0);
+  assert.equal(compliance.normalAA, true);
+  assert.equal(compliance.normalAAA, true);
+});
+
