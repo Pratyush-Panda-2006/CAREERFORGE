@@ -1,0 +1,132 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+:root {
+  color-scheme: dark;
+  --bg: #060913;
+  --glass: rgba(15, 23, 42, .62);
+  --line: rgba(255, 255, 255, .12);
+  --text: #f3f4f6;
+  --muted: #94a3b8;
+  --sky: #38bdf8;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #f43f5e;
+  --mono: ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--bg) radial-gradient(ellipse 70% 45% at 50% -10%, rgba(56, 189, 248, .14), transparent);
+  color: var(--text);
+  font: 15px/1.6 Inter, system-ui, sans-serif;
+}
+
+main { max-width: 720px; margin: 0 auto; padding: 32px 16px 56px; display: grid; gap: 18px; }
+a { color: #92dbfb; }
+h1 { font: 800 1.7rem/1.25 var(--mono); color: var(--sky); }
+h3 { font-size: .85rem; font-weight: 600; color: var(--muted); }
+.lead { color: var(--muted); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+:focus-visible { outline: 2px solid #92dbfb; outline-offset: 2px; }
+
+/* Dark glass card. --state follows data-status and colours the lamp, ring and pill. */
+.health-card {
+  --state: var(--green);
+  display: grid; gap: 16px; padding: 20px; min-width: 0;
+  background: var(--glass); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .06);
+  backdrop-filter: blur(10px);
+}
+.health-card[data-status="degraded"] { --state: var(--amber); }
+.health-card[data-status="maintenance"] { --state: var(--red); }
+
+/* The tooltip is positioned against the whole row, so it can never stick out of the card. */
+.pill-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.pill {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  padding: 6px 14px; font: 700 .9rem var(--mono);
+  color: var(--text); background: color-mix(in srgb, var(--state) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--state) 60%, transparent); border-radius: 999px;
+}
+.sep { color: var(--muted); }
+.state { color: var(--state); }
+
+/* Lamp with a radial ping ring. The ring pulses faster when degraded and stops in maintenance. */
+.lamp { position: relative; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--state); box-shadow: 0 0 10px var(--state); }
+.ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--state); animation: ping-ring 1.8s ease-out infinite; }
+.health-card[data-status="degraded"] .ring { animation-duration: 1s; }
+.health-card[data-status="maintenance"] .ring { animation: none; opacity: 0; }
+@keyframes ping-ring {
+  from { transform: scale(1); opacity: .9; }
+  to { transform: scale(3); opacity: 0; }
+}
+
+/* Uptime toggle and its tooltip */
+.uptime-toggle {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 14px;
+  font: 600 .85rem var(--mono); color: #bae6fd; background: rgba(56, 189, 248, .1);
+  border: 1px solid rgba(56, 189, 248, .45); border-radius: 999px; cursor: pointer;
+}
+.uptime-toggle:hover { background: rgba(56, 189, 248, .18); }
+.caret { width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .2s ease; }
+.uptime-toggle[aria-expanded="true"] .caret { transform: translateY(2px) rotate(225deg); }
+.uptime-pop {
+  position: absolute; z-index: 5; top: calc(100% + 8px); left: 0;
+  width: min(320px, 100%); padding: 14px;
+  background: #0b1120; border: 1px solid rgba(56, 189, 248, .4); border-radius: 12px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .5);
+  animation: pop-in .18s ease-out;
+}
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.metrics div { padding: 6px 8px; background: rgba(255, 255, 255, .03); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.metrics dt { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.metrics dd { font: 700 .95rem var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pop-note { font-size: .78rem; color: var(--muted); }
+
+.summary { padding: 10px 12px; font-size: .9rem; border-left: 3px solid var(--state); background: rgba(255, 255, 255, .03); border-radius: 0 8px 8px 0; }
+
+/* Simulator controls */
+.states { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 10px 14px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.states legend { padding: 0 6px; font-size: .8rem; color: var(--muted); }
+.states label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.states input { width: 18px; height: 18px; accent-color: var(--sky); }
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot.green { background: var(--green); }
+.dot.amber { background: var(--amber); }
+.dot.red { background: var(--red); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
+  font: 600 .85rem var(--mono); color: var(--text); background: rgba(255, 255, 255, .04);
+  border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+}
+.btn:hover { border-color: var(--sky); }
+.btn.primary { background: #0c4a6e; border-color: var(--sky); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.track { position: relative; width: 30px; height: 16px; border-radius: 999px; background: #334155; transition: background-color .2s ease; }
+.track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #e2e8f0; transition: transform .2s ease; }
+.switch[aria-checked="true"] .track { background: var(--sky); }
+.switch[aria-checked="true"] .track::after { transform: translateX(14px); }
+
+.result { min-height: 1.6em; font-size: .9rem; color: #bae6fd; }
+.beat-log { list-style: none; display: grid; gap: 4px; font: .85rem var(--mono); }
+.beat-log:empty::before { content: 'No heartbeats yet.'; color: var(--muted); }
+.beat-log li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 10px; border-radius: 6px; background: rgba(255, 255, 255, .03); border-left: 3px solid var(--green); }
+.beat-log li.is-slow { border-left-color: var(--amber); }
+.beat-log li.is-missed { border-left-color: var(--red); color: #fecdd3; }
+.beat-log time { color: var(--muted); }
+
+@media (max-width: 420px) {
+  h1 { font-size: 1.4rem; }
+  .health-card { padding: 16px; }
+  .pill { font-size: .8rem; padding: 6px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring { animation: none; opacity: .5; transform: scale(1.8); }
+  .uptime-pop { animation: none; }
+  .caret, .track, .track::after { transition: none; }
+}
