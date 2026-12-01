@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PULSE-WOD // Client Network Quality Monitor &amp; Ping Radar</title>
+  <link rel="stylesheet" href="network-radar.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="radar" class="radar-shell" data-network-radar data-status="checking">
+    <nav class="glass-nav" aria-label="Module navigation">
+      <div class="brand">
+        <span aria-hidden="true">&#9889;</span>
+        <span>PULSE-WOD</span>
+        <span class="nav-tag">NETWORK RADAR</span>
+      </div>
+      <a href="index.html" class="back-link">&larr; Back to PULSE-WOD</a>
+    </nav>
+
+    <main class="radar-container">
+      <header class="radar-header">
+        <span class="eyebrow">LIVE TELEMETRY DIAGNOSTICS</span>
+        <h1>Client Network Quality Monitor</h1>
+        <p>
+          Measures same-origin HTTP round-trip latency and jitter variance so interval timers,
+          heart-rate streams, and WOD leaderboard syncs stay responsive under gym Wi-Fi or mobile load.
+        </p>
+      </header>
+
+      <div class="radar-grid">
+        <section class="radar-card gauge-card" aria-labelledby="gaugeTitle">
+          <div class="card-head">
+            <div>
+              <h2 id="gaugeTitle">Round-Trip Ping Gauge</h2>
+              <span class="card-sub">Same-origin HTTP HEAD probe</span>
+            </div>
+            <div id="statusPill" class="status-pill" role="status" aria-live="polite">
+              <span class="beacon" aria-hidden="true"></span>
+              <span class="sr-only">Connection status:</span>
+              <span id="statusText">Checking</span>
+            </div>
+          </div>
+
+          <div class="gauge-stage">
+            <canvas
+              id="latencyGauge"
+              class="gauge-canvas"
+              width="320"
+              height="196"
+              role="img"
+              aria-label="Radial ping latency gauge, no reading yet"
+            ></canvas>
+            <div class="readout-row">
+              <span id="latencyValue" class="readout-val">--</span>
+              <span class="readout-unit">ms</span>
+            </div>
+          </div>
+
+          <p id="statusAdvice" class="advice">Running initial round-trip probe...</p>
+
+          <div class="controls-row">
+            <button type="button" id="pingBtn" class="btn-primary">Measure Ping</button>
+            <label class="auto-toggle" for="autoToggle">
+              <input type="checkbox" id="autoToggle" checked />
+              <span>Auto-poll (5s)</span>
+            </label>
+          </div>
+          <p class="hint">Auto-polling pauses automatically when the tab is hidden or offline.</p>
+        </section>
+
+        <section class="radar-card telemetry-card" aria-labelledby="telemetryTitle">
+          <div class="card-head">
+            <div>
+              <h2 id="telemetryTitle">Jitter &amp; Stability Telemetry</h2>
+              <span class="card-sub">Rolling 20-sample window</span>
+            </div>
+            <span id="jitterBadge" class="jitter-badge">Jitter: -- ms</span>
+          </div>
+
+          <dl class="metrics-grid">
+            <div class="metric-tile">
+              <dt>Average RTT</dt>
+              <dd id="avgValue">--</dd>
+            </div>
+            <div class="metric-tile">
+              <dt>Best (Min)</dt>
+              <dd id="minValue">--</dd>
+            </div>
+            <div class="metric-tile">
+              <dt>Peak (Max)</dt>
+              <dd id="maxValue">--</dd>
+            </div>
+            <div class="metric-tile">
+              <dt>Packet Loss</dt>
+              <dd id="lossValue">--</dd>
+            </div>
+          </dl>
+
+          <div class="readiness-box">
+            <h3>Workout Sync Readiness</h3>
+            <ul id="syncReadiness" class="readiness-list">
+              <li class="readiness-item" data-level="checking">
+                <span>Live HIIT Timer &amp; Leaderboard Sync</span>
+                <span class="readiness-tag">Checking</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="log-section">
+            <div class="log-head">
+              <h3>Recent Probes</h3>
+              <span id="sampleCount" class="sample-count">0 / 20 samples</span>
+            </div>
+            <ol id="checkLog" class="check-log"></ol>
+          </div>
+
+          <p id="connectionInfo" class="hint connection-hint"></p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="network-radar.js"></script>
+</body>
+</html>
