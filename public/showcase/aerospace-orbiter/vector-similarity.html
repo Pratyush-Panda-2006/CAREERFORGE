@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORBITER-X // In-Browser Vector Embedding &amp; Cosine Similarity Matcher</title>
+  <link rel="stylesheet" href="vector-similarity.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="vs-nav">
+    <div class="vs-nav-left">
+      <a class="vs-back-link" href="index.html">&larr; ORBITER-X</a>
+      <span class="vs-divider">/</span>
+      <span class="vs-brand-title">Orbital Vector Similarity Engine</span>
+    </div>
+    <div class="vs-nav-badges">
+      <span class="meta-badge" id="corpus-count">0 embeddings</span>
+      <span class="meta-badge" id="vector-dims">6D</span>
+      <span class="meta-badge accent" id="latency-badge">0.000 ms</span>
+    </div>
+  </header>
+
+  <main class="vs-container">
+    <section class="vs-hero">
+      <p class="vs-eyebrow">AEROSPACE ORBITER // IN-BROWSER VECTOR MATCHER</p>
+      <h1>High-Dimensional Orbital Telemetry &amp; Trajectory Matcher</h1>
+      <p class="vs-hero-copy">
+        Query multi-dimensional mission telemetry embeddings (Orbital Altitude, Inclination, Delta-V Reserve, Thermal Flux,
+        RCS Propellant, Downlink SNR) using L2-normalized Cosine Similarity or Euclidean Distance in sub-millisecond loops.
+      </p>
+    </section>
+
+    <section class="vs-panel" aria-label="Vector query controls">
+      <div class="panel-header">
+        <h2>Query Vector &amp; Ranking Parameters</h2>
+        <div class="metric-toggle" role="group" aria-label="Distance metric toggle">
+          <button type="button" class="toggle-btn" data-metric="cosine" aria-pressed="true">Cosine Similarity</button>
+          <button type="button" class="toggle-btn" data-metric="euclidean" aria-pressed="false">Euclidean Distance</button>
+        </div>
+      </div>
+
+      <div class="query-grid">
+        <div class="field-group query-input-wrap">
+          <label for="query-vector-input">Query Vector (6D comma-separated floats)</label>
+          <div class="input-action-row">
+            <input
+              id="query-vector-input"
+              type="text"
+              value="0.44, 0.51, 0.65, 0.46, 0.74, 0.92"
+              placeholder="e.g. 0.44, 0.51, 0.65, 0.46, 0.74, 0.92"
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <button type="button" id="run-query-btn" class="primary-btn">Match Top-K</button>
+          </div>
+          <div id="query-chips" class="query-chips" aria-label="Parsed query dimensions"></div>
+        </div>
+
+        <div class="field-group">
+          <label for="threshold-slider">
+            <span id="threshold-label-text">Similarity Threshold: </span><strong id="threshold-value">-0.50</strong>
+          </label>
+          <input
+            id="threshold-slider"
+            type="range"
+            min="-1"
+            max="1"
+            step="0.05"
+            value="-0.50"
+          />
+          <div class="range-scale">
+            <span id="range-min-label">-1.00</span>
+            <span id="range-mid-label">0.00</span>
+            <span id="range-max-label">+1.00</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="topk-input">Top-K Neighbors</label>
+          <input id="topk-input" type="number" min="1" max="50" value="5" />
+          <span class="field-hint">Max ranked profiles returned</span>
+        </div>
+      </div>
+
+      <div class="preset-row">
+        <span class="preset-label">Orbital Presets:</span>
+        <div id="preset-buttons" class="preset-buttons"></div>
+      </div>
+
+      <div id="query-error" class="error-banner" role="alert" hidden></div>
+    </section>
+
+    <section class="vs-panel" aria-label="Top-K nearest neighbor results">
+      <div class="panel-header">
+        <h2>Top-K Nearest Neighbor Ranking</h2>
+        <span class="meta-badge" id="match-count">0 / 0 matched</span>
+      </div>
+
+      <div class="table-scroll">
+        <table class="ranking-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Orbital Profile &amp; Telemetry</th>
+              <th>Dimensional Embedding Chips</th>
+              <th>Metric Score</th>
+              <th>Similarity Bar</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+
+      <div id="results-empty" class="empty-state" hidden>
+        No indexed orbital telemetry embeddings meet the current threshold or Top-K criteria. Lower the threshold or insert a vector below.
+      </div>
+    </section>
+
+    <section class="vs-panel" aria-label="Add custom orbital embedding">
+      <div class="panel-header">
+        <h2>Index Custom Orbital Telemetry Embedding</h2>
+        <button type="button" id="reset-corpus-btn" class="secondary-btn">Reset Default Corpus</button>
+      </div>
+
+      <form id="add-vector-form" class="add-grid">
+        <div class="field-group">
+          <label for="new-vector-id">Telemetry Profile ID</label>
+          <input id="new-vector-id" type="text" required placeholder="e.g. orb-l2-lagrange-halo" />
+        </div>
+        <div class="field-group">
+          <label for="new-vector-name">Mission Profile Name</label>
+          <input id="new-vector-name" type="text" placeholder="e.g. Sun-Earth L2 Halo Stationkeeping" />
+        </div>
+        <div class="field-group">
+          <label for="new-vector-orbit">Orbital Parameters</label>
+          <input id="new-vector-orbit" type="text" placeholder="e.g. 1.5M km L2 · Halo" />
+        </div>
+        <div class="field-group">
+          <label for="new-vector-regime">Flight Regime</label>
+          <select id="new-vector-regime">
+            <option value="LEO-DOCKING">LEO-DOCKING</option>
+            <option value="POLAR-SSO">POLAR-SSO</option>
+            <option value="GEO-STATION">GEO-STATION</option>
+            <option value="TRANSFER-BURN">TRANSFER-BURN</option>
+            <option value="CISLUNAR">CISLUNAR</option>
+            <option value="REENTRY-CRITICAL">REENTRY-CRITICAL</option>
+            <option value="SAFE-MODE">SAFE-MODE</option>
+          </select>
+        </div>
+        <div class="field-group add-vec-col">
+          <label for="new-vector-values">6D Telemetry Vector</label>
+          <input
+            id="new-vector-values"
+            type="text"
+            required
+            placeholder="0.96, 0.14, 0.89, 0.42, 0.85, 0.61"
+            spellcheck="false"
+          />
+        </div>
+        <div class="add-submit-col">
+          <button type="submit" class="primary-btn">Add to Index</button>
+        </div>
+      </form>
+      <div id="add-feedback" class="feedback-msg" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="vs-footer">
+    <p>CAREERFORGE // Aerospace Orbiter Isolated Vector Similarity Module &middot; Pure In-Browser Engine</p>
+  </footer>
+
+  <script type="module" src="vector-similarity.js"></script>
+</body>
+</html>
