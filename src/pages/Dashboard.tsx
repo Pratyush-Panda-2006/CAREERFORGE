@@ -25,6 +25,10 @@ import {
   calculateStats,
   getEligibility,
   updateProfile,
+  computeGlobalRank,
+  isValidGitHubPrUrl,
+  isValidGitHubRepoUrl,
+  POINTS_PER_SYNCED_PR,
 } from '../lib/contributorStore';
 import type {
   Contribution,
@@ -43,6 +47,9 @@ export default function Dashboard() {
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [leaderboardEntries, setLeaderboardEntries] = useState<Array<{ handle: string; points: number }> | undefined>(
+    undefined
+  );
 
   // Form State
   const [formData, setFormData] = useState({
@@ -74,6 +81,40 @@ export default function Dashboard() {
     return () => window.removeEventListener('cf_contributor_store_change', handleStoreChange);
   }, []);
 
+  // Fetch synced leaderboard data so Dashboard rank matches Leaderboard page
+  useEffect(() => {
+    fetch(`/leaderboard.json?t=${Date.now()}`, { cache: 'no-store' })
+      .then((res) => {
+        if (!res.ok) throw new Error('Network error');
+        return res.json();
+      })
+      .then((data) => {
+        if (data && Array.isArray(data.contributors) && data.contributors.length > 0) {
+          setLeaderboardEntries(
+            data.contributors.map((item: { username: string; merged_prs?: number }) => ({
+              handle: `@${item.username}`,
+              points: (item.merged_prs || 0) * POINTS_PER_SYNCED_PR,
+            }))
+          );
+        }
+      })
+      .catch(() => {
+        // Fallback entries used automatically
+      });
+  }, []);
+
+  // Close modals on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsSubmitModalOpen(false);
+        setIsEditProfileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   // Pre-fill if navigated from Projects page
   useEffect(() => {
     const project = searchParams.get('project');
@@ -96,12 +137,23 @@ export default function Dashboard() {
     const trimmedPr = formData.prUrl.trim();
     const trimmedRepo = formData.repoUrl.trim() || 'https://github.com/Pratyush-Panda-2006/CAREERFORGE';
 
-    if (!trimmedPr || !/^https?:\/\/(www\.)?github\.com\/.+\/.+\/pull\/\d+/i.test(trimmedPr)) {
-      if (!/^https?:\/\/(www\.)?github\.com\/.+/i.test(trimmedPr)) {
-        setStatusMessage('Please enter a valid GitHub Pull Request URL (e.g. https://github.com/owner/repo/pull/123).');
-        setTimeout(() => setStatusMessage(null), 5000);
-        return;
-      }
+    if (!isValidGitHubRepoUrl(trimmedRepo)) {
+      setStatusMessage('Please enter a valid GitHub Repository URL (e.g. https://github.com/owner/repo).');
+      setTimeout(() => setStatusMessage(null), 5000);
+      return;
+    }
+
+    if (!isValidGitHubPrUrl(trimmedPr)) {
+      setStatusMessage('Please enter a valid GitHub Pull Request URL (e.g. https://github.com/owner/repo/pull/123).');
+      setTimeout(() => setStatusMessage(null), 5000);
+      return;
+    }
+
+    const normalizedPr = trimmedPr.replace(/\/+$/, '').toLowerCase();
+    if (contributions.some((c) => c.prUrl.replace(/\/+$/, '').toLowerCase() === normalizedPr)) {
+      setStatusMessage('This Pull Request URL has already been submitted to your tracker.');
+      setTimeout(() => setStatusMessage(null), 5000);
+      return;
     }
 
     addContribution({
@@ -160,6 +212,7 @@ export default function Dashboard() {
   });
 
   const nextTier = eligibility.find((e) => !e.isEligible) || eligibility[eligibility.length - 1];
+  const liveRank = computeGlobalRank(stats.totalPoints, profile.handle, leaderboardEntries);
 
   return (
     <div className="px-4 sm:px-6 md:px-12 pt-4 sm:pt-8 pb-16 max-w-7xl mx-auto w-full relative z-10">
@@ -222,7 +275,7 @@ export default function Dashboard() {
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <h2 className="text-lg sm:text-2xl font-bold text-white">{profile.name}</h2>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-amber-400/10 text-amber-300 border border-amber-400/20">
-                RANK #{stats.rank}
+                RANK #{liveRank}
               </span>
             </div>
             <p className="text-xs sm:text-sm font-mono text-gray-400 mb-2">{profile.handle} • Member since {profile.joinedDate}</p>
@@ -295,7 +348,7 @@ export default function Dashboard() {
             <Trophy size={16} className="text-purple-400" />
           </div>
           <div className="text-2xl sm:text-4xl font-extrabold text-white mb-1">
-            #{stats.rank}
+            #{liveRank}
           </div>
           <div className="text-[11px] text-gray-400 font-light">
             Among active contributors
@@ -584,7 +637,8 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setIsSubmitModalOpen(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-white"
+              aria-label="Close modal"
+              className="absolute top-4 right-4 text-gray-400 hover:text-white cursor-pointer"
             >
               <X size={20} />
             </button>
@@ -717,7 +771,8 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setIsEditProfileOpen(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-white"
+              aria-label="Close modal"
+              className="absolute top-4 right-4 text-gray-400 hover:text-white cursor-pointer"
             >
               <X size={20} />
             </button>

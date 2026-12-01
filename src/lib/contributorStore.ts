@@ -14,6 +14,83 @@ export const DIFFICULTY_POINTS: Record<DifficultyLevel, number> = {
   Advanced: 500,
 };
 
+export interface LeaderboardEntrySeed {
+  rank: number;
+  name: string;
+  handle: string;
+  avatar: string;
+  mergedPRs: number;
+}
+
+export const FALLBACK_LEADERBOARD_ENTRIES: LeaderboardEntrySeed[] = [
+  { rank: 1, name: 'AdityaNarayanPadhi', handle: '@AdityaNarayanPadhi', avatar: 'AN', mergedPRs: 554 },
+  { rank: 2, name: 'souravranjanmirdha-sudo', handle: '@souravranjanmirdha-sudo', avatar: 'SR', mergedPRs: 427 },
+  { rank: 3, name: 'riteshbonthalakoti', handle: '@riteshbonthalakoti', avatar: 'RB', mergedPRs: 282 },
+  { rank: 4, name: 'Harshit214713', handle: '@Harshit214713', avatar: 'HB', mergedPRs: 176 },
+  { rank: 5, name: 'harshvardhan60792', handle: '@harshvardhan60792', avatar: 'HV', mergedPRs: 151 },
+  { rank: 6, name: 'divyanshAgarwal123', handle: '@divyanshAgarwal123', avatar: 'DA', mergedPRs: 144 },
+  { rank: 7, name: 'Aditya8369', handle: '@Aditya8369', avatar: 'A8', mergedPRs: 61 },
+  { rank: 8, name: 'gavalidivya0-arch', handle: '@gavalidivya0-arch', avatar: 'GA', mergedPRs: 47 },
+  { rank: 9, name: 'Pruthviraj-patil20', handle: '@Pruthviraj-patil20', avatar: 'PP', mergedPRs: 37 },
+  { rank: 10, name: 'Anshuu2004', handle: '@Anshuu2004', avatar: 'AC', mergedPRs: 33 },
+  { rank: 11, name: 'SwatiManjari', handle: '@SwatiManjari', avatar: 'SM', mergedPRs: 27 },
+  { rank: 12, name: 'Sarbajit-Sengupta', handle: '@Sarbajit-Sengupta', avatar: 'SS', mergedPRs: 25 },
+  { rank: 13, name: 'shahkhushi0307', handle: '@shahkhushi0307', avatar: 'SK', mergedPRs: 14 },
+  { rank: 14, name: 'sumittiwari1302', handle: '@sumittiwari1302', avatar: 'ST', mergedPRs: 14 },
+  { rank: 15, name: 'chanchall26', handle: '@chanchall26', avatar: 'C2', mergedPRs: 11 },
+];
+
+export const POINTS_PER_SYNCED_PR = 215;
+
+export function computeAvatarInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'CF';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function normalizeGitHubHandle(handle: string): string {
+  const trimmed = handle.trim();
+  if (!trimmed) return '@contributor';
+  return trimmed.startsWith('@') ? trimmed : `@${trimmed}`;
+}
+
+export function isValidGitHubRepoUrl(url: string): boolean {
+  return /^https?:\/\/(www\.)?github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/.*)?$/i.test(
+    url.trim()
+  );
+}
+
+export function isValidGitHubPrUrl(url: string): boolean {
+  return /^https?:\/\/(www\.)?github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/pull\/\d+(?:[/?#].*)?$/i.test(
+    url.trim()
+  );
+}
+
+export function computeGlobalRank(
+  userPoints: number,
+  userHandle: string,
+  entries: Array<{ handle: string; points: number }> = FALLBACK_LEADERBOARD_ENTRIES.map((e) => ({
+    handle: e.handle,
+    points: e.mergedPRs * POINTS_PER_SYNCED_PR,
+  }))
+): number {
+  const normalizedHandle = userHandle.trim().toLowerCase();
+  const list = entries.map((e) => ({
+    handle: e.handle.toLowerCase(),
+    points:
+      e.handle.toLowerCase() === normalizedHandle ? Math.max(e.points, userPoints) : e.points,
+  }));
+
+  if (!list.some((e) => e.handle === normalizedHandle)) {
+    list.push({ handle: normalizedHandle, points: userPoints });
+  }
+
+  list.sort((a, b) => b.points - a.points);
+  const idx = list.findIndex((e) => e.handle === normalizedHandle);
+  return idx >= 0 ? idx + 1 : list.length;
+}
+
 const STORAGE_KEYS = {
   PROFILE: 'cf_contributor_profile_v1',
   CONTRIBUTIONS: 'cf_contributions_v1',
@@ -157,7 +234,17 @@ export function getProfile(): ContributorProfile {
 
 export function updateProfile(updated: Partial<ContributorProfile>): ContributorProfile {
   const current = getProfile();
-  const next = { ...current, ...updated };
+  const mergedName = (updated.name !== undefined ? updated.name : current.name).trim() || current.name;
+  const mergedHandle = normalizeGitHubHandle(
+    updated.handle !== undefined ? updated.handle : current.handle
+  );
+  const next: ContributorProfile = {
+    ...current,
+    ...updated,
+    name: mergedName,
+    handle: mergedHandle,
+    avatar: updated.avatar || computeAvatarInitials(mergedName),
+  };
   if (typeof window !== 'undefined') {
     localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(next));
     notifyStoreUpdate();
@@ -256,18 +343,14 @@ export function updateContributionStatus(
 
 export function calculateStats() {
   const contributions = getContributions();
+  const profile = getProfile();
   const approvedList = contributions.filter((c) => c.status === 'approved');
   const totalPoints = approvedList.reduce((sum, c) => sum + (c.points || 0), 0);
   const approvedCount = approvedList.length;
   const pendingCount = contributions.filter((c) => c.status === 'submitted' || c.status === 'under_review').length;
   const rejectedCount = contributions.filter((c) => c.status === 'rejected').length;
 
-  // Compute calculated rank based on points
-  let rank = 12;
-  if (totalPoints >= 1500) rank = 4;
-  else if (totalPoints >= 1000) rank = 5;
-  else if (totalPoints >= 700) rank = 7;
-  else if (totalPoints >= 400) rank = 9;
+  const rank = computeGlobalRank(totalPoints, profile.handle);
 
   return {
     totalPoints,
@@ -348,9 +431,9 @@ const PUBLIC_REGISTRY_CERTIFICATES: Certificate[] = [
     contributorHandle: '@AdityaNarayanPadhi',
     tier: 'Elite',
     title: 'CareerForge Elite Contributor',
-    description: 'Awarded for top-ranked open-source engineering excellence across 475 verified pull requests.',
-    totalPoints: 102125,
-    approvedContributionsCount: 475,
+    description: 'Awarded for top-ranked open-source engineering excellence across 554 verified pull requests.',
+    totalPoints: 119110,
+    approvedContributionsCount: 554,
     issueDate: '2026-03-29',
     hash: '0x9b4e11a8f27c6601d839e451a728c90f',
     verificationUrl: '/verify/CERT-2026-1001',
@@ -362,9 +445,9 @@ const PUBLIC_REGISTRY_CERTIFICATES: Certificate[] = [
     contributorHandle: '@souravranjanmirdha-sudo',
     tier: 'Elite',
     title: 'CareerForge Elite Contributor',
-    description: 'Awarded for sustained architectural contributions across 359 merged pull requests.',
-    totalPoints: 77185,
-    approvedContributionsCount: 359,
+    description: 'Awarded for sustained architectural contributions across 427 merged pull requests.',
+    totalPoints: 91805,
+    approvedContributionsCount: 427,
     issueDate: '2026-03-29',
     hash: '0x3c7d55b2a091e4f8b6123984c7d10a2e',
     verificationUrl: '/verify/CERT-2026-1002',
@@ -430,6 +513,9 @@ export function verifyCertificate(searchId: string): Certificate | null {
   const certs = [...getCertificates(), ...PUBLIC_REGISTRY_CERTIFICATES];
   let clean = searchId.trim();
   if (!clean) return null;
+
+  // Strip query string or hash fragment if a full verification link was pasted
+  clean = clean.split(/[?#]/)[0].trim();
 
   // Support pasting a full URL like https://.../verify/CERT-2026-8942
   if (clean.includes('/')) {

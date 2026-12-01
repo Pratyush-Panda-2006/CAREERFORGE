@@ -71,7 +71,7 @@ export function downloadCertificateImage(cert: Certificate): void {
   // Contributor Name
   ctx.fillStyle = '#FBBF24';
   ctx.font = '700 52px serif';
-  ctx.fillText(cert.contributorName, 600, 290);
+  ctx.fillText(cert.contributorName, 600, 290, 1000);
 
   // Divider Line
   ctx.strokeStyle = 'rgba(245, 158, 11, 0.4)';
@@ -105,7 +105,11 @@ export function downloadCertificateImage(cert: Certificate): void {
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(150, 500, 900, 130, 16);
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(150, 500, 900, 130, 16);
+  } else {
+    ctx.rect(150, 500, 900, 130);
+  }
   ctx.fill();
   ctx.stroke();
 
@@ -141,13 +145,17 @@ export function downloadCertificateImage(cert: Certificate): void {
   ctx.fillText(`CRYPTOGRAPHIC SIGNATURE: ${cert.hash}`, 190, 610);
 
   // Signatures / Authority
+  const verifyOrigin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://careerforge.dev';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#E2E8F0';
   ctx.font = '500 14px sans-serif';
   ctx.fillText('CareerForge Governance & Engineering Board', 600, 715);
   ctx.fillStyle = '#64748B';
   ctx.font = '12px monospace';
-  ctx.fillText(`Verify at: https://careerforge.dev/verify/${cert.verificationId}`, 600, 735);
+  ctx.fillText(`Verify at: ${verifyOrigin}/verify/${cert.verificationId}`, 600, 735);
 
   // Trigger browser download
   const link = document.createElement('a');

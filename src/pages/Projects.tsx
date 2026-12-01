@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search,
@@ -687,6 +687,14 @@ export default function Projects() {
   const [selectedLevel, setSelectedLevel] = useState<'all' | 'Beginner' | 'Intermediate' | 'Advanced'>('all');
   const [activeModal, setActiveModal] = useState<{ project: Project; issue: Issue } | null>(null);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveModal(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   const filteredProjects = projectsData.filter((project) => {
     const matchesSearch =
       project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -882,26 +890,38 @@ export default function Projects() {
                   <span className="text-[10px] text-gray-500 font-normal">Click issue for guidelines &amp; PR submission</span>
                 </div>
                 <ul className="space-y-2 text-xs">
-                  {project.issues.map((issue) => (
-                    <li
-                      key={issue.id}
-                      onClick={() => setActiveModal({ project, issue })}
-                      className="flex flex-col xs:flex-row xs:items-center justify-between gap-1.5 xs:gap-3 text-gray-300 bg-white/5 hover:bg-white/10 hover:border-amber-400/40 p-2.5 rounded-lg border border-white/5 transition-all cursor-pointer group/item"
-                    >
-                      <div className="flex items-center gap-2 truncate">
-                        <span className="font-mono text-amber-300 font-semibold">{issue.id}</span>
-                        <span className="truncate group-hover/item:text-white transition-colors">{issue.title}</span>
-                      </div>
-                      <div className="flex items-center gap-2 self-start xs:self-center">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono border whitespace-nowrap ${issue.levelColor}`}
-                        >
-                          {issue.level}
-                        </span>
-                        <HelpCircle size={13} className="text-gray-500 group-hover/item:text-amber-300" />
-                      </div>
-                    </li>
-                  ))}
+                  {project.issues.map((issue) => {
+                    const isBeginner = issue.level === 'Beginner';
+                    const pointsLabel =
+                      isBeginner ? '100 PTS' : issue.level === 'Intermediate' ? '250 PTS' : '500 PTS';
+                    return (
+                      <li
+                        key={issue.id}
+                        onClick={() => setActiveModal({ project, issue })}
+                        className={`flex flex-col xs:flex-row xs:items-center justify-between gap-1.5 xs:gap-3 text-gray-300 p-2.5 rounded-lg border transition-all cursor-pointer group/item ${
+                          isBeginner
+                            ? 'bg-emerald-500/[0.06] hover:bg-emerald-500/[0.12] border-emerald-500/25 hover:border-emerald-400/50'
+                            : 'bg-white/5 hover:bg-white/10 border-white/5 hover:border-amber-400/40'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <span className="font-mono text-amber-300 font-semibold">{issue.id}</span>
+                          <span className="truncate group-hover/item:text-white transition-colors">{issue.title}</span>
+                        </div>
+                        <div className="flex items-center gap-2 self-start xs:self-center">
+                          <span className="text-[10px] font-mono text-amber-300/90 whitespace-nowrap">
+                            {pointsLabel}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-mono border whitespace-nowrap ${issue.levelColor}`}
+                          >
+                            {issue.level}
+                          </span>
+                          <HelpCircle size={13} className="text-gray-500 group-hover/item:text-amber-300" />
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             </div>
@@ -958,6 +978,7 @@ export default function Projects() {
             <button
               type="button"
               onClick={() => setActiveModal(null)}
+              aria-label="Close modal"
               className="absolute top-4 right-4 text-gray-400 hover:text-white cursor-pointer"
             >
               <X size={20} />

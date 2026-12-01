@@ -51,6 +51,14 @@ export default function Certificates() {
     return () => window.removeEventListener('cf_contributor_store_change', handleStoreChange);
   }, []);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedTierToMint(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 4000);
@@ -430,6 +438,7 @@ export default function Certificates() {
             <button
               type="button"
               onClick={() => setSelectedTierToMint(null)}
+              aria-label="Close modal"
               className="absolute top-4 right-4 text-gray-400 hover:text-white cursor-pointer"
             >
               <X size={20} />
