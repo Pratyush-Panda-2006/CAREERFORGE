@@ -1,0 +1,446 @@
+/* CloudPulse - Dashboard link radar (issue #4588) */
+:root {
+  --nr-bg: #0b0f19;
+  --nr-card: rgba(255, 255, 255, 0.035);
+  --nr-border: rgba(255, 255, 255, 0.1);
+  --nr-text: #f3f4f6;
+  --nr-muted: #9ca3af;
+  --nr-blue: #3b82f6;
+  --nr-cyan: #06b6d4;
+  --nr-green: #10b981;
+  --nr-amber: #f59e0b;
+  --nr-rose: #fb7185;
+  --nr-idle: #64748b;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font: 15px/1.6 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--nr-text);
+  background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, var(--nr-bg) 70%) no-repeat, var(--nr-bg);
+}
+
+a {
+  color: #93c5fd;
+}
+
+:focus-visible {
+  outline: 2px solid var(--nr-cyan);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Status colour drives the pill, beacon, gauge arc and readout. */
+.radar-app {
+  --status: var(--nr-idle);
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+}
+
+.radar-app[data-status='online'] { --status: var(--nr-green); }
+.radar-app[data-status='slow'] { --status: var(--nr-amber); }
+.radar-app[data-status='offline'] { --status: var(--nr-rose); }
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 24px;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: 4px 12px;
+  font: 600 0.75rem/1.4 ui-monospace, 'JetBrains Mono', monospace;
+  letter-spacing: 0.08em;
+  color: var(--nr-cyan);
+  border: 1px solid rgba(6, 182, 212, 0.35);
+  border-radius: 999px;
+  background: rgba(6, 182, 212, 0.08);
+}
+
+.radar-header h1 {
+  margin: 14px 0 8px;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  line-height: 1.2;
+}
+
+.radar-header p {
+  max-width: 70ch;
+  margin: 0 0 28px;
+  color: var(--nr-muted);
+}
+
+.radar-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.gauge-card {
+  grid-row: span 2;
+}
+
+.radar-card {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--nr-border);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+
+.radar-card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--nr-muted);
+}
+
+/* Status pill with a pulsing beacon */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 12px 4px 10px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--status);
+  border: 1px solid color-mix(in srgb, var(--status) 50%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status) 14%, transparent);
+}
+
+.beacon {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--status);
+}
+
+.beacon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--status);
+  animation: nr-pulse 1.6s ease-out infinite;
+}
+
+.radar-app[data-status='checking'] .beacon::after,
+.radar-app[data-status='offline'] .beacon::after {
+  animation: none;
+}
+
+@keyframes nr-pulse {
+  from { transform: scale(1); opacity: 0.7; }
+  to { transform: scale(3.2); opacity: 0; }
+}
+
+/* Radial SVG gauge */
+.gauge {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 4px auto 0;
+}
+
+.gauge-band {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.band-good { stroke: var(--nr-green); }
+.band-fair { stroke: var(--nr-amber); }
+.band-poor { stroke: var(--nr-rose); }
+
+.gauge-track,
+.gauge-arc {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+
+.gauge-track {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+
+.gauge-arc {
+  stroke: var(--status);
+  transition: stroke-dashoffset 0.6s ease, stroke 0.3s ease;
+}
+
+.gauge-ticks text {
+  fill: var(--nr-muted);
+  font: 10px ui-monospace, 'JetBrains Mono', monospace;
+}
+
+.gauge-needle {
+  transform-origin: 120px 120px;
+  transform: rotate(135deg);
+  transition: transform 0.6s cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+
+.gauge-needle line {
+  stroke: var(--nr-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.gauge-needle circle {
+  fill: var(--nr-blue);
+  stroke: var(--nr-text);
+  stroke-width: 2;
+}
+
+.gauge-readout {
+  margin: -36px 0 0;
+  text-align: center;
+  font-size: 2.3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--status);
+}
+
+.gauge-readout .unit {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--nr-muted);
+}
+
+.status-note {
+  min-height: 2.6em;
+  text-align: center;
+}
+
+.radar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+  margin-top: 14px;
+}
+
+.btn-ping {
+  min-height: 44px;
+  padding: 10px 22px;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  background: var(--nr-blue);
+  border: 1px solid var(--nr-blue);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.btn-ping:hover {
+  background: #2563eb;
+}
+
+.btn-ping[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.auto-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.auto-toggle input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--nr-blue);
+}
+
+/* Workload list */
+.workload-list {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workload {
+  --grade: var(--nr-idle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--nr-border);
+  border-left: 3px solid var(--grade);
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.45);
+}
+
+.workload[data-grade='smooth'] { --grade: var(--nr-green); }
+.workload[data-grade='usable'] { --grade: var(--nr-amber); }
+.workload[data-grade='poor'],
+.workload[data-grade='offline'] { --grade: var(--nr-rose); }
+
+.workload-badge {
+  padding: 2px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--grade);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--grade) 16%, transparent);
+}
+
+/* Stats and history bars */
+.jitter-badge {
+  padding: 3px 10px;
+  font: 600 0.8rem ui-monospace, 'JetBrains Mono', monospace;
+  color: var(--nr-cyan);
+  border: 1px solid rgba(6, 182, 212, 0.4);
+  border-radius: 8px;
+  background: rgba(6, 182, 212, 0.08);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.stat-grid div {
+  padding: 8px 10px;
+  border: 1px solid var(--nr-border);
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.45);
+}
+
+.stat-grid dt {
+  font-size: 0.75rem;
+  color: var(--nr-muted);
+}
+
+.stat-grid dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-chart {
+  display: block;
+  width: 100%;
+  height: 72px;
+  margin-top: 14px;
+  padding: 6px;
+  border: 1px solid var(--nr-border);
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.45);
+}
+
+.bar {
+  fill: var(--nr-blue);
+}
+
+.bar-failed {
+  fill: var(--nr-rose);
+  opacity: 0.8;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.key-ok { background: var(--nr-blue); }
+.key-failed { background: var(--nr-rose); }
+
+@media (max-width: 760px) {
+  .radar-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gauge-card {
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .radar-card {
+    padding: 18px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beacon::after {
+    animation: none;
+  }
+
+  .gauge-arc,
+  .gauge-needle {
+    transition: none;
+  }
+}
