@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ORBITER-X Dual-View Dock</title>
+  <link rel="stylesheet" href="split-layout.css">
+</head>
+<body>
+  <main>
+    <a href="index.html" class="back">&larr; Back to ORBITER-X</a>
+    <header>
+      <p class="eyebrow">Mission control extras</p>
+      <h1>Dual-view dock</h1>
+      <p id="dock-help">Set an orbit on the left and read the numbers on the right. Drag the divider, or focus it and use the arrow keys (Shift for bigger steps, Home and End for the limits, Enter to hide or show the inputs pane). Dragging snaps to 25, 33, 50, 66 and 75 percent; hold Shift to drag freely. Double click the divider to reset. The layout is saved in this browser.</p>
+    </header>
+
+    <div class="toolbar">
+      <button type="button" id="orientation" class="switch" role="switch" aria-checked="false">
+        <span class="track" aria-hidden="true"></span> Stacked layout
+      </button>
+      <button type="button" id="toggle-first" aria-pressed="false" aria-controls="pane-first">Hide inputs</button>
+      <button type="button" id="toggle-second" aria-pressed="false" aria-controls="pane-second">Hide readout</button>
+      <button type="button" id="reset">Reset split</button>
+      <span class="readout" aria-hidden="true">Split <span id="readout">50 / 50</span></span>
+    </div>
+    <p id="narrow-note" class="note" hidden>Narrow screens stack the panes. Side by side comes back on a wider window.</p>
+
+    <div id="dock" class="dock" data-layout="horizontal" data-collapsed="none" style="--split: 50">
+      <section id="pane-first" class="pane" data-pane="first" aria-labelledby="first-title">
+        <header class="pane-head"><h2 id="first-title">Mission inputs</h2><span class="tag">editable</span></header>
+        <div class="pane-body">
+          <div class="field">
+            <label for="preset">Reference orbit</label>
+            <select id="preset">
+              <option value="leo">Low Earth orbit, ISS-like</option>
+              <option value="sso">Sun-synchronous imaging orbit</option>
+              <option value="meo">GPS medium orbit</option>
+              <option value="gto">Geostationary transfer orbit</option>
+              <option value="geo">Geostationary orbit</option>
+              <option value="molniya">Molniya orbit</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="perigee">Perigee altitude (km)</label>
+            <input id="perigee" type="number" inputmode="decimal" min="100" max="400000" step="1" value="415" aria-describedby="orbit-error">
+          </div>
+          <div class="field">
+            <label for="apogee">Apogee altitude (km)</label>
+            <input id="apogee" type="number" inputmode="decimal" min="100" max="400000" step="1" value="422" aria-describedby="orbit-error">
+          </div>
+          <p id="orbit-error" class="error" role="alert" hidden></p>
+          <p class="muted">Altitudes are above the equator. Preset values are rounded textbook figures. The math is a plain two-body Kepler orbit, so drag, the Moon and Earth's bulge are left out.</p>
+        </div>
+      </section>
+
+      <div id="divider" class="divider" role="separator" tabindex="0" aria-label="Resize mission inputs and orbit readout"
+           aria-controls="pane-first" aria-describedby="dock-help" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+        <span class="grip" aria-hidden="true"></span>
+      </div>
+
+      <section id="pane-second" class="pane" data-pane="second" aria-labelledby="second-title">
+        <header class="pane-head"><h2 id="second-title">Orbit readout</h2><span class="tag">live</span></header>
+        <div class="pane-body">
+          <p id="orbit-empty" class="muted" hidden>Fix the inputs to see the orbit.</p>
+          <div id="orbit-results" class="results">
+          <dl class="stats">
+            <div><dt>Period</dt><dd id="out-period">-</dd></div>
+            <div><dt>Orbits per day</dt><dd id="out-revs">-</dd></div>
+            <div><dt>Semi-major axis</dt><dd id="out-axis">-</dd></div>
+            <div><dt>Eccentricity</dt><dd id="out-ecc">-</dd></div>
+            <div><dt>Speed at perigee</dt><dd id="out-vp">-</dd></div>
+            <div><dt>Speed at apogee</dt><dd id="out-va">-</dd></div>
+          </dl>
+          <svg class="sketch" viewBox="0 0 260 170" role="img" aria-labelledby="sketch-title">
+            <title id="sketch-title">Orbit shape to scale, with Earth at one focus</title>
+            <ellipse id="sketch-orbit" class="orbit" cx="130" cy="85" rx="100" ry="60"></ellipse>
+            <circle id="sketch-earth" class="earth" cx="130" cy="85" r="20"></circle>
+            <circle id="sketch-perigee" class="apsis perigee" cx="230" cy="85" r="3.5"></circle>
+            <circle id="sketch-apogee" class="apsis apogee" cx="30" cy="85" r="3.5"></circle>
+          </svg>
+          <p class="legend"><span class="dot perigee"></span> Perigee <span class="dot apogee"></span> Apogee</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p id="status" role="status"></p>
+  </main>
+  <script type="module" src="split-layout.js"></script>
+</body>
+</html>
