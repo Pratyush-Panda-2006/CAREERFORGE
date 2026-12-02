@@ -40,3 +40,22 @@ test('AgritechPrecisionFarmingCronParser - getNextExecutionDates accurately fore
   assert.equal(runs[1].getHours(), 14);
   assert.equal(runs[2].getHours(), 15);
 });
+
+test('agritech-precision-farming irrigation schedule parsing & next-run forecasting (#3523)', () => {
+  const parser = new AgritechPrecisionFarmingCronParser();
+  const expr = '0 5,17 * * *';
+  const parsed = parser.parseExpression(expr);
+
+  assert.deepEqual(parsed.minutes, [0]);
+  assert.deepEqual(parsed.hours, [5, 17]);
+
+  const human = parser.toHumanReadable(expr);
+  assert.equal(typeof human, 'string');
+  assert.ok(human.length > 0);
+
+  const from = new Date(2026, 0, 1, 6, 0, 0);
+  const runs = parser.getNextExecutionDates(expr, 2, from);
+  assert.equal(runs.length, 2);
+  assert.equal(runs[0].getHours(), 17);
+  assert.equal(runs[1].getHours(), 5);
+});

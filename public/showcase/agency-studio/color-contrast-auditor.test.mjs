@@ -30,3 +30,12 @@ test('thresholds are inclusive and never rounded up', () => {
   assert.equal(auditor.formatRatio(4.499), '4.49:1');
   assert.deepEqual(passing(2.9), []);
 });
+
+test('agency-studio brand palette WCAG contrast compliance (#3538)', () => {
+  const ratio = auditor.calculateRatio('#f8fafc', '#0f172a');
+  const grades = passing(ratio);
+
+  assert.ok(ratio >= 15);
+  assert.ok(grades.includes('aa-normal'));
+  assert.ok(grades.includes('aaa-normal'));
+});

@@ -33,3 +33,12 @@ test('counts characters, words and UTF-8 bytes', () => {
 test('ranks character frequency ignoring case and whitespace', () => {
   assert.deepEqual(analyzer.getCharacterFrequency('Aa b a', 2), [['a', 3], ['b', 1]]);
 });
+
+test('ecommerce-store product listing tokenization & byte telemetry (#3530)', () => {
+  const listing = 'Wireless Noise-Cancelling Headphones 2026 \u{1F3A7}';
+  const tokens = analyzer.estimateTokens(listing);
+
+  assert.ok(tokens >= 6);
+  assert.equal(analyzer.getWordCount(listing), 4);
+  assert.ok(analyzer.calculateByteSize(listing) > listing.length);
+});

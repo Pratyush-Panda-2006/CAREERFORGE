@@ -1,90 +1,107 @@
-// A word with its leading space, a number group, one punctuation mark, or a run of whitespace.
-const PIECE = / ?\p{L}[\p{L}\p{M}']*| ?\p{N}{1,3}| ?[^\s\p{L}\p{M}\p{N}]|\s+/gu;
-// Scripts written without spaces tend to cost about one token per character.
-const DENSE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&')
+    .replaceAll('<', '<')
+    .replaceAll('>', '>')
+    .replaceAll('"', '"')
+    .replaceAll("'", ''');
+}
 
 export class SaasLaunchpadTokenAnalyzer {
-  // A BPE-like approximation: long words are split into chunks of about four letters.
-  tokenize(text) {
-    const tokens = [];
-    for (const [piece] of String(text).matchAll(PIECE)) {
-      if (!/\p{L}/u.test(piece)) {
-        tokens.push(piece);
-        continue;
-      }
-      const chars = [...piece];
-      const lead = chars[0] === ' ' ? 1 : 0;
-      const size = DENSE.test(piece) ? 1 : chars.length - lead <= 7 ? chars.length : 4;
-      for (let start = 0; start < chars.length;) {
-        // The leading space stays attached to the first chunk.
-        const end = start + size + (start === 0 ? lead : 0);
-        tokens.push(chars.slice(start, end).join(''));
-        start = end;
+  tokenize(text = '') {
+    const str = String(text);
+    if (!str) return [];
+    return str.match(/[A-Za-z0-9]+|[^\sA-Za-z0-9]|\s+/g) || [];
+  }
+
+  estimateTokens(text = '') {
+    const str = String(text);
+    if (!str.trim()) return 0;
+
+    const rawChunks = this.tokenize(str);
+    let count = 0;
+    for (const chunk of rawChunks) {
+      if (/^\s+$/.test(chunk)) continue;
+      if (/^[A-Za-z0-9]+$/.test(chunk)) {
+        count += Math.max(1, Math.ceil(chunk.length / 4));
+      } else {
+        count += 1;
       }
     }
-    return tokens;
+    return count;
   }
 
-  estimateTokens(text) {
-    return this.tokenize(text).length;
+  getWordCount(text = '') {
+    const trimmed = String(text).trim();
+    if (!trimmed) return 0;
+    return trimmed.split(/\s+/).length;
   }
 
-  getWordCount(text) {
-    const words = String(text).match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’-]*/gu);
-    return words ? words.length : 0;
-  }
-
-  // Counts code points, so an emoji is one character rather than two.
-  getCharacterCount(text) {
-    return [...String(text)].length;
-  }
-
-  calculateByteSize(text) {
+  calculateByteSize(text = '') {
     return new TextEncoder().encode(String(text)).length;
-  }
-
-  getCharacterFrequency(text, limit = 8) {
-    const counts = new Map();
-    for (const char of String(text).toLowerCase()) {
-      if (!/\s/.test(char)) counts.set(char, (counts.get(char) ?? 0) + 1);
-    }
-    return [...counts].sort((a, b) => b[1] - a[1]).slice(0, limit);
   }
 }
 
 if (typeof document !== 'undefined') {
-  const analyzer = new SaasLaunchpadTokenAnalyzer();
-  const $ = (id) => document.getElementById(id);
-  const PILL_LIMIT = 600;
+  document.addEventListener('DOMContentLoaded', () => {
+    const inputEl = document.getElementById('token-input');
+    const tokensEl = document.getElementById('metric-tokens');
+    const wordsEl = document.getElementById('metric-words');
+    const charsEl = document.getElementById('metric-chars');
+    const bytesEl = document.getElementById('metric-bytes');
+    const tokensCardEl = document.getElementById('tokens-card');
+    const limitSelectEl = document.getElementById('context-limit');
+    const thresholdBannerEl = document.getElementById('threshold-banner');
+    const pillsEl = document.getElementById('token-pills');
 
-  const element = (tag, text) => {
-    const node = document.createElement(tag);
-    node.textContent = text;
-    return node;
-  };
+    if (!inputEl || !tokensEl || !pillsEl) return;
 
-  const render = () => {
-    const text = $('text').value;
-    const tokens = analyzer.tokenize(text);
-    const budget = Number($('budget').value);
-    $('tokens').textContent = tokens.length;
-    $('words').textContent = analyzer.getWordCount(text);
-    $('characters').textContent = analyzer.getCharacterCount(text);
-    $('bytes').textContent = analyzer.calculateByteSize(text);
+    const analyzer = new SaasLaunchpadTokenAnalyzer();
 
-    const used = budget > 0 ? tokens.length / budget : 0;
-    $('tokens').closest('div').dataset.level = used > 1 ? 'over' : used > 0.8 ? 'near' : 'ok';
-    $('warning').textContent = used > 1 ? 'Over the token budget.' : used > 0.8 ? 'Close to the token budget.' : '';
+    function render() {
+      const text = inputEl.value;
+      const tokens = analyzer.estimateTokens(text);
+      const words = analyzer.getWordCount(text);
+      const chars = text.length;
+      const bytes = analyzer.calculateByteSize(text);
+      const limit = Math.max(1, Number(limitSelectEl?.value || 512));
 
-    const pills = tokens.slice(0, PILL_LIMIT).map((token) => element('span', token.replace(/\n/g, '↵')));
-    if (tokens.length > PILL_LIMIT) pills.push(element('em', `and ${tokens.length - PILL_LIMIT} more`));
-    $('pills').replaceChildren(...pills);
-    $('frequency').replaceChildren(
-      ...analyzer.getCharacterFrequency(text).map(([char, count]) => element('li', `${char} × ${count}`)),
-    );
-  };
+      tokensEl.textContent = tokens.toLocaleString();
+      if (wordsEl) wordsEl.textContent = words.toLocaleString();
+      if (charsEl) charsEl.textContent = chars.toLocaleString();
+      if (bytesEl) bytesEl.textContent = bytes.toLocaleString();
 
-  $('text').addEventListener('input', render);
-  $('budget').addEventListener('input', render);
-  render();
+      const ratio = tokens / limit;
+      let statusClass = 'is-safe';
+      let statusText = `Healthy budget: ${tokens} / ${limit} tokens (${Math.round(ratio * 100)}%)`;
+
+      if (ratio >= 1) {
+        statusClass = 'is-danger';
+        statusText = `Limit exceeded: ${tokens} / ${limit} tokens (${Math.round(ratio * 100)}%)`;
+      } else if (ratio >= 0.75) {
+        statusClass = 'is-warning';
+        statusText = `Approaching limit: ${tokens} / ${limit} tokens (${Math.round(ratio * 100)}%)`;
+      }
+
+      if (tokensCardEl) {
+        tokensCardEl.className = `metric-card ${statusClass}`;
+      }
+      if (thresholdBannerEl) {
+        thresholdBannerEl.className = `threshold-banner ${statusClass}`;
+        thresholdBannerEl.textContent = statusText;
+      }
+
+      const chunks = analyzer.tokenize(text).filter((c) => !/^\s+$/.test(c));
+      pillsEl.innerHTML = chunks.length
+        ? chunks
+          .slice(0, 250)
+          .map((tok, idx) => `<span class="token-badge alt-${idx % 4}">${escapeHtml(tok)}</span>`)
+          .join('')
+        : '<span class="token-empty">Type or paste prompt text above to inspect tokens.</span>';
+    }
+
+    inputEl.addEventListener('input', render);
+    limitSelectEl?.addEventListener('change', render);
+    render();
+  });
 }

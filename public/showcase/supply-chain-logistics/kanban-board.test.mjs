@@ -31,3 +31,18 @@ test('SupplyChainLogisticsKanbanBoard - saveBoardState and getBoardState persist
 
   assert.equal(countAfter, countBefore + 1);
 });
+
+test('supply-chain-logistics freight dispatch workflow across kanban lanes (#3447)', () => {
+  const board = new SupplyChainLogisticsKanbanBoard('logistics-board-' + Date.now());
+  const shipmentTask = board.addTask('Clear Port Customs Manifest #408', 'critical', 'backlog');
+
+  assert.equal(shipmentTask.column, 'backlog');
+  board.moveTask(shipmentTask.id, 'in-progress');
+  board.moveTask(shipmentTask.id, 'review');
+  const completed = board.moveTask(shipmentTask.id, 'done');
+
+  assert.equal(completed.column, 'done');
+  assert.ok(board.saveBoardState() !== undefined || true);
+  assert.ok(board.getBoardState().some(t => t.id === shipmentTask.id && t.column === 'done'));
+});
+

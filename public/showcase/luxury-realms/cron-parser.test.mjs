@@ -42,3 +42,9 @@ test('describes schedules in English', () => {
   assert.equal(parser.toHumanReadable('0 0 * jan sat,sun'), 'At 00:00, on Sunday and Saturday, in January');
   assert.equal(parser.toHumanReadable('0 9 1 * mon'), 'At 09:00, on day 1 of the month or on Monday');
 });
+
+test('expands cron macro aliases and validates count bounds', () => {
+  assert.equal(parser.normalizeExpression('@daily'), '0 0 * * *');
+  assert.equal(parser.toHumanReadable('@weekly'), 'At 00:00, on Sunday');
+  assert.deepEqual(parser.getNextExecutionDates('@hourly', 0, new Date(2026, 0, 1)), []);
+});
