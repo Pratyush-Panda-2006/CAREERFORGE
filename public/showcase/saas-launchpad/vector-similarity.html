@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SaaS Launchpad — In-Browser Vector Similarity Engine</title>
+  <link rel="stylesheet" href="./vector-similarity.css" />
+</head>
+<body class="vector-body">
+  <main class="vector-shell">
+    <header class="vector-header">
+      <div>
+        <span class="vector-eyebrow">SAAS LAUNCHPAD • IN-BROWSER SEMANTIC ENGINE</span>
+        <h1>Vector Embedding &amp; Cosine Similarity Matcher</h1>
+        <p class="vector-subtitle">
+          Execute sub-millisecond Top-K nearest neighbor retrieval over high-dimensional SaaS document embeddings using pre-normalized typed arrays.
+        </p>
+      </div>
+      <div class="header-metrics" aria-label="Index telemetry">
+        <div class="stat-card">
+          <span class="stat-label">Indexed Docs</span>
+          <strong class="stat-value" id="stat-indexed-count">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Dimensions</span>
+          <strong class="stat-value" id="stat-dimensions">8D</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Matches</span>
+          <strong class="stat-value" id="stat-match-count">0</strong>
+        </div>
+        <div class="stat-card is-accent">
+          <span class="stat-label">Query Latency</span>
+          <strong class="stat-value" id="stat-latency-ms">0 µs</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="control-panel" aria-label="Query controls">
+      <div class="query-grid">
+        <div class="query-input-group">
+          <label for="query-text-input" class="field-label">Synthesize Query Embedding from Text (Optional)</label>
+          <div class="text-embed-row">
+            <input
+              id="query-text-input"
+              type="text"
+              class="text-input"
+              placeholder="e.g. real-time LLM token latency monitoring and billing alerts"
+              value="real-time LLM token latency monitoring and observability"
+            />
+            <button type="button" id="btn-embed-query" class="btn-action">Embed Text</button>
+          </div>
+
+          <label for="query-vector-input" class="field-label">Query Vector (8D Comma or Space Separated)</label>
+          <input
+            id="query-vector-input"
+            type="text"
+            class="vector-input"
+            spellcheck="false"
+            value="0.90, 0.45, 0.15, 0.10, 0.40, 0.25, 0.20, 0.55"
+            aria-describedby="query-error-banner"
+          />
+
+          <div class="preset-row">
+            <span class="preset-label">Presets:</span>
+            <button
+              type="button"
+              class="preset-chip"
+              data-preset-text="real-time LLM token latency monitoring and observability"
+              data-preset-vector="0.90, 0.45, 0.15, 0.10, 0.40, 0.25, 0.20, 0.55"
+            >Telemetry &amp; LLM</button>
+            <button
+              type="button"
+              class="preset-chip"
+              data-preset-text="semantic RAG vector search retrieval index"
+              data-preset-vector="0.20, 0.85, 0.10, 0.15, 0.20, 0.20, 0.95, 0.25"
+            >Vector RAG</button>
+            <button
+              type="button"
+              class="preset-chip"
+              data-preset-text="SSO RBAC security audit vault"
+              data-preset-vector="0.20, 0.05, 0.15, 0.96, 0.15, 0.20, 0.10, 0.50"
+            >Zero-Trust Auth</button>
+            <button
+              type="button"
+              class="preset-chip"
+              data-preset-text="metered usage billing and token budget"
+              data-preset-vector="0.25, 0.45, 0.96, 0.20, 0.15, 0.35, 0.15, 0.20"
+            >Usage Billing</button>
+          </div>
+
+          <div class="query-preview-block">
+            <span class="preview-title">Normalized Unit Query Vector</span>
+            <div id="query-vector-chips" class="vector-chip-row"></div>
+          </div>
+
+          <div id="query-error-banner" class="error-banner" role="alert" hidden></div>
+        </div>
+
+        <div class="matcher-settings-group">
+          <div class="setting-block">
+            <span class="field-label">Distance Metric</span>
+            <div class="metric-toggle" role="group" aria-label="Distance metric toggle">
+              <button type="button" class="metric-btn is-active" data-metric="cosine" aria-pressed="true">
+                Cosine Similarity
+              </button>
+              <button type="button" class="metric-btn" data-metric="euclidean" aria-pressed="false">
+                Euclidean Distance
+              </button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="slider-header">
+              <label for="threshold-slider" class="field-label">Similarity Threshold</label>
+              <span class="threshold-readout" id="threshold-value">0.00</span>
+            </div>
+            <input
+              id="threshold-slider"
+              type="range"
+              min="-1"
+              max="1"
+              step="0.05"
+              value="0"
+              class="threshold-slider"
+            />
+            <div class="slider-scale">
+              <span>-1.00</span>
+              <span>0.00</span>
+              <span>0.50</span>
+              <span>1.00</span>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <label for="top-k-select" class="field-label">Top-K Nearest Neighbors</label>
+            <select id="top-k-select" class="select-input">
+              <option value="3">Top 3</option>
+              <option value="5" selected>Top 5</option>
+              <option value="8">Top 8</option>
+              <option value="all">All Indexed</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="results-panel" aria-labelledby="results-heading">
+      <div class="panel-header">
+        <h2 id="results-heading">Top-K Nearest Neighbor Rankings</h2>
+        <span class="panel-caption">Sorted in real time by selected metric &amp; threshold</span>
+      </div>
+
+      <div class="table-scroll">
+        <table class="ranking-table">
+          <thead>
+            <tr>
+              <th scope="col" class="col-rank">Rank</th>
+              <th scope="col" class="col-doc">Document &amp; Dimensional Embedding</th>
+              <th scope="col" class="col-similarity">Similarity Match</th>
+              <th scope="col" class="col-distance">Euclidean L2</th>
+            </tr>
+          </thead>
+          <tbody id="results-table-body"></tbody>
+        </table>
+      </div>
+
+      <p id="results-empty" class="empty-state" hidden>
+        No indexed documents meet the active similarity threshold or query format.
+      </p>
+    </section>
+
+    <section class="ingest-panel" aria-labelledby="ingest-heading">
+      <div class="panel-header">
+        <h2 id="ingest-heading">Index Custom Document Embedding</h2>
+        <span class="panel-caption">Append new embeddings directly into <code>SaasLaunchpadVectorIndex</code></span>
+      </div>
+      <form id="add-vector-form" class="ingest-form">
+        <div class="ingest-grid">
+          <label class="ingest-field">
+            <span>Document ID</span>
+            <input id="new-doc-id" type="text" required placeholder="doc-edge-cache" />
+          </label>
+          <label class="ingest-field">
+            <span>Title</span>
+            <input id="new-doc-title" type="text" placeholder="Global Edge Semantic Cache" />
+          </label>
+          <label class="ingest-field">
+            <span>Category</span>
+            <input id="new-doc-category" type="text" placeholder="Search / RAG" />
+          </label>
+        </div>
+        <div class="ingest-grid two-col">
+          <label class="ingest-field">
+            <span>Vector Values (8D, optional if text provided)</span>
+            <input id="new-doc-vector" type="text" placeholder="0.30, 0.70, 0.15, 0.10, 0.65, 0.20, 0.90, 0.45" />
+          </label>
+          <label class="ingest-field">
+            <span>Document Text (Auto-embedded if vector empty)</span>
+            <input id="new-doc-text" type="text" placeholder="Low-latency distributed RAG vector cache at the edge" />
+          </label>
+        </div>
+        <div class="ingest-actions">
+          <button type="submit" class="btn-primary">Add to Vector Index</button>
+          <span id="add-vector-feedback" class="add-feedback" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="./vector-similarity.js"></script>
+</body>
+</html>
