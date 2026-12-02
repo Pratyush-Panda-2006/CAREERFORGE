@@ -1,0 +1,609 @@
+:root {
+  --bg: #0d1117;
+  --bg-radial: radial-gradient(circle at 50% -10%, #17202e 0%, #0d1117 70%);
+  --card-bg: #161b22;
+  --surface: #0d1117;
+  --surface-strong: #21262d;
+  --border: #30363d;
+  --border-strong: #484f58;
+  --text: #c9d1d9;
+  --text-strong: #f0f6fc;
+  --text-muted: #8b949e;
+  --text-dim: #6e7681;
+  --accent: #3fb950;
+  --accent-light: #56d364;
+  --cyan: #58a6ff;
+  --cyan-light: #79c0ff;
+  --amber: #d29922;
+  --amber-light: #e3b341;
+  --rose: #f85149;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg);
+  background-image: var(--bg-radial);
+  background-attachment: fixed;
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+.crdt-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 24px 56px;
+}
+
+.crdt-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 18px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 22px;
+}
+
+.crdt-brand-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 780px;
+}
+
+.crdt-back-link {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-decoration: none;
+  width: fit-content;
+}
+
+.crdt-back-link:hover {
+  text-decoration: underline;
+}
+
+.crdt-eyebrow {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--cyan);
+  margin-bottom: 4px;
+}
+
+.crdt-header h1 {
+  font-family: 'Fira Code', monospace;
+  font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+  font-weight: 700;
+  color: var(--text-strong);
+  letter-spacing: -0.02em;
+}
+
+.crdt-subtitle {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.convergence-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.convergence-badge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.convergence-badge.is-converged {
+  color: var(--accent-light);
+  border-color: rgba(63, 185, 80, 0.45);
+  background: rgba(63, 185, 80, 0.12);
+}
+
+.convergence-badge.is-diverged {
+  color: var(--amber-light);
+  border-color: rgba(210, 153, 34, 0.45);
+  background: rgba(210, 153, 34, 0.12);
+}
+
+/* ==========================================================
+   Control Toolbar & Telemetry
+   ========================================================== */
+.control-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.toolbar-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.btn-primary {
+  background: #238636;
+  border-color: rgba(63, 185, 80, 0.55);
+  color: #ffffff;
+}
+
+.btn-primary:not(:disabled):hover {
+  background: #2ea043;
+}
+
+.btn-secondary {
+  background: rgba(88, 166, 255, 0.12);
+  border-color: rgba(88, 166, 255, 0.42);
+  color: var(--cyan-light);
+}
+
+.btn-amber {
+  background: rgba(210, 153, 34, 0.14);
+  border-color: rgba(210, 153, 34, 0.45);
+  color: var(--amber-light);
+}
+
+.btn-ghost {
+  background: var(--surface-strong);
+  color: var(--text-muted);
+}
+
+.btn-ghost:not(:disabled):hover {
+  color: var(--text-strong);
+  background: #2b3138;
+}
+
+.telemetry-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.telemetry-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.telemetry-label {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.telemetry-value {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent-light);
+}
+
+/* ==========================================================
+   Synchronized Split Editor Grid & Packet Bridge
+   ========================================================== */
+.split-editors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  margin-bottom: 18px;
+}
+
+.editor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
+}
+
+.editor-card--a {
+  border-top: 2px solid var(--accent);
+}
+
+.editor-card--b {
+  border-top: 2px solid var(--cyan);
+}
+
+.editor-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.replica-tag {
+  display: block;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  margin-bottom: 2px;
+}
+
+.editor-card h2 {
+  font-family: 'Fira Code', monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.pill-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.lamport-pill,
+.pending-pill {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+  color: var(--cyan-light);
+}
+
+.pending-pill {
+  color: var(--text-muted);
+}
+
+.pending-pill.has-pending {
+  color: var(--amber-light);
+  border-color: rgba(210, 153, 34, 0.45);
+  background: rgba(210, 153, 34, 0.14);
+}
+
+.crdt-textarea {
+  width: 100%;
+  min-height: 175px;
+  resize: vertical;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-strong);
+  font-family: 'Fira Code', monospace;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.crdt-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(63, 185, 80, 0.18);
+}
+
+.editor-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Packet Transit Visualization Bridge */
+.sync-bridge {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px 14px;
+  background: var(--card-bg);
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+}
+
+.bridge-track {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bridge-label {
+  font-family: 'Fira Code', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+.packet-lane {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.packet-indicator {
+  position: absolute;
+  top: 2px;
+  width: 34px;
+  height: 6px;
+  border-radius: 999px;
+  opacity: 0;
+}
+
+.packet-indicator--forward {
+  left: -36px;
+  background: linear-gradient(90deg, transparent, var(--accent-light));
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.packet-indicator--reverse {
+  right: -36px;
+  background: linear-gradient(270deg, transparent, var(--cyan-light));
+  box-shadow: 0 0 10px var(--cyan);
+}
+
+.packet-indicator--forward.is-traveling {
+  animation: packet-forward 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.packet-indicator--reverse.is-traveling {
+  animation: packet-reverse 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes packet-forward {
+  0% {
+    left: -36px;
+    opacity: 0.2;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    left: calc(100% + 6px);
+    opacity: 0;
+  }
+}
+
+@keyframes packet-reverse {
+  0% {
+    right: -36px;
+    opacity: 0.2;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    right: calc(100% + 6px);
+    opacity: 0;
+  }
+}
+
+.packet-status {
+  text-align: center;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--accent-light);
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(63, 185, 80, 0.1);
+  border: 1px solid rgba(63, 185, 80, 0.28);
+}
+
+.packet-status.is-diverged {
+  color: var(--amber-light);
+  background: rgba(210, 153, 34, 0.12);
+  border-color: rgba(210, 153, 34, 0.35);
+}
+
+/* ==========================================================
+   Converged Output Snapshot & Operation Log Inspector Drawer
+   ========================================================== */
+.converged-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+}
+
+.converged-card__head {
+  margin-bottom: 8px;
+}
+
+.converged-preview {
+  display: block;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.88rem;
+  color: var(--accent-light);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.op-drawer {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.op-drawer__summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  font-family: 'Fira Code', monospace;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text-strong);
+  cursor: pointer;
+  list-style: none;
+  background: var(--surface-strong);
+}
+
+.op-drawer__summary::-webkit-details-marker {
+  display: none;
+}
+
+.op-drawer__body {
+  border-top: 1px solid var(--border);
+  padding: 12px 18px 16px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.op-log-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.op-log-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-family: 'Fira Code', monospace;
+  font-size: 0.74rem;
+}
+
+.op-replica {
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.op-badge,
+.dir-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  letter-spacing: 0.05em;
+}
+
+.op-badge--ins {
+  color: var(--accent-light);
+  background: rgba(63, 185, 80, 0.14);
+}
+
+.op-badge--del {
+  color: var(--rose);
+  background: rgba(248, 81, 73, 0.14);
+}
+
+.dir-badge--local {
+  color: var(--cyan-light);
+  background: rgba(88, 166, 255, 0.14);
+}
+
+.dir-badge--remote {
+  color: var(--amber-light);
+  background: rgba(210, 153, 34, 0.14);
+}
+
+.op-char {
+  color: var(--text-strong);
+  font-weight: 700;
+}
+
+.op-pos {
+  color: var(--text-muted);
+}
+
+.op-lamport {
+  color: var(--cyan-light);
+  margin-left: auto;
+}
+
+@media (max-width: 960px) {
+  .split-editors {
+    grid-template-columns: 1fr;
+  }
+
+  .sync-bridge {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .bridge-track {
+    flex: 1 1 160px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .packet-indicator--forward.is-traveling,
+  .packet-indicator--reverse.is-traveling {
+    transition: none;
+    animation: none;
+  }
+}
