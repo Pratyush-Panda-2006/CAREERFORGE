@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudPulse — In-Browser Vector Embedding &amp; Cosine Similarity Matcher</title>
+  <link rel="stylesheet" href="vector-similarity.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <a href="index.html" class="back-link">&larr; CloudPulse</a>
+      <span class="brand-divider" aria-hidden="true">/</span>
+      <span class="brand-title">VECTOR SIMILARITY ENGINE</span>
+    </div>
+    <span class="header-badge">8D EMBEDDING MATCHER</span>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero-panel">
+      <span class="eyebrow">// IN-BROWSER NEAREST NEIGHBOR INDEX</span>
+      <h1>SaaS Launchpad Vector Embedding &amp; Similarity Matcher</h1>
+      <p>
+        Store high-dimensional LLM telemetry and prompt embeddings directly in browser memory,
+        normalize unit vectors on ingestion, and execute sub-millisecond Top-K nearest neighbor
+        queries with Cosine Similarity or Euclidean Distance.
+      </p>
+    </section>
+
+    <section class="telemetry-strip" aria-label="Engine execution telemetry">
+      <div class="stat-card">
+        <span class="stat-label">Indexed Documents</span>
+        <strong class="stat-value" id="stat-doc-count">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Embedding Space</span>
+        <strong class="stat-value" id="stat-dimensions">8D</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Query Latency</span>
+        <strong class="stat-value accent-cyan" id="stat-latency">0.000 ms</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Matched / K</span>
+        <strong class="stat-value" id="stat-matches">0 / 5</strong>
+      </div>
+    </section>
+
+    <section class="controls-panel" aria-label="Vector query configuration">
+      <div class="panel-header">
+        <div>
+          <h2>Query Vector &amp; Similarity Controls</h2>
+          <p>Select a CloudPulse telemetry preset or enter custom 8D embedding components.</p>
+        </div>
+        <div class="metric-toggle" role="group" aria-label="Distance metric toggle">
+          <button type="button" class="toggle-btn is-active" data-metric="cosine" aria-pressed="true">
+            Cosine
+          </button>
+          <button type="button" class="toggle-btn" data-metric="euclidean" aria-pressed="false">
+            Euclidean
+          </button>
+        </div>
+      </div>
+
+      <div class="preset-bar" role="group" aria-label="Telemetry vector presets">
+        <span class="preset-label">Presets:</span>
+        <button type="button" class="preset-btn is-selected" data-preset="rag-latency">RAG Latency Spike</button>
+        <button type="button" class="preset-btn" data-preset="token-burn">Token Cost Surge</button>
+        <button type="button" class="preset-btn" data-preset="guardrail-alert">Prompt Guardrail Alert</button>
+        <button type="button" class="preset-btn" data-preset="edge-cache">Semantic Cache Hit</button>
+      </div>
+
+      <div class="query-grid">
+        <div class="field-group field-wide">
+          <label for="query-vector-input">Query Embedding Vector (comma-separated 8D components)</label>
+          <div class="input-action-row">
+            <input
+              id="query-vector-input"
+              type="text"
+              value="0.91, 0.72, 0.64, 0.35, 0.14, 0.18, 0.89, 0.94"
+              placeholder="e.g. 0.91, 0.72, 0.64, 0.35, 0.14, 0.18, 0.89, 0.94"
+              spellcheck="false"
+            />
+            <button type="button" id="run-query-btn" class="primary-btn">Run Top-K Match</button>
+          </div>
+          <div id="query-vector-chips" class="vector-chips-grid" aria-live="polite"></div>
+        </div>
+
+        <div class="field-group">
+          <div class="slider-header">
+            <label id="threshold-label" for="threshold-slider">Min Cosine Similarity Threshold</label>
+            <span id="threshold-value" class="threshold-readout">0.20 (20%)</span>
+          </div>
+          <input
+            id="threshold-slider"
+            type="range"
+            min="-1"
+            max="1"
+            step="0.05"
+            value="0.20"
+          />
+        </div>
+
+        <div class="field-group">
+          <label for="topk-input">Top-K Nearest Neighbors</label>
+          <input id="topk-input" type="number" min="1" max="50" value="5" />
+        </div>
+      </div>
+
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+    </section>
+
+    <section class="results-panel" aria-label="Top-K nearest neighbor results">
+      <div class="panel-header">
+        <div>
+          <h2>Top-K Nearest Neighbor Ranking</h2>
+          <p>Ranked dynamically using L2-normalized Cosine alignment and Euclidean vector distance.</p>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">Observability Document</th>
+              <th scope="col">Dimensional Vector Profile</th>
+              <th scope="col">Cosine Similarity</th>
+              <th scope="col">Euclidean Dist</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ingest-panel" aria-label="Index new document vector">
+      <div class="panel-header">
+        <div>
+          <h2>Index New Document Embedding</h2>
+          <p>Append a custom 8-dimensional telemetry or prompt embedding into the live in-browser index.</p>
+        </div>
+      </div>
+      <form id="add-vector-form" class="ingest-form">
+        <div class="field-group">
+          <label for="new-doc-id">Document ID</label>
+          <input id="new-doc-id" type="text" required placeholder="e.g. TRACE-904" />
+        </div>
+        <div class="field-group">
+          <label for="new-doc-title">Document Title</label>
+          <input id="new-doc-title" type="text" required placeholder="e.g. Anthropic Tool-Use Context Overflow" />
+        </div>
+        <div class="field-group">
+          <label for="new-doc-category">Cluster / Category</label>
+          <input id="new-doc-category" type="text" placeholder="e.g. Prompt Telemetry" />
+        </div>
+        <div class="field-group field-wide">
+          <label for="new-doc-vector">8D Vector Components</label>
+          <div class="input-action-row">
+            <input
+              id="new-doc-vector"
+              type="text"
+              required
+              placeholder="0.82, 0.88, 0.45, 0.30, 0.15, 0.22, 0.91, 0.76"
+              spellcheck="false"
+            />
+            <button type="submit" class="secondary-btn">Add Vector to Index</button>
+          </div>
+        </div>
+      </form>
+      <p id="add-status" class="add-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script type="module" src="vector-similarity.js"></script>
+</body>
+</html>
