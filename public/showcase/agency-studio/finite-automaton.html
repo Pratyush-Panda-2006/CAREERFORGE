@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finite Automaton Compiler &amp; Visualizer | Aetheria Studio</title>
+  <link rel="stylesheet" href="finite-automaton.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <script type="module" src="finite-automaton.js"></script>
+</head>
+<body>
+  <main class="automaton-shell" data-automaton-app>
+    <header class="page-header">
+      <a href="index.html" class="back-link">← Back to Aetheria Studio</a>
+      <div class="eyebrow">// THOMPSON NFA &amp; POWERSET DFA ENGINE</div>
+      <h1>Regex to Finite Automaton Compiler</h1>
+      <p class="subtitle">
+        Compile formal regular expressions (<code>|</code>, <code>*</code>, <code>+</code>, <code>?</code>, grouping, and escapes) into an ε-NFA via Thompson's construction, convert to a deterministic DFA via subset construction, and step character-by-character through state transitions.
+      </p>
+    </header>
+
+    <section class="control-panel" aria-label="Compiler and debugger controls">
+      <div class="input-grid">
+        <label class="field">
+          <span class="field-label">Regular Expression</span>
+          <div class="field-row">
+            <input id="regexInput" type="text" value="(a|b)*abb" placeholder="e.g. (a|b)*abb" spellcheck="false" autocomplete="off" />
+            <button id="compileBtn" type="button" class="btn btn-primary">Compile Regex</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Candidate Test String</span>
+          <div class="field-row">
+            <input id="testStringInput" type="text" value="aabb" placeholder="e.g. aabb" spellcheck="false" autocomplete="off" />
+          </div>
+        </label>
+      </div>
+
+      <div class="preset-bar" aria-label="Example regular expressions">
+        <span class="preset-label">Presets:</span>
+        <button type="button" class="preset-chip" data-preset-regex="(a|b)*abb" data-preset-input="aabb">(a|b)*abb</button>
+        <button type="button" class="preset-chip" data-preset-regex="a(b|c)+d" data-preset-input="abcbd">a(b|c)+d</button>
+        <button type="button" class="preset-chip" data-preset-regex="(0|1)*01" data-preset-input="1101">(0|1)*01</button>
+        <button type="button" class="preset-chip" data-preset-regex="ab?c*" data-preset-input="accc">ab?c*</button>
+        <button type="button" class="preset-chip" data-preset-regex="cat|dog" data-preset-input="dog">cat|dog</button>
+      </div>
+
+      <div class="debugger-toolbar">
+        <div class="step-controls">
+          <button id="stepBtn" type="button" class="btn btn-accent">Step Char →</button>
+          <button id="playBtn" type="button" class="btn btn-ghost" aria-pressed="false">▶ Auto-Play</button>
+          <button id="simulateBtn" type="button" class="btn btn-ghost">Simulate All</button>
+          <button id="resetBtn" type="button" class="btn btn-ghost">↺ Reset</button>
+        </div>
+
+        <div class="mode-toggle" role="group" aria-label="Automaton view mode">
+          <button type="button" class="mode-btn active" data-view-mode="dfa" aria-pressed="true">DFA (Powerset)</button>
+          <button type="button" class="mode-btn" data-view-mode="nfa" aria-pressed="false">NFA (Thompson ε)</button>
+        </div>
+      </div>
+
+      <div class="tape-wrapper" aria-label="Input tape cursor">
+        <span class="tape-caption">Input Tape:</span>
+        <div id="inputTape" class="input-tape"></div>
+      </div>
+    </section>
+
+    <section id="outcomeBanner" class="outcome-banner idle" role="status" aria-live="polite">
+      <span id="outcomeTitle" class="outcome-badge">READY</span>
+      <p id="outcomeDetail" class="outcome-detail">Compile a pattern and step through input characters.</p>
+    </section>
+
+    <section class="diagram-card" aria-label="Interactive state transition diagram">
+      <div class="card-header">
+        <h2>Interactive State Transition Diagram</h2>
+        <div class="legend">
+          <span class="legend-item"><i class="dot dot-active"></i> Active State</span>
+          <span class="legend-item"><i class="dot dot-accept"></i> Accepting (Double Ring)</span>
+          <span class="legend-item"><i class="line line-eps"></i> ε-Transition</span>
+        </div>
+      </div>
+      <div class="svg-viewport">
+        <svg id="automatonSvg" role="img" aria-label="Finite state machine transition graph"></svg>
+      </div>
+    </section>
+
+    <section class="inspector-grid">
+      <div class="panel-card" aria-label="State transition table">
+        <div class="card-header">
+          <h2>Transition Table</h2>
+          <span class="card-hint">→ Start · ◎ Accept · ∅ Dead</span>
+        </div>
+        <div id="transitionTable" class="table-scroll"></div>
+      </div>
+
+      <div class="panel-card" aria-label="Character step execution trace">
+        <div class="card-header">
+          <h2>Step Trace</h2>
+          <span class="card-hint">Newest first</span>
+        </div>
+        <ol id="traceLog" class="trace-log"></ol>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
