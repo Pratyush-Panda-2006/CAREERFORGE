@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BEAT-FORGE // Split-Pane Sequencer &amp; Mixer Dock — CAREERFORGE Showcase</title>
+  <link rel="stylesheet" href="split-layout.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="nav-left">
+      <a href="index.html" class="back-link">&larr; Back to BEAT-FORGE</a>
+      <div class="brand">
+        <span aria-hidden="true">⚡</span>
+        <span>BEAT-FORGE</span>
+      </div>
+    </div>
+    <span class="badge">DUAL-VIEW DAW DOCK</span>
+  </header>
+
+  <main class="dock-shell">
+    <section class="dock-header">
+      <h1>Interactive Split-Pane Sequencer &amp; Mixer Dock</h1>
+      <p id="split-help">
+        Balance your multi-track pattern rack alongside real-time master bus metering.
+        Drag the splitter handle to resize (snaps to 25%, 30%, 50%, 70%, 75%; hold <kbd>Shift</kbd> for free placement, double-click to reset).
+        Keyboard: focus the splitter and use Arrow keys (<kbd>Shift</kbd> for 1% fine steps), <kbd>Home</kbd>/<kbd>End</kbd>, or <kbd>Enter</kbd> to collapse.
+      </p>
+    </section>
+
+    <section class="toolbar" aria-label="Split pane layout controls">
+      <button type="button" id="orientation" class="switch" role="switch" aria-checked="false">
+        <span class="switch-track" aria-hidden="true"></span>
+        <span id="orientation-label">Stack vertically</span>
+      </button>
+
+      <div class="toolbar-group" role="group" aria-label="Collapse panels">
+        <button type="button" id="toggle-first" class="btn" aria-pressed="false" aria-controls="pane-first">Hide rack</button>
+        <button type="button" id="toggle-second" class="btn" aria-pressed="false" aria-controls="pane-second">Hide mixer</button>
+      </div>
+
+      <div class="toolbar-group snap-presets" role="group" aria-label="Split ratio snap presets">
+        <button type="button" class="btn snap-btn" data-ratio="25">25%</button>
+        <button type="button" class="btn snap-btn" data-ratio="30">30%</button>
+        <button type="button" class="btn snap-btn" data-ratio="50">50%</button>
+        <button type="button" class="btn snap-btn" data-ratio="70">70%</button>
+        <button type="button" class="btn snap-btn" data-ratio="75">75%</button>
+      </div>
+
+      <button type="button" id="reset" class="btn btn-accent">Reset 50 / 50</button>
+      <span class="readout" aria-hidden="true">Split <strong id="readout">50 / 50</strong></span>
+    </section>
+
+    <p id="narrow-note" class="narrow-note" hidden>
+      Compact viewport detected: panes automatically stack vertically and restore side-by-side layout on wider screens.
+    </p>
+
+    <div id="split" class="split" data-orientation="horizontal" data-collapsed="none" style="--first: 50; --second: 50">
+      <section id="pane-first" class="pane pane-first" data-pane="first" aria-labelledby="first-title">
+        <header class="pane-head">
+          <div class="pane-heading">
+            <h2 id="first-title">Pattern &amp; Track Rack</h2>
+            <span class="pane-pill">8-STEP MATRIX</span>
+          </div>
+          <select id="preset-select" aria-label="Select DAW session preset"></select>
+        </header>
+
+        <div class="pane-body">
+          <div class="glass-card transport-grid">
+            <div class="field">
+              <label for="daw-bpm">Tempo (BPM)</label>
+              <input id="daw-bpm" type="number" min="60" max="200" step="1" value="124" />
+            </div>
+            <div class="field">
+              <label for="daw-swing">Groove Swing (%)</label>
+              <input id="daw-swing" type="number" min="0" max="50" step="1" value="12" />
+            </div>
+            <div class="field">
+              <label for="daw-filter">Master Filter Mode</label>
+              <select id="daw-filter">
+                <option value="Warm Lowpass">Warm Lowpass</option>
+                <option value="Punchy Bandpass">Punchy Bandpass</option>
+                <option value="Crystal Highshelf">Crystal Highshelf</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="section-bar">
+            <h3>Channel Strips &amp; Step Triggers</h3>
+            <span class="meta-hint">Toggle steps or mute/solo channels</span>
+          </div>
+          <ul id="track-list" class="track-list" aria-label="DAW tracks"></ul>
+        </div>
+      </section>
+
+      <div
+        id="gutter"
+        class="gutter"
+        role="separator"
+        tabindex="0"
+        aria-label="Resize pattern rack and master mixer panes"
+        aria-controls="pane-first"
+        aria-describedby="split-help"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="50"
+        aria-orientation="vertical"
+      >
+        <span class="grip" aria-hidden="true"></span>
+      </div>
+
+      <section id="pane-second" class="pane pane-second" data-pane="second" aria-labelledby="second-title">
+        <header class="pane-head">
+          <div class="pane-heading">
+            <h2 id="second-title">Master Bus &amp; Spectrum Preview</h2>
+            <span class="pane-pill pane-pill-live">LIVE TELEMETRY</span>
+          </div>
+          <span id="session-code-badge" class="mono-tag">DAW-124BPM</span>
+        </header>
+
+        <div class="pane-body">
+          <article class="glass-card summary-card" aria-live="polite">
+            <div class="preview-meta">
+              <span id="preview-filter-badge" class="mono-tag">Warm Lowpass</span>
+              <span id="preview-headroom-badge" class="headroom-badge">-2.4 dBFS</span>
+            </div>
+            <h3 id="preview-session-title">Midnight Synthwave</h3>
+            <p id="preview-session-notes" class="session-notes"></p>
+          </article>
+
+          <div class="glass-card mixer-card">
+            <div class="section-bar">
+              <h3>Master Output &amp; Bar Timing</h3>
+              <span id="active-channels-text" class="mono-tag">0 / 4 Active</span>
+            </div>
+            <div class="meter-track" aria-hidden="true">
+              <div id="master-meter-fill" class="meter-fill" style="width: 0%"></div>
+            </div>
+            <dl class="mixer-metrics">
+              <div><dt>1-Bar Duration</dt><dd id="metric-bar-ms">0 ms</dd></div>
+              <div><dt>Active Triggers</dt><dd id="metric-triggers" class="is-accent">0</dd></div>
+              <div><dt>Peak Load</dt><dd id="metric-peak">0%</dd></div>
+            </dl>
+            <ul id="bus-meter-list" class="bus-meter-list" aria-label="Channel output meters"></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <script type="module" src="split-layout.js"></script>
+</body>
+</html>
