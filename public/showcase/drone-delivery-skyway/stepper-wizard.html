@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKYWAY-EXPRESS // Autonomous Drone Dispatch Wizard</title>
+  <link rel="stylesheet" href="stepper-wizard.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="wizard-shell">
+    <a href="index.html" class="back-link">&larr; Back to SKYWAY-EXPRESS Terminal</a>
+
+    <header class="wizard-header">
+      <p class="eyebrow">SKYWAY-EXPRESS // AUTONOMOUS DISPATCH WIZARD</p>
+      <h1>Multi-Step Drone Sortie &amp; Corridor Planner</h1>
+      <p>Configure airframe class, geofenced altitude corridor, payload limits, and surface wind clearance through gated validation steps before generating a flight dispatch manifest.</p>
+    </header>
+
+    <nav class="wizard-stepper" aria-label="Drone dispatch wizard progress">
+      <div
+        id="progressBar"
+        class="progress-track"
+        role="progressbar"
+        aria-label="Wizard step progress"
+        aria-valuemin="1"
+        aria-valuemax="4"
+        aria-valuenow="1"
+      >
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <ol class="step-list">
+        <li>
+          <button type="button" class="step-pill" data-step="0">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">1</span></span>
+            <span class="step-label">Mission &amp; Airframe</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="1">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">2</span></span>
+            <span class="step-label">Payload &amp; Corridor</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="2">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">3</span></span>
+            <span class="step-label">Weather &amp; Clearance</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="3">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">4</span></span>
+            <span class="step-label">Review &amp; Dispatch</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+      </ol>
+    </nav>
+
+    <form id="skywayWizardForm" class="wizard-card" novalidate>
+      <div id="validationBanner" class="validation-banner" role="alert" hidden>
+        <p class="banner-title"><strong>Preflight validation gate — resolve before advancing:</strong></p>
+        <ul id="validationList"></ul>
+      </div>
+
+      <!-- Step 1: Mission & Airframe -->
+      <section class="wizard-panel" aria-labelledby="stepMissionTitle">
+        <h2 id="stepMissionTitle" tabindex="-1">Step 1: Mission Identity &amp; Airframe Class</h2>
+
+        <div class="field">
+          <label for="missionCallsign">Mission Callsign</label>
+          <input
+            id="missionCallsign"
+            name="missionCallsign"
+            type="text"
+            maxlength="36"
+            autocomplete="off"
+            placeholder="e.g. SKY-ALPHA-402"
+            required
+            aria-describedby="missionCallsignHint missionCallsignError"
+          />
+          <p id="missionCallsignHint" class="hint">3–36 characters. Must start with a letter or digit (letters, digits, spaces, dashes, underscores).</p>
+          <p id="missionCallsignError" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="droneClass">Airframe Class</label>
+          <select id="droneClass" name="droneClass" required aria-describedby="droneClassHint droneClassError">
+            <option value="">Select autonomous airframe</option>
+            <option value="light_quad">Light Quadcopter — Urban Courier (Max 3 kg / 12 km / 18 kt wind)</option>
+            <option value="heavy_hexa">Heavy Hexacopter — Cargo Lifter (Max 12 kg / 25 km / 28 kt wind)</option>
+            <option value="vtol_wing">Long-Range VTOL Wing — Metro Express (Max 8 kg / 55 km / 28 kt wind)</option>
+            <option value="cold_chain">Medical Cold-Chain Octo — Pharma Vault (Max 6 kg / 30 km / 22 kt wind)</option>
+          </select>
+          <p id="droneClassHint" class="hint">Airframe selection enforces payload ceiling, range cap, and wind envelope in later steps.</p>
+          <p id="droneClassError" class="field-error" hidden></p>
+        </div>
+
+        <fieldset class="field" aria-describedby="corridorTierHint corridorTierError">
+          <legend>Air Corridor Altitude Band</legend>
+          <div class="radio-grid">
+            <label class="radio-option">
+              <input id="tierLowUrban" type="radio" name="corridorTier" value="low_urban" />
+              <span>Low Urban</span>
+              <span class="hint">60–90 m AGL &bull; Last-mile rooftops</span>
+            </label>
+            <label class="radio-option">
+              <input id="tierMidTransit" type="radio" name="corridorTier" value="mid_transit" />
+              <span>Mid Transit</span>
+              <span class="hint">90–120 m AGL &bull; Arterial skyway</span>
+            </label>
+            <label class="radio-option">
+              <input id="tierExpressHigh" type="radio" name="corridorTier" value="express_high" />
+              <span>Express High</span>
+              <span class="hint">120–150 m AGL &bull; Priority trunk</span>
+            </label>
+          </div>
+          <p id="corridorTierHint" class="hint">Corridor tier defines permitted cruise altitude AGL in Step 2.</p>
+          <p id="corridorTierError" class="field-error" hidden></p>
+        </fieldset>
+      </section>
+
+      <!-- Step 2: Payload & Corridor -->
+      <section class="wizard-panel" aria-labelledby="stepCorridorTitle" hidden>
+        <h2 id="stepCorridorTitle" tabindex="-1">Step 2: Payload &amp; Corridor Parameters</h2>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="payloadKg">Payload Mass (kg)</label>
+            <input
+              id="payloadKg"
+              name="payloadKg"
+              type="number"
+              inputmode="decimal"
+              min="0.2"
+              max="12"
+              step="0.1"
+              value="2.4"
+              required
+              aria-describedby="payloadKgHint payloadKgError"
+            />
+            <p id="payloadKgHint" class="hint">0.2 to 12.0 kg (capped by selected airframe).</p>
+            <p id="payloadKgError" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="distanceKm">Route Distance (km)</label>
+            <input
+              id="distanceKm"
+              name="distanceKm"
+              type="number"
+              inputmode="decimal"
+              min="0.5"
+              max="55"
+              step="0.5"
+              value="8.5"
+              required
+              aria-describedby="distanceKmHint distanceKmError"
+            />
+            <p id="distanceKmHint" class="hint">0.5 to 55.0 km one-way corridor leg.</p>
+            <p id="distanceKmError" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="cruiseAltitudeM">Cruise Altitude (m AGL)</label>
+            <input
+              id="cruiseAltitudeM"
+              name="cruiseAltitudeM"
+              type="number"
+              inputmode="numeric"
+              min="60"
+              max="150"
+              step="1"
+              value="105"
+              required
+              aria-describedby="cruiseAltitudeMHint cruiseAltitudeMError"
+            />
+            <p id="cruiseAltitudeMHint" class="hint">60–150 m AGL within your chosen corridor band.</p>
+            <p id="cruiseAltitudeMError" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <p id="routePreviewHint" class="preview-pill" role="status"></p>
+      </section>
+
+      <!-- Step 3: Weather & Clearance -->
+      <section class="wizard-panel" aria-labelledby="stepClearanceTitle" hidden>
+        <h2 id="stepClearanceTitle" tabindex="-1">Step 3: Weather &amp; Dispatch Clearance</h2>
+
+        <div class="field">
+          <label for="windSpeedKt">Surface Wind Speed (knots)</label>
+          <input
+            id="windSpeedKt"
+            name="windSpeedKt"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            max="35"
+            step="1"
+            value="10"
+            required
+            aria-describedby="windSpeedKtHint windSpeedKtError"
+          />
+          <p id="windSpeedKtHint" class="hint">Light Quadcopter max 18 kt; Cold-Chain Octo max 22 kt; Heavy/VTOL max 28 kt.</p>
+          <p id="windSpeedKtError" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="dispatchPriority">Dispatch Queue Priority</label>
+          <select id="dispatchPriority" name="dispatchPriority" required aria-describedby="dispatchPriorityHint dispatchPriorityError">
+            <option value="">Select dispatch priority</option>
+            <option value="standard" selected>Standard Queue — Scheduled Corridor Slot</option>
+            <option value="priority">Priority Express — Cold-Chain / Urgent Parcel</option>
+            <option value="emergency">Emergency Override — Medical / Critical Response</option>
+          </select>
+          <p id="dispatchPriorityHint" class="hint">Emergency Override requires Express High or Mid Transit corridor clearance.</p>
+          <p id="dispatchPriorityError" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="operatorNotes">Flight Controller Notes <span class="optional">(optional)</span></label>
+          <input
+            id="operatorNotes"
+            name="operatorNotes"
+            type="text"
+            maxlength="120"
+            placeholder="e.g. Helipad B2 drop-zone beacon active, avoid hospital TFR"
+            aria-describedby="operatorNotesHint operatorNotesError"
+          />
+          <p id="operatorNotesHint" class="hint">Up to 120 characters for landing pad or airspace advisories.</p>
+          <p id="operatorNotesError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <!-- Step 4: Review & Dispatch -->
+      <section class="wizard-panel" aria-labelledby="stepReviewTitle" hidden>
+        <h2 id="stepReviewTitle" tabindex="-1">Step 4: Aggregated Mission Review &amp; Dispatch</h2>
+        <p class="hint" style="margin-bottom: 12px;">Inspect all mission parameters below. Select Edit on any group to jump directly back to that step.</p>
+        <div id="reviewProjection" class="projection-banner"></div>
+        <div id="reviewSummary" class="review-list"></div>
+      </section>
+
+      <div class="wizard-nav">
+        <button type="button" id="backBtn" class="btn btn-secondary">Back</button>
+        <button type="submit" id="nextBtn" class="btn btn-primary">Next Step</button>
+      </div>
+    </form>
+
+    <!-- Compiled Dispatch Manifest Card -->
+    <section id="dispatchResultCard" class="wizard-card result-card" aria-labelledby="resultTitle" hidden>
+      <h2 id="resultTitle" tabindex="-1">Sortie Dispatch Manifest Cleared</h2>
+      <p class="hint">Compiled locally from your validated multi-step flight configuration.</p>
+
+      <div class="result-metrics">
+        <div class="metric-tile">
+          <span class="metric-label">Est. Flight Time</span>
+          <strong id="resultDuration" class="metric-value">--</strong>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Battery Used</span>
+          <strong id="resultBattery" class="metric-value">--</strong>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Reserve Margin</span>
+          <strong id="resultReserve" class="metric-value">--</strong>
+        </div>
+      </div>
+
+      <h3>Dispatch Manifest JSON</h3>
+      <pre id="manifestOutput" class="code-output" tabindex="0" aria-label="Drone Dispatch Manifest JSON"></pre>
+
+      <div class="wizard-nav">
+        <button type="button" id="copyManifestBtn" class="btn btn-secondary">Copy Manifest JSON</button>
+        <button type="button" id="restartBtn" class="btn btn-primary">Plan Another Sortie</button>
+      </div>
+      <p id="copyStatus" class="hint" role="status"></p>
+    </section>
+  </div>
+
+  <script type="module" src="stepper-wizard.js"></script>
+</body>
+</html>
