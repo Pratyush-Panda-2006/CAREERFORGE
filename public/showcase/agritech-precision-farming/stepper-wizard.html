@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TERRA-AGRI // Precision Farming Multi-Step Wizard — CAREERFORGE</title>
+  <link rel="stylesheet" href="stepper-wizard.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="wizard-shell">
+    <a href="index.html" class="back-link">&larr; Back to TERRA-AGRI Showcase</a>
+
+    <header class="wizard-header">
+      <p class="eyebrow">TERRA-AGRI // AUTONOMOUS FIELD PRESCRIPTION</p>
+      <h1>Precision Farming Workflow Wizard</h1>
+      <p>Configure plot identity, drone NDVI &amp; soil moisture telemetry, and variable-rate irrigation schedules across gated validation steps.</p>
+    </header>
+
+    <nav class="wizard-stepper" aria-label="Agronomy wizard progress">
+      <div
+        id="progressBar"
+        class="progress-track"
+        role="progressbar"
+        aria-label="Wizard step progress"
+        aria-valuemin="1"
+        aria-valuemax="4"
+        aria-valuenow="1"
+      >
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <ol class="step-list">
+        <li>
+          <button type="button" class="step-pill" data-step="0">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">1</span></span>
+            <span class="step-label">Field &amp; Crop</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="1">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">2</span></span>
+            <span class="step-label">Sensor &amp; NDVI</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="2">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">3</span></span>
+            <span class="step-label">Irrigation &amp; Dose</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="3">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">4</span></span>
+            <span class="step-label">Review &amp; Dispatch</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+      </ol>
+    </nav>
+
+    <form id="agriWizardForm" class="wizard-card" novalidate>
+      <div id="validationBanner" class="validation-banner" role="alert" hidden>
+        <p class="banner-title"><strong>Validation gate blocked advancement:</strong></p>
+        <ul id="validationList"></ul>
+      </div>
+
+      <!-- Step 1: Field & Crop Profile -->
+      <section class="wizard-panel" aria-labelledby="stepFieldTitle">
+        <h2 id="stepFieldTitle" tabindex="-1">Step 1: Field &amp; Crop Profile</h2>
+
+        <div class="field">
+          <label for="fieldId">Field / Plot Identifier</label>
+          <input
+            id="fieldId"
+            name="fieldId"
+            type="text"
+            maxlength="40"
+            autocomplete="off"
+            placeholder="e.g. North Sector A-12"
+            required
+            aria-describedby="fieldIdHint fieldIdError"
+          />
+          <p id="fieldIdHint" class="hint">3–40 characters. Start with a letter or digit (letters, numbers, spaces, dashes, underscores).</p>
+          <p id="fieldIdError" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="cropType">Crop Cultivar</label>
+          <select id="cropType" name="cropType" required aria-describedby="cropTypeHint cropTypeError">
+            <option value="">Select primary cultivar</option>
+            <option value="winter_wheat">Winter Wheat (Triticum aestivum)</option>
+            <option value="maize_corn">Hybrid Maize / Corn (Zea mays)</option>
+            <option value="soybean">Nitrogen-Fixing Soybean (Glycine max)</option>
+            <option value="vineyard_grape">Drip-Irrigated Vineyard (Vitis vinifera)</option>
+          </select>
+          <p id="cropTypeHint" class="hint">Soybean cultivars cap synthetic nitrogen at 60 kg/ha to protect root nodulation.</p>
+          <p id="cropTypeError" class="field-error" hidden></p>
+        </div>
+
+        <fieldset class="field" aria-describedby="irrigationMethodHint irrigationMethodError">
+          <legend>Irrigation Delivery System</legend>
+          <div class="radio-grid">
+            <label class="radio-option">
+              <input id="methodDrip" type="radio" name="irrigationMethod" value="drip" />
+              <span>Subsurface Drip Line</span>
+              <span class="hint">92% efficiency · max 45 mm/cycle</span>
+            </label>
+            <label class="radio-option">
+              <input id="methodPivot" type="radio" name="irrigationMethod" value="pivot" />
+              <span>Center-Pivot Sprinkler</span>
+              <span class="hint">82% efficiency · max 60 mm/cycle</span>
+            </label>
+            <label class="radio-option">
+              <input id="methodDrone" type="radio" name="irrigationMethod" value="drone_spot" />
+              <span>Autonomous Drone Spot-Mist</span>
+              <span class="hint">95% efficiency · max 25 mm/cycle</span>
+            </label>
+          </div>
+          <p id="irrigationMethodHint" class="hint">System choice bounds per-cycle water depth and delivery efficiency.</p>
+          <p id="irrigationMethodError" class="field-error" hidden></p>
+        </fieldset>
+      </section>
+
+      <!-- Step 2: Sensor & NDVI Telemetry -->
+      <section class="wizard-panel" aria-labelledby="stepTelemetryTitle" hidden>
+        <h2 id="stepTelemetryTitle" tabindex="-1">Step 2: Sensor &amp; NDVI Telemetry</h2>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="acreageHa">Plot Area (hectares)</label>
+            <input
+              id="acreageHa"
+              name="acreageHa"
+              type="number"
+              inputmode="decimal"
+              min="1"
+              max="2500"
+              step="0.5"
+              value="42"
+              required
+              aria-describedby="acreageHaHint acreageHaError"
+            />
+            <p id="acreageHaHint" class="hint">1 to 2,500 ha managed zone.</p>
+            <p id="acreageHaError" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="soilMoisturePct">Soil Moisture (% VWC)</label>
+            <input
+              id="soilMoisturePct"
+              name="soilMoisturePct"
+              type="number"
+              inputmode="numeric"
+              min="5"
+              max="80"
+              step="1"
+              value="32"
+              required
+              aria-describedby="soilMoisturePctHint soilMoisturePctError"
+            />
+            <p id="soilMoisturePctHint" class="hint">5% to 80% volumetric water content.</p>
+            <p id="soilMoisturePctError" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="ndviScore">Mean Drone NDVI</label>
+            <input
+              id="ndviScore"
+              name="ndviScore"
+              type="number"
+              inputmode="decimal"
+              min="-0.2"
+              max="0.95"
+              step="0.01"
+              value="0.54"
+              required
+              aria-describedby="ndviScoreHint ndviScoreError"
+            />
+            <p id="ndviScoreHint" class="hint">-0.20 to 0.95 vegetation index.</p>
+            <p id="ndviScoreError" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <p id="telemetryPreviewHint" class="preview-pill" role="status"></p>
+      </section>
+
+      <!-- Step 3: Irrigation & Nutrient Dose -->
+      <section class="wizard-panel" aria-labelledby="stepPrescriptionTitle" hidden>
+        <h2 id="stepPrescriptionTitle" tabindex="-1">Step 3: Irrigation &amp; Nutrient Schedule</h2>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="waterDepthMm">Irrigation Depth (mm)</label>
+            <input
+              id="waterDepthMm"
+              name="waterDepthMm"
+              type="number"
+              inputmode="numeric"
+              min="5"
+              max="60"
+              step="1"
+              value="22"
+              required
+              aria-describedby="waterDepthMmHint waterDepthMmError"
+            />
+            <p id="waterDepthMmHint" class="hint">5 to 60 mm, bounded by irrigation method &amp; saturation.</p>
+            <p id="waterDepthMmError" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="nitrogenKgHa">Variable-Rate Nitrogen (kg/ha)</label>
+            <input
+              id="nitrogenKgHa"
+              name="nitrogenKgHa"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="220"
+              step="1"
+              value="45"
+              required
+              aria-describedby="nitrogenKgHaHint nitrogenKgHaError"
+            />
+            <p id="nitrogenKgHaHint" class="hint">0 to 220 kg/ha (max 60 kg/ha for Soybean).</p>
+            <p id="nitrogenKgHaError" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="dispatchWindow">Autonomous Execution Window</label>
+          <select id="dispatchWindow" name="dispatchWindow" required aria-describedby="dispatchWindowHint dispatchWindowError">
+            <option value="pre_dawn">Pre-Dawn Low-Evaporation (04:00–06:30)</option>
+            <option value="dusk_window">Evening Thermal Cooling (18:30–21:00)</option>
+            <option value="immediate_override">Immediate Telemetry Override (Stress Trigger Only)</option>
+          </select>
+          <p id="dispatchWindowHint" class="hint">Immediate Override is reserved for stressed plots (NDVI &lt; 0.35 or moisture &lt; 25%).</p>
+          <p id="dispatchWindowError" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="agronomistNotes">Field Agronomist Notes <span class="optional">(optional)</span></label>
+          <input
+            id="agronomistNotes"
+            name="agronomistNotes"
+            type="text"
+            maxlength="160"
+            placeholder="e.g. Prioritize southern ridge sensor nodes during cycle 1"
+            aria-describedby="agronomistNotesHint agronomistNotesError"
+          />
+          <p id="agronomistNotesHint" class="hint">Up to 160 characters for drone or valve telemetry notes.</p>
+          <p id="agronomistNotesError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <!-- Step 4: Review & Dispatch -->
+      <section class="wizard-panel" aria-labelledby="stepReviewTitle" hidden>
+        <h2 id="stepReviewTitle" tabindex="-1">Step 4: Aggregated Review &amp; Summary</h2>
+        <p class="hint" style="margin-bottom: 14px;">Inspect validated field parameters and projected resource totals before dispatching.</p>
+
+        <div id="agronomyTelemetryCard" class="telemetry-grid"></div>
+        <div id="reviewSummary" class="review-list"></div>
+      </section>
+
+      <div class="wizard-nav">
+        <button type="button" id="backBtn" class="btn btn-secondary">Back</button>
+        <button type="submit" id="nextBtn" class="btn btn-primary">Next Step</button>
+      </div>
+    </form>
+
+    <!-- Generated Prescription Output Card -->
+    <section id="dispatchResult" class="wizard-card result-card" aria-labelledby="resultTitle" hidden>
+      <h2 id="resultTitle" tabindex="-1">Precision Agronomy Prescription Ready</h2>
+      <p class="hint">Validated locally across all sequence gates and compiled for field dispatch.</p>
+
+      <h3>Mission Telemetry Brief</h3>
+      <pre id="briefOutput" class="code-output" tabindex="0" aria-label="Mission Telemetry Brief"></pre>
+
+      <h3>Prescription JSON Payload</h3>
+      <pre id="specOutput" class="code-output" tabindex="0" aria-label="Prescription JSON Payload"></pre>
+
+      <div class="wizard-nav">
+        <div class="nav-cluster">
+          <button type="button" id="copyBriefBtn" class="btn btn-secondary">Copy Brief</button>
+          <button type="button" id="copySpecBtn" class="btn btn-secondary">Copy JSON</button>
+        </div>
+        <button type="button" id="restartBtn" class="btn btn-primary">New Field Prescription</button>
+      </div>
+      <p id="copyStatus" class="hint" role="status"></p>
+    </section>
+  </div>
+
+  <script type="module" src="stepper-wizard.js"></script>
+</body>
+</html>
