@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PAWS &amp; HAVEN // Multi-Step Adoption &amp; Foster Wizard</title>
+  <link rel="stylesheet" href="stepper-wizard.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="wizard-shell">
+    <a href="index.html" class="back-link">&larr; Back to PAWS &amp; HAVEN Showcase</a>
+
+    <header class="wizard-header">
+      <p class="eyebrow">PAWS &amp; HAVEN // ADOPTION &amp; FOSTER WORKFLOW</p>
+      <h1>Multi-Step Adoption Application Wizard</h1>
+      <p>Complete each gated intake step, track progress across dynamic indicator pills, and review your household readiness summary before generating an application packet.</p>
+    </header>
+
+    <nav class="wizard-stepper" aria-label="Adoption application progress">
+      <div
+        id="progressBar"
+        class="progress-track"
+        role="progressbar"
+        aria-label="Wizard step progress"
+        aria-valuemin="1"
+        aria-valuemax="4"
+        aria-valuenow="1"
+      >
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <ol class="step-list">
+        <li>
+          <button type="button" class="step-pill" data-step="0">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">1</span></span>
+            <span class="step-label">Applicant &amp; Intent</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="1">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">2</span></span>
+            <span class="step-label">Home &amp; Household</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="2">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">3</span></span>
+            <span class="step-label">Pet Care &amp; Fit</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="3">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">4</span></span>
+            <span class="step-label">Review &amp; Submit</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+      </ol>
+    </nav>
+
+    <form id="adoptionWizardForm" class="wizard-card" novalidate>
+      <div id="validationBanner" class="validation-banner" role="alert" hidden>
+        <p class="banner-title"><strong>Please resolve the following before continuing:</strong></p>
+        <ul id="validationList"></ul>
+      </div>
+
+      <!-- Step 1: Applicant & Intent -->
+      <section class="wizard-panel" aria-labelledby="stepApplicantTitle">
+        <h2 id="stepApplicantTitle" tabindex="-1">Step 1: Applicant &amp; Intent</h2>
+
+        <div class="field">
+          <label for="applicantName">Full Name</label>
+          <input
+            id="applicantName"
+            name="applicantName"
+            type="text"
+            maxlength="60"
+            autocomplete="name"
+            placeholder="e.g. Maya Lin"
+            required
+            aria-describedby="applicantNameHint applicantNameError"
+          />
+          <p id="applicantNameHint" class="hint">2–60 characters. Primary applicant or foster coordinator name.</p>
+          <p id="applicantNameError" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="applicantEmail">Contact Email</label>
+          <input
+            id="applicantEmail"
+            name="applicantEmail"
+            type="email"
+            maxlength="100"
+            autocomplete="email"
+            placeholder="e.g. maya.lin@example.org"
+            required
+            aria-describedby="applicantEmailHint applicantEmailError"
+          />
+          <p id="applicantEmailHint" class="hint">Used locally for your summary packet; never transmitted externally.</p>
+          <p id="applicantEmailError" class="field-error" hidden></p>
+        </div>
+
+        <fieldset class="field" aria-describedby="applicationTypeHint applicationTypeError">
+          <legend>Application Pathway</legend>
+          <div class="radio-grid">
+            <label class="radio-option">
+              <input id="typeAdoption" type="radio" name="applicationType" value="adoption" />
+              <span>Direct Adoption</span>
+              <span class="hint">Permanent forever-home placement</span>
+            </label>
+            <label class="radio-option">
+              <input id="typeFosterToAdopt" type="radio" name="applicationType" value="foster_to_adopt" />
+              <span>Foster-to-Adopt</span>
+              <span class="hint">14-day home trial before finalizing</span>
+            </label>
+            <label class="radio-option">
+              <input id="typeTemporaryFoster" type="radio" name="applicationType" value="temporary_foster" />
+              <span>Temporary Foster</span>
+              <span class="hint">Short-term care (&le; 6h daily alone cap)</span>
+            </label>
+          </div>
+          <p id="applicationTypeHint" class="hint">Pathway determines supervision rules and follow-up schedule.</p>
+          <p id="applicationTypeError" class="field-error" hidden></p>
+        </fieldset>
+      </section>
+
+      <!-- Step 2: Home & Household -->
+      <section class="wizard-panel" aria-labelledby="stepHouseholdTitle" hidden>
+        <h2 id="stepHouseholdTitle" tabindex="-1">Step 2: Home &amp; Household</h2>
+
+        <div class="field">
+          <label for="housingType">Residence &amp; Yard Access</label>
+          <select id="housingType" name="housingType" required aria-describedby="housingTypeHint housingTypeError">
+            <option value="">Select residence type</option>
+            <option value="fenced_house">Single-Family House (Fenced Yard)</option>
+            <option value="house_no_yard">House (No Fenced Yard)</option>
+            <option value="apartment">Apartment or Condo</option>
+            <option value="rural_acreage">Rural Property / Acreage</option>
+          </select>
+          <p id="housingTypeHint" class="hint">Apartment homes enforce a 3-pet ceiling and 8h dog alone-time limit.</p>
+          <p id="housingTypeError" class="field-error" hidden></p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="householdSize">Household Residents</label>
+            <input
+              id="householdSize"
+              name="householdSize"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="12"
+              step="1"
+              value="2"
+              required
+              aria-describedby="householdSizeHint householdSizeError"
+            />
+            <p id="householdSizeHint" class="hint">Total people living at home (1–12).</p>
+            <p id="householdSizeError" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="existingPets">Current Companion Pets</label>
+            <input
+              id="existingPets"
+              name="existingPets"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="10"
+              step="1"
+              value="0"
+              required
+              aria-describedby="existingPetsHint existingPetsError"
+            />
+            <p id="existingPetsHint" class="hint">0 to 10 existing pets (max 3 in apartments).</p>
+            <p id="existingPetsError" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="hasChildren">Children in Household</label>
+          <select id="hasChildren" name="hasChildren" required aria-describedby="hasChildrenHint hasChildrenError">
+            <option value="">Select household child status</option>
+            <option value="none">No children in household</option>
+            <option value="young">Young children (under age 8)</option>
+            <option value="older">Older children (ages 8+)</option>
+          </select>
+          <p id="hasChildrenHint" class="hint">Helps match temperament and calm-handling requirements.</p>
+          <p id="hasChildrenError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <!-- Step 3: Pet Care & Fit -->
+      <section class="wizard-panel" aria-labelledby="stepPetFitTitle" hidden>
+        <h2 id="stepPetFitTitle" tabindex="-1">Step 3: Pet Care &amp; Lifestyle Fit</h2>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="preferredSpecies">Preferred Companion</label>
+            <select id="preferredSpecies" name="preferredSpecies" required aria-describedby="preferredSpeciesHint preferredSpeciesError">
+              <option value="">Choose species preference</option>
+              <option value="dog">Dog / Puppy</option>
+              <option value="cat">Cat / Kitten</option>
+              <option value="bonded_pair">Bonded Pair (2 Pets)</option>
+              <option value="small_mammal">Small Mammal / Rabbit</option>
+            </select>
+            <p id="preferredSpeciesHint" class="hint">Select the companion profile you are prepared to welcome.</p>
+            <p id="preferredSpeciesError" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="activityLevel">Household Activity Rhythm</label>
+            <select id="activityLevel" name="activityLevel" required aria-describedby="activityLevelHint activityLevelError">
+              <option value="">Select daily activity level</option>
+              <option value="relaxed">Relaxed — Short strolls &amp; indoor lounging</option>
+              <option value="moderate">Moderate — Daily 45-min walks &amp; play</option>
+              <option value="active">Active — Trail runs, hikes &amp; enrichment</option>
+            </select>
+            <p id="activityLevelHint" class="hint">Aligns energy needs with available daily exercise.</p>
+            <p id="activityLevelError" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="dailyAloneHours">Expected Daily Hours Pet Is Alone</label>
+          <input
+            id="dailyAloneHours"
+            name="dailyAloneHours"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            max="14"
+            step="1"
+            value="4"
+            required
+            aria-describedby="dailyAloneHoursHint dailyAloneHoursError"
+          />
+          <p id="dailyAloneHoursHint" class="hint">0–14 hours/day (Temporary foster max 6h; apartment dogs max 8h).</p>
+          <p id="dailyAloneHoursError" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="vetReference">Veterinary or Personal Reference <span class="optional">(optional)</span></label>
+          <input
+            id="vetReference"
+            name="vetReference"
+            type="text"
+            maxlength="120"
+            placeholder="e.g. Oakridge Vet Clinic — Dr. Patel (555-0194)"
+            aria-describedby="vetReferenceHint vetReferenceError"
+          />
+          <p id="vetReferenceHint" class="hint">Up to 120 characters for clinic or landlord verification notes.</p>
+          <p id="vetReferenceError" class="field-error" hidden></p>
+        </div>
+
+        <p id="carePreviewHint" class="preview-pill" role="status"></p>
+      </section>
+
+      <!-- Step 4: Review & Submit -->
+      <section class="wizard-panel" aria-labelledby="stepReviewTitle" hidden>
+        <h2 id="stepReviewTitle" tabindex="-1">Step 4: Aggregated Review &amp; Summary</h2>
+        <p class="hint" style="margin-bottom: 12px;">Inspect every response below. Use Edit to jump directly back to any completed step.</p>
+        <div id="reviewReadiness" class="readiness-banner"></div>
+        <div id="reviewSummary" class="review-list"></div>
+      </section>
+
+      <div class="wizard-nav">
+        <button type="button" id="backBtn" class="btn btn-secondary">Back</button>
+        <button type="submit" id="nextBtn" class="btn btn-primary">Next Step</button>
+      </div>
+    </form>
+
+    <!-- Generated Final Output Card -->
+    <section id="applicationResultCard" class="wizard-card result-card" aria-labelledby="resultTitle" hidden>
+      <h2 id="resultTitle" tabindex="-1">Application Packet Compiled</h2>
+      <p class="hint">Generated locally from your validated multi-step intake submission.</p>
+
+      <div class="result-metrics">
+        <div class="metric-tile">
+          <span class="metric-label">Readiness Index</span>
+          <strong id="resultScore" class="metric-value">--</strong>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Placement Tier</span>
+          <strong id="resultTier" class="metric-value">--</strong>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Alone Window</span>
+          <strong id="resultCareWindow" class="metric-value">--</strong>
+        </div>
+      </div>
+
+      <h3>Structured Application JSON</h3>
+      <pre id="specOutput" class="code-output" tabindex="0" aria-label="Adoption Application JSON"></pre>
+
+      <div class="wizard-nav">
+        <button type="button" id="copySpecBtn" class="btn btn-secondary">Copy Application JSON</button>
+        <button type="button" id="restartBtn" class="btn btn-primary">Start New Application</button>
+      </div>
+      <p id="copyStatus" class="hint" role="status"></p>
+    </section>
+  </div>
+
+  <script type="module" src="stepper-wizard.js"></script>
+</body>
+</html>
