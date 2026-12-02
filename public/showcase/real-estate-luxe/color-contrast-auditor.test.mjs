@@ -30,3 +30,12 @@ test('thresholds are inclusive and never rounded up', () => {
   assert.equal(auditor.formatRatio(4.499), '4.49:1');
   assert.deepEqual(passing(2.9), []);
 });
+
+test('provides compliance summary and accessible foreground hex suggestions', () => {
+  const summary = auditor.getComplianceSummary('#777777', '#ffffff');
+  assert.equal(summary.aaNormal, false);
+  assert.equal(summary.aaLarge, true);
+  const suggested = auditor.suggestAccessibleHex('#999999', '#ffffff', 4.5);
+  assert.ok(auditor.calculateRatio(suggested, '#ffffff') >= 4.5);
+  assert.equal(auditor.suggestAccessibleHex('#000000', '#ffffff', 4.5), '#000000');
+});
