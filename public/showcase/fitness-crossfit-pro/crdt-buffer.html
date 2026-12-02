@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fitness Crossfit Pro - CRDT Collaborative Buffer</title>
+  <link rel="stylesheet" href="./crdt-buffer.css">
+  <style>
+    /* Page-level fallbacks; core styling lives in crdt-buffer.css */
+    body { margin: 0; padding: 2rem; font-family: system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <div class="crdt-buffer-root">
+    <header class="crdt-buffer-header">
+      <h1>Fitness Crossfit Pro <span class="badge">CRDT Buffer</span></h1>
+      <div class="lamport-clock">
+        Lamport Clock: <span id="lamport-display">0</span>
+      </div>
+    </header>
+
+    <section class="crdt-buffer-main">
+      <div class="crdt-buffer-split">
+        <div class="crdt-buffer-panel">
+          <h3>Client A</h3>
+          <textarea id="client-a-textarea" placeholder="Client A editor..."></textarea>
+          <div class="crdt-buffer-status" id="client-a-status">ready</div>
+        </div>
+        <div class="crdt-buffer-arrow">
+          <kbd>⇄</kbd>
+        </div>
+        <div class="crdt-buffer-panel">
+          <h3>Client B</h3>
+          <textarea id="client-b-textarea" placeholder="Client B editor..."></textarea>
+          <div class="crdt-buffer-status" id="client-b-status">ready</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="crdt-buffer-controls">
+      <button id="sync-btn" class="btn">Sync Now</button>
+      <button id="reset-btn" class="btn">Reset</button>
+    </section>
+
+    <section class="crdt-buffer-operation-log">
+      <h3>Operation Log</h3>
+      <div class="operation-log-container" id="operation-log">
+        <div class="operation-log-empty" id="operation-log-empty">
+          No operations yet.
+        </div>
+      </div>
+    </section>
+
+    <section class="crdt-buffer-convergence">
+      <h3>Convergence Status</h3>
+      <div class="convergence-badge" id="convergence-badge">Converged</div>
+      <div class="convergence-details" id="convergence-details">
+        Both replicas hold identical text: <span id="convergence-text">—</span>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { FitnessCrossfitProCrdtBuffer } from './crdt-buffer.js';
+
+    const bufferA = new FitnessCrossfitProCrdtBuffer({ clientId: 'client-A' });
+    const bufferB = new FitnessCrossfitProCrdtBuffer({ clientId: 'client-B' });
+
+    // DOM elements
+    const textareaA = document.getElementById('client-a-textarea');
+    const textareaB = document.getElementById('client-b-textarea');
+    const lamportDisplay = document.getElementById('lamport-display');
+    const syncBtn = document.getElementById('sync-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const operationLog = document.getElementById('operation-log');
+    const operationLogEmpty = document.getElementById('operation-log-empty');
+    const convergenceBadge = document.getElementById('convergence-badge');
+    const convergenceText = document.getElementById('convergence-text');
+
+    // Initialize textareas from buffer state
+    function updateTextareas() {
+      textareaA.value = bufferA.getText();
+      textareaB.value = bufferB.getText();
+      lamportDisplay.textContent = Math.max(bufferA.lamport, bufferB.lamport);
+    }
+
+    // Record an operation in the log
+    function recordOperation(op, clientLabel) {
+      const entry = document.createElement('div');
+      entry.className = 'operation-entry';
+      entry.innerHTML = `
+        <span class="operation-timestamp">@${op.lamport}</span>
+        <span class="operation-char">${op.char}</span>
+        <span class="operation-type ${op.type}">${op.type}</span>
+        <span class="operation-position">pos=${op.position}</span>
+      `;
+      operationLog.insertBefore(entry, operationLog.firstChild);
+    }
+
+    // Update convergence display
+    function updateConvergence() {
+      const textA = bufferA.getText();
+      const textB = bufferB.getText();
+      convergenceText.textContent = `"${textA}" === "${textB}"`;
+
+      if (textA === textB) {
+        convergenceBadge.className = 'convergence-badge converged';
+      } else {
+        convergenceBadge.className = 'convergence-badge diverged';
+      }
+    }
+
+    // Sync: apply each buffer's ops as remote ops to the other
+    function syncBuffers() {
+      const opsA = [...bufferA.buffer.entries()].map(([key, val]) => ({
+        type: 'insert',
+        char: val.char,
+        position: `${val.positionNum}/${val.positionDen}`,
+        lamport: val.lamport,
+        clientId: val.clientId,
+      }));
+
+      const opsB = [...bufferB.buffer.entries()].map(([key, val]) => ({
+        type: 'insert',
+        char: val.char,
+        position: `${val.positionNum}/${val.positionDen}`,
+        lamport: val.lamport,
+        clientId: val.clientId,
+      }));
+
+      // Apply remote ops
+      const previousA = bufferA.getText();
+      const previousB = bufferB.getText();
+
+      // Simulate network: apply A's ops to B and B's ops to A
+      opsA.forEach((op) => {
+        bufferB.applyRemoteOp(op);
+        recordOperation(op, 'B');
+      });
+
+      opsB.forEach((op) => {
+        bufferA.applyRemoteOp(op);
+        recordOperation(op, 'A');
+      });
+
+      updateTextareas();
+      updateConvergence();
+
+      // Convergence check
+      if (bufferA.getText() === bufferB.getText()) {
+        convergenceBadge.className = 'convergence-badge converged';
+      } else {
+        convergenceBadge.className = 'convergence-badge diverged';
+      }
+    }
+
+    // Reset both buffers
+    function resetBuffers() {
+      bufferA = new FitnessCrossfitProCrdtBuffer({ clientId: 'client-A' });
+      bufferB = new FitnessCrossfitProCrdtBuffer({ clientId: 'client-B' });
+      updateTextareas();
+      operationLog.innerHTML = '';
+      operationLogEmpty.style.display = 'block';
+      convergenceBadge.className = 'convergence-badge';
+      convergenceText.textContent = '—';
+    }
+
+    // Event listeners
+    syncBtn.addEventListener('click', () => {
+      operationLogEmpty.style.display = 'none';
+      syncBuffers();
+    });
+
+    resetBtn.addEventListener('click', resetBuffers);
+
+    // Sync when textareas change (local simulation)
+    textareaA.addEventListener('input', () => {
+      // Simulate local insert at cursor position
+      const index = textareaA.selectionStart;
+      const char = textareaA.value[index] || '';
+      if (char) {
+        const op = bufferA.localInsert(char, index);
+        recordOperation(op, 'A');
+        updateTextareas();
+        updateConvergence();
+      }
+    });
+
+    textareaB.addEventListener('input', () => {
+      const index = textareaB.selectionStart;
+      const char = textareaB.value[index] || '';
+      if (char) {
+        const op = bufferB.localInsert(char, index);
+        recordOperation(op, 'B');
+        updateTextareas();
+        updateConvergence();
+      }
+    });
+
+    // Initial update
+    updateTextareas();
+    updateConvergence();
+  </script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real Estate Luxe — Regex-to-NFA/DFA State Machine Compiler &amp; Visualizer</title>
+  <link rel="stylesheet" href="finite-automaton.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="fa-shell">
+    <header class="fa-header">
+      <div class="header-copy">
+        <div class="header-brand-row">
+          <span class="brand-pill">REAL ESTATE LUXE · FORMAL AUTOMATA ENGINE</span>
+          <span class="spec-badge">Thompson ε-NFA → Powerset DFA</span>
+        </div>
+        <h1>Regex-to-NFA/DFA State Machine Compiler &amp; Visualizer</h1>
+        <p>
+          Compile formal regular expressions via Thompson's construction and powerset subset determinization.
+          Step character by character through state transitions to validate deed serials, escrow codes, and parcel identifiers.
+        </p>
+      </div>
+
+      <div class="mode-switch" role="group" aria-label="Automaton simulation mode">
+        <button type="button" class="mode-btn is-active" data-mode="dfa" aria-pressed="true">DFA (Powerset)</button>
+        <button type="button" class="mode-btn" data-mode="nfa" aria-pressed="false">NFA (Thompson ε)</button>
+      </div>
+    </header>
+
+    <section class="telemetry-bar" aria-label="Automaton Telemetry">
+      <div class="hud-card">
+        <span class="hud-label">Compiled Pattern</span>
+        <span class="hud-value is-mono" id="statPattern">/(PH|VL)-(A|B)*/</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Thompson NFA States</span>
+        <span class="hud-value" id="statNfaCount">0</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Powerset DFA States</span>
+        <span class="hud-value" id="statDfaCount">0</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Alphabet Σ</span>
+        <span class="hud-value is-mono" id="statAlphabet">{}</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Active State(s)</span>
+        <span class="hud-value is-gold" id="statActiveState">{D0}</span>
+      </div>
+    </section>
+
+    <section class="compiler-panel" aria-label="Regex Compiler and Step Debugger Controls">
+      <div class="inputs-grid">
+        <div class="field-group">
+          <label for="regexInput">Regular Expression Pattern</label>
+          <div class="input-row">
+            <input
+              id="regexInput"
+              type="text"
+              value="(PH|VL)-(A|B)*"
+              placeholder="e.g. (PH|VL)-(A|B)* or (a|b)*abb"
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <button type="button" class="btn btn-primary" id="btnCompile">Compile Regex</button>
+          </div>
+          <small class="field-hint">Supports concatenation, union <code>|</code>, closures <code>* + ?</code>, groups <code>( )</code>, classes <code>[0-9]</code>, escapes <code>\d \w \s</code>, and wildcard <code>.</code>.</small>
+        </div>
+
+        <div class="field-group">
+          <label for="testStringInput">Candidate Test String</label>
+          <div class="input-row">
+            <input
+              id="testStringInput"
+              type="text"
+              value="PH-ABA"
+              placeholder="Enter string to validate or leave empty for ε..."
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <button type="button" class="btn btn-emerald" id="btnSimulate">Simulate All</button>
+          </div>
+          <small class="field-hint">Exact full-string matching from start state to accepting state.</small>
+        </div>
+      </div>
+
+      <div class="presets-row" aria-label="Domain Presets">
+        <span class="presets-label">Presets:</span>
+        <div id="presetStrip" class="preset-strip"></div>
+      </div>
+
+      <div class="compile-error" id="compileError" role="alert" hidden></div>
+
+      <div class="debugger-bar">
+        <div class="debugger-actions">
+          <button type="button" class="btn btn-gold" id="btnStepChar">Step Char →</button>
+          <button type="button" class="btn" id="btnStepBack">← Step Back</button>
+          <button type="button" class="btn" id="btnAutoPlay" aria-pressed="false">Auto-Step</button>
+          <button type="button" class="btn btn-ghost" id="btnReset">Reset</button>
+        </div>
+
+        <div class="tape-strip">
+          <span class="tape-label">Input Tape</span>
+          <div class="tape-cells" id="tapeDisplay" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="outcome-banner is-stepping" id="outcomeBanner" role="status" aria-live="polite">
+        <span class="outcome-indicator" aria-hidden="true"></span>
+        <div class="outcome-copy">
+          <strong id="outcomeTitle">READY</strong>
+          <span id="outcomeDetail">Compile a regular expression and step through characters.</span>
+        </div>
+      </div>
+    </section>
+
+    <main class="fa-workspace">
+      <section class="diagram-panel" aria-label="Interactive State Transition Diagram">
+        <div class="panel-header">
+          <div>
+            <h2>Interactive State Transition Diagram</h2>
+            <span id="diagramMeta" class="panel-subtitle">DFA · 0 states</span>
+          </div>
+          <div class="legend" aria-label="Diagram Legend">
+            <span class="legend-item"><i class="dot dot-start"></i>Start</span>
+            <span class="legend-item"><i class="dot dot-active"></i>Active (Pulse)</span>
+            <span class="legend-item"><i class="dot dot-accept"></i>Accepting (Double Ring)</span>
+            <span class="legend-item"><i class="line-epsilon"></i>ε-Transition</span>
+          </div>
+        </div>
+
+        <div class="svg-stage">
+          <svg id="automatonSvg" class="automaton-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Finite state machine transition graph"></svg>
+        </div>
+      </section>
+
+      <aside class="inspector-column">
+        <section class="table-panel" aria-label="State Transition Table">
+          <div class="panel-header">
+            <h2>Transition Table</h2>
+            <span class="panel-subtitle">δ(q, σ)</span>
+          </div>
+          <div class="table-scroll">
+            <table class="transition-table" id="transitionTable"></table>
+          </div>
+        </section>
+
+        <section class="trace-panel" aria-label="Step-by-Step Execution Trace">
+          <div class="panel-header">
+            <h2>Execution Trace</h2>
+            <span class="panel-subtitle">Character steps</span>
+          </div>
+          <ul class="trace-log" id="traceLog"></ul>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="finite-automaton.js"></script>
+</body>
+</html>
