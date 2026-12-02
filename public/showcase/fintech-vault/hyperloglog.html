@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fintech Vault — HyperLogLog Distinct Element Cardinality Estimator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./hyperloglog.css" />
+  <script type="module" src="./hyperloglog.js"></script>
+</head>
+<body>
+  <div class="hll-shell" data-hyperloglog-app>
+    <header class="hll-header">
+      <div class="hll-brand-group">
+        <a href="./index.html" class="hll-back-link">← APEXVAULT</a>
+        <div>
+          <p class="hll-eyebrow">// CORE ENGINE · 64-BIT PROBABILISTIC CARDINALITY SKETCH</p>
+          <h1>HyperLogLog Distinct Element Estimator</h1>
+        </div>
+      </div>
+
+      <div class="hll-status-cluster" aria-label="Estimated vs Exact and Error Margin Readouts">
+        <span class="comparison-badge" id="comparisonBadge" data-state="nominal">EST 0 vs EXACT 0</span>
+        <span class="error-margin-badge" id="errorMarginBadge" data-state="good">ERR 0.00% (σ ±1.63%)</span>
+      </div>
+    </header>
+
+    <section class="stats-grid" aria-label="Cardinality Display Stats Cards">
+      <article class="stat-card stat-card-primary">
+        <span class="stat-label">Estimated Distinct (E)</span>
+        <strong class="stat-value" id="statEstimated">0</strong>
+        <span class="stat-sub" id="statRegime">Empty sketch</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Exact Unique (Set)</span>
+        <strong class="stat-value" id="statExact">0</strong>
+        <span class="stat-sub" id="statIngested">0 total events</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Error Margin</span>
+        <strong class="stat-value" id="statError" data-status="good">0.00%</strong>
+        <span class="stat-sub" id="statBound">Theoretical σ = ±1.63%</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Register Memory</span>
+        <strong class="stat-value" id="statMemory">4,096 B</strong>
+        <span class="stat-sub" id="statSavings">4096 Uint8 registers</span>
+      </article>
+    </section>
+
+    <section class="hll-main-grid">
+      <div class="hll-left-column">
+        <article class="hll-card">
+          <div class="card-head">
+            <h2>Stream Ingestion &amp; Precision</h2>
+            <label class="precision-control">
+              <span class="sr-only">Register Precision</span>
+              <select id="precisionSelect" aria-label="Register Precision">
+                <option value="6">p = 6 (64 Registers · 1:1 Matrix)</option>
+                <option value="10">p = 10 (1,024 Registers · ±3.25% σ)</option>
+                <option value="12" selected>p = 12 (4,096 Registers · ±1.63% σ)</option>
+              </select>
+            </label>
+          </div>
+
+          <form id="streamForm" class="stream-form">
+            <label for="streamInput" class="field-label">Stream Identifier(s) (comma-separated for batch)</label>
+            <div class="input-row">
+              <input
+                id="streamInput"
+                type="text"
+                placeholder="e.g. WIRE-904210-USD, ACCT-7712, PAN_TOK_9A"
+                maxlength="240"
+              />
+              <button type="submit" class="btn btn-primary">Ingest</button>
+            </div>
+          </form>
+
+          <div class="preset-row" aria-label="Fintech Stream Presets">
+            <button type="button" class="preset-chip" data-stream-preset="wire">+ Wire ID</button>
+            <button type="button" class="preset-chip" data-stream-preset="card">+ Card Token</button>
+            <button type="button" class="preset-chip" data-stream-preset="session">+ FX Session</button>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" id="burst100Btn" class="btn btn-secondary">Burst +100 Unique</button>
+            <button type="button" id="burst1000Btn" class="btn btn-secondary">Burst +1,000 Unique</button>
+            <button type="button" id="duplicateReplayBtn" class="btn btn-secondary">Replay 250 Dupes</button>
+            <button type="button" id="resetBtn" class="btn btn-danger">Reset Sketch</button>
+          </div>
+        </article>
+
+        <article class="hll-card">
+          <div class="card-head">
+            <h2>Distributed Shard Merge (mergeRegisters)</h2>
+            <span class="mono-pill" id="nodeBStats">Node B Shard: 0 est.</span>
+          </div>
+          <p class="merge-desc">
+            HyperLogLog sketches form a commutative, idempotent join-semilattice under element-wise
+            <code>max(R_A[i], R_B[i])</code>. Seed an independent shard and merge it repeatedly to verify zero double-counting.
+          </p>
+          <div class="merge-actions">
+            <button type="button" id="nodeBSeedBtn" class="btn btn-secondary">Seed +400 into Node B</button>
+            <button type="button" id="nodeBMergeBtn" class="btn btn-primary" disabled>Merge Node B → Primary Vault</button>
+          </div>
+        </article>
+
+        <article class="hll-card">
+          <div class="card-head">
+            <h2>64-Bit Hash &amp; Leading-Zeros Trace</h2>
+            <span class="count-pill" id="traceCount">0</span>
+          </div>
+          <ul id="traceList" class="trace-list"></ul>
+        </article>
+      </div>
+
+      <article class="hll-card matrix-panel">
+        <div class="card-head">
+          <div>
+            <h2>64-Register Bucket Cell Matrix</h2>
+            <p class="matrix-subtitle" id="matrixModeLabel">p = 12 · 4,096 Registers Folded to 64 Bucket Cells</p>
+          </div>
+          <div class="intensity-legend" aria-label="Leading-zeros intensity color ramp">
+            <span>ρ=0</span>
+            <span class="legend-swatch" data-intensity="0" title="ρ = 0 (empty)"></span>
+            <span class="legend-swatch" data-intensity="1" title="ρ = 1–2"></span>
+            <span class="legend-swatch" data-intensity="2" title="ρ = 3–4"></span>
+            <span class="legend-swatch" data-intensity="3" title="ρ = 5–6"></span>
+            <span class="legend-swatch" data-intensity="4" title="ρ = 7–8"></span>
+            <span class="legend-swatch" data-intensity="5" title="ρ = 9+"></span>
+            <span>ρ=9+</span>
+          </div>
+        </div>
+
+        <div id="registerMatrix" class="register-matrix" role="grid" aria-label="64-Register Bucket Heatmap Grid"></div>
+
+        <div class="cell-inspector" id="cellInspector" role="status" aria-live="polite">
+          Select any bucket cell in the 8×8 matrix to inspect its register rank and harmonic weight.
+        </div>
+      </article>
+    </section>
+
+    <p class="status-notice" id="statusNotice" data-tone="info" role="status" aria-live="polite">
+      HyperLogLog engine initialized.
+    </p>
+  </div>
+</body>
+</html>
+
