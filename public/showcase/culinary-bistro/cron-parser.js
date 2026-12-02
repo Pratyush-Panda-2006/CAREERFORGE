@@ -1,157 +1,232 @@
-const FIELDS = [
+const FIELD_BOUNDS = [
   { name: 'minute', min: 0, max: 59 },
   { name: 'hour', min: 0, max: 23 },
-  { name: 'day of month', min: 1, max: 31 },
-  { name: 'month', min: 1, max: 12, names: ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'] },
-  { name: 'day of week', min: 0, max: 7, names: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] },
+  { name: 'dayOfMonth', min: 1, max: 31 },
+  { name: 'month', min: 1, max: 12 },
+  { name: 'dayOfWeek', min: 0, max: 6 },
 ];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-function toNumber(token, field) {
-  const named = field.names ? field.names.indexOf(token.toLowerCase()) : -1;
-  if (named !== -1) return named + field.min;
-  if (!/^\d+$/.test(token)) throw new Error(`Invalid ${field.name} value "${token}"`);
-  const value = Number(token);
-  if (value < field.min || value > field.max) {
-    throw new Error(`${field.name} must be between ${field.min} and ${field.max}, got ${value}`);
-  }
-  return value;
-}
+const MONTH_NAMES = [
+  '', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
 
-function parseField(text, field) {
+const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function parseField(token, min, max, name) {
+  const clean = String(token).trim();
+  if (!clean) throw new Error(`Empty ${name} field.`);
+
   const values = new Set();
-  for (const part of text.split(',')) {
-    const pieces = part.split('/');
-    const [range, step] = pieces;
-    if (pieces.length > 2 || (step !== undefined && !/^[1-9]\d*$/.test(step))) {
-      throw new Error(`Invalid step in ${field.name}: "${part}"`);
+  const parts = clean.split(',');
+
+  for (const part of parts) {
+    const [rangePart, stepPart] = part.split('/');
+    const step = stepPart !== undefined ? Number(stepPart) : 1;
+    if (!Number.isInteger(step) || step < 1) {
+      throw new Error(`Invalid step "${stepPart}" in ${name}.`);
     }
-    let start = field.min;
-    let end = field.max;
-    if (range !== '*') {
-      const bounds = range.split('-');
-      if (bounds.length > 2) throw new Error(`Invalid range in ${field.name}: "${range}"`);
-      start = toNumber(bounds[0], field);
-      // "5/10" means "from 5 to the end, every 10".
-      if (bounds.length === 2) end = toNumber(bounds[1], field);
-      else if (step === undefined) end = start;
-      if (end < start) throw new Error(`Range runs backwards in ${field.name}: "${range}"`);
+
+    let start = min;
+    let end = max;
+
+    if (rangePart === '*') {
+      start = min;
+      end = max;
+    } else if (rangePart.includes('-')) {
+      const [rawStart, rawEnd] = rangePart.split('-');
+      start = Number(rawStart);
+      end = Number(rawEnd);
+      if (!Number.isInteger(start) || !Number.isInteger(end) || start > end || start < min || end > max) {
+        throw new Error(`Invalid range "${rangePart}" in ${name} (${min}-${max}).`);
+      }
+    } else {
+      const val = Number(rangePart);
+      if (!Number.isInteger(val) || val < min || val > max) {
+        throw new Error(`Value "${rangePart}" out of bounds in ${name} (${min}-${max}).`);
+      }
+      start = val;
+      end = stepPart !== undefined ? max : val;
     }
-    for (let v = start; v <= end; v += Number(step ?? 1)) values.add(v);
+
+    for (let v = start; v <= end; v += step) {
+      values.add(v);
+    }
   }
-  return [...values].sort((a, b) => a - b);
-}
 
-function list(items) {
-  if (items.length < 2) return items.join('');
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+  return Array.from(values).sort((a, b) => a - b);
 }
-
-const pad = (n) => String(n).padStart(2, '0');
 
 export class CulinaryBistroCronParser {
-  parseExpression(cronStr) {
+  parseExpression(cronStr = '') {
     const parts = String(cronStr).trim().split(/\s+/);
-    if (parts.length !== 5) throw new Error('A cron expression needs exactly 5 fields');
-    const [minute, hour, dayOfMonth, month, dayOfWeek] = parts.map((p, i) => parseField(p, FIELDS[i]));
+    if (parts.length !== 5) {
+      throw new Error('Cron expression must have exactly 5 parts: minute hour day month weekday.');
+    }
+
+    const parsed = {};
+    parts.forEach((token, idx) => {
+      const { name, min, max } = FIELD_BOUNDS[idx];
+      parsed[name] = parseField(token, min, max, name);
+    });
+
     return {
-      minute,
-      hour,
-      dayOfMonth,
-      month,
-      // 7 is a second name for Sunday.
-      dayOfWeek: [...new Set(dayOfWeek.map((d) => d % 7))].sort((a, b) => a - b),
-      anyDayOfMonth: parts[2].startsWith('*'),
-      anyDayOfWeek: parts[4].startsWith('*'),
+      raw: parts.join(' '),
+      tokens: parts,
+      ...parsed,
     };
   }
 
-  matchesDay(cron, date) {
-    if (!cron.month.includes(date.getMonth() + 1)) return false;
-    const dom = cron.dayOfMonth.includes(date.getDate());
-    const dow = cron.dayOfWeek.includes(date.getDay());
-    // Standard cron: when both day fields are restricted, either one may match.
-    if (!cron.anyDayOfMonth && !cron.anyDayOfWeek) return dom || dow;
-    return dom && dow;
-  }
+  getNextExecutionDates(cronStr, count = 5, fromDate = new Date()) {
+    const parsed = this.parseExpression(cronStr);
+    const limit = Math.max(1, Math.min(50, Number(count) || 5));
+    const minuteSet = new Set(parsed.minute);
+    const hourSet = new Set(parsed.hour);
+    const domSet = new Set(parsed.dayOfMonth);
+    const monthSet = new Set(parsed.month);
+    const dowSet = new Set(parsed.dayOfWeek);
 
-  getNextExecutionDates(cronStr, count = 5, from = new Date()) {
-    const cron = this.parseExpression(cronStr);
-    const runs = [];
-    const day = new Date(from.getFullYear(), from.getMonth(), from.getDate());
-    // Eight years covers "29 February" even across a skipped leap year.
-    for (let i = 0; i < 366 * 8 && runs.length < count; i += 1) {
-      if (this.matchesDay(cron, day)) {
-        for (const h of cron.hour) {
-          for (const m of cron.minute) {
-            const run = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
-            // A time skipped by a daylight-saving jump does not run that day.
-            if (run.getHours() === h && run > from && runs.length < count) runs.push(run);
-          }
-        }
+    const results = [];
+    const cursor = new Date(fromDate.getTime());
+    cursor.setSeconds(0, 0);
+    cursor.setMinutes(cursor.getMinutes() + 1);
+
+    const maxIterations = 525600;
+    for (let i = 0; i < maxIterations && results.length < limit; i++) {
+      const month = cursor.getMonth() + 1;
+      const dom = cursor.getDate();
+      const dow = cursor.getDay();
+      const hour = cursor.getHours();
+      const minute = cursor.getMinutes();
+
+      if (
+        monthSet.has(month) &&
+        domSet.has(dom) &&
+        dowSet.has(dow) &&
+        hourSet.has(hour) &&
+        minuteSet.has(minute)
+      ) {
+        results.push(new Date(cursor.getTime()));
       }
-      day.setDate(day.getDate() + 1);
+      cursor.setMinutes(cursor.getMinutes() + 1);
     }
-    return runs;
+
+    return results;
   }
 
   toHumanReadable(cronStr) {
-    const cron = this.parseExpression(cronStr);
-    const [minuteText, hourText] = String(cronStr).trim().split(/\s+/);
-    let time;
-    if (minuteText === '*' && hourText === '*') {
-      time = 'Every minute';
-    } else if (cron.hour.length * cron.minute.length <= 6) {
-      time = `At ${list(cron.hour.flatMap((h) => cron.minute.map((m) => `${pad(h)}:${pad(m)}`)))}`;
-    } else {
-      const minutes = cron.minute.length === 60 ? 'every minute' : `minute ${list(cron.minute)}`;
-      const hours = cron.hour.length === 24 ? 'every hour' : `hour ${list(cron.hour)}`;
-      time = `At ${minutes} of ${hours}`;
-    }
-    const days = [];
-    if (cron.dayOfMonth.length < 31) days.push(`on day ${list(cron.dayOfMonth)} of the month`);
-    if (cron.dayOfWeek.length < 7) days.push(`on ${list(cron.dayOfWeek.map((d) => DAYS[d]))}`);
-    const either = !cron.anyDayOfMonth && !cron.anyDayOfWeek;
-    const parts = [time, days.join(either ? ' or ' : ' and ')];
-    if (cron.month.length < 12) parts.push(`in ${list(cron.month.map((m) => MONTHS[m - 1]))}`);
-    return parts.filter(Boolean).join(', ');
+    const { tokens } = this.parseExpression(cronStr);
+    const [min, hour, dom, month, dow] = tokens;
+
+    const timePart = (() => {
+      if (min === '*' && hour === '*') return 'Every minute';
+      if (min.startsWith('*/') && hour === '*') return `Every ${min.slice(2)} minutes`;
+      if (min !== '*' && hour === '*') return `At minute ${min} past every hour`;
+      if (min === '*' && hour !== '*') return `Every minute during hour ${hour}`;
+      if (min.startsWith('*/') && hour !== '*') return `Every ${min.slice(2)} minutes during hour ${hour}`;
+      const hh = hour.includes(',') || hour.includes('-') || hour.includes('/') ? `hour ${hour}` : hour.padStart(2, '0');
+      const mm = min.includes(',') || min.includes('-') || min.includes('/') ? `minute ${min}` : min.padStart(2, '0');
+      if (!hh.startsWith('hour') && !mm.startsWith('minute')) return `At ${hh}:${mm}`;
+      return `At ${mm} of ${hh}`;
+    })();
+
+    const domPart = dom === '*' ? '' : ` on day ${dom} of the month`;
+    const monthPart = month === '*'
+      ? ''
+      : ` in ${month.split(',').map((m) => MONTH_NAMES[Number(m)] || m).join(', ')}`;
+    const dowPart = dow === '*'
+      ? ''
+      : ` on ${dow.split(',').map((d) => WEEKDAY_NAMES[Number(d)] || d).join(', ')}`;
+
+    return `${timePart}${domPart}${monthPart}${dowPart}.`;
   }
 }
 
 if (typeof document !== 'undefined') {
-  const parser = new CulinaryBistroCronParser();
-  const inputs = [...document.querySelectorAll('[data-field]')];
-  const explanation = document.getElementById('explanation');
-  const runs = document.getElementById('runs');
-  const tokens = document.getElementById('tokens');
+  document.addEventListener('DOMContentLoaded', () => {
+    const fieldIds = ['cron-minute', 'cron-hour', 'cron-day', 'cron-month', 'cron-weekday'];
+    const inputs = fieldIds.map((id) => document.getElementById(id));
+    const pillsEl = document.getElementById('cron-token-pills');
+    const summaryEl = document.getElementById('human-explanation');
+    const runsEl = document.getElementById('next-runs-list');
+    const statusEl = document.getElementById('cron-status');
+    const countEl = document.getElementById('runs-count');
+    const presetRow = document.getElementById('preset-buttons');
 
-  const render = () => {
-    const expression = inputs.map((input) => input.value.trim() || '*').join(' ');
-    tokens.textContent = expression;
-    runs.replaceChildren();
-    try {
-      explanation.textContent = parser.toHumanReadable(expression);
-      explanation.classList.remove('error');
-      const next = parser.getNextExecutionDates(expression, 5);
-      for (const date of next) {
-        const item = document.createElement('li');
-        item.textContent = date.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' });
-        runs.append(item);
+    if (inputs.some((el) => !el) || !summaryEl || !runsEl) return;
+
+    const parser = new CulinaryBistroCronParser();
+
+    function render() {
+      const tokens = inputs.map((input) => input.value.trim() || '*');
+      const expr = tokens.join(' ');
+
+      if (pillsEl) {
+        const labels = ['MIN', 'HR', 'DOM', 'MON', 'DOW'];
+        pillsEl.innerHTML = tokens
+          .map((tok, idx) => `<span class="token-pill"><strong>${labels[idx]}</strong> ${tok}</span>`)
+          .join('');
       }
-      if (!next.length) runs.textContent = 'This schedule never runs.';
-    } catch (error) {
-      explanation.textContent = error.message;
-      explanation.classList.add('error');
-    }
-  };
 
-  inputs.forEach((input) => input.addEventListener('input', render));
-  document.querySelectorAll('[data-preset]').forEach((button) => {
-    button.addEventListener('click', () => {
-      button.dataset.preset.split(' ').forEach((value, i) => { inputs[i].value = value; });
+      try {
+        const count = Number(countEl?.value || 5);
+        const human = parser.toHumanReadable(expr);
+        const dates = parser.getNextExecutionDates(expr, count);
+
+        summaryEl.textContent = human;
+        summaryEl.classList.remove('is-error');
+        if (statusEl) {
+          statusEl.textContent = 'Valid 5-part schedule';
+          statusEl.className = 'status-badge is-valid';
+        }
+
+        runsEl.innerHTML = dates.length
+          ? dates
+            .map(
+              (dt, idx) => `
+              <li class="run-item">
+                <span class="run-index">#${idx + 1}</span>
+                <span class="run-date">${dt.toLocaleString(undefined, {
+                weekday: 'short',
+                year: 'numeric',
+                month: 'short',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}</span>
+              </li>`
+            )
+            .join('')
+          : '<li class="run-empty">No matching runs found within the next 365 days.</li>';
+      } catch (err) {
+        summaryEl.textContent = err.message;
+        summaryEl.classList.add('is-error');
+        if (statusEl) {
+          statusEl.textContent = 'Invalid Expression';
+          statusEl.className = 'status-badge is-invalid';
+        }
+        runsEl.innerHTML = '';
+      }
+    }
+
+    inputs.forEach((input) => {
+      input.addEventListener('input', render);
+      input.addEventListener('focus', () => input.closest('.field-box')?.classList.add('is-focused'));
+      input.addEventListener('blur', () => input.closest('.field-box')?.classList.remove('is-focused'));
+    });
+
+    countEl?.addEventListener('change', render);
+
+    presetRow?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cron]');
+      if (!btn) return;
+      const parts = btn.dataset.cron.split(' ');
+      parts.forEach((part, idx) => {
+        if (inputs[idx]) inputs[idx].value = part;
+      });
       render();
     });
+
+    render();
   });
-  render();
 }
