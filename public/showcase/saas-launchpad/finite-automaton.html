@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Regex-to-NFA/DFA Automaton Compiler | CloudPulse</title>
+  <link rel="stylesheet" href="finite-automaton.css" />
+  <script type="module" src="finite-automaton.js"></script>
+</head>
+<body>
+  <main class="fa-shell" data-saas-automaton>
+    <header class="fa-header">
+      <div class="fa-topbar">
+        <a class="fa-back-link" href="index.html">← Back to CloudPulse</a>
+        <span class="fa-pill">// FORMAL AUTOMATA COMPILER · THOMPSON NFA &amp; SUBSET DFA</span>
+      </div>
+      <h1>Regex-to-NFA/DFA State Machine</h1>
+      <p class="fa-subtitle">
+        Compile formal regular expressions into an ε-NFA via Thompson's construction, convert to a deterministic finite automaton via powerset subset construction, and step through input strings character by character.
+      </p>
+    </header>
+
+    <section class="fa-controls-card" aria-label="Regular expression compiler and debugger controls">
+      <div class="fa-input-grid">
+        <div class="fa-field">
+          <label for="regex-input">Regular Expression Pattern</label>
+          <div class="fa-input-row">
+            <input
+              id="regex-input"
+              type="text"
+              value="(a|b)*abb"
+              placeholder="e.g. (a|b)*abb or sk-(live|test)-[0-9]+"
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <button id="compile-btn" type="button" class="fa-btn fa-btn-primary">Compile</button>
+          </div>
+        </div>
+
+        <div class="fa-field">
+          <label for="test-input">Candidate Input String</label>
+          <div class="fa-input-row">
+            <input
+              id="test-input"
+              type="text"
+              value="aabb"
+              placeholder="Enter candidate string to validate"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+      </div>
+
+      <p id="compile-error" class="fa-error-msg" role="alert" hidden></p>
+
+      <div class="fa-toolbar">
+        <div class="fa-debugger-actions" role="group" aria-label="Step-by-step debugger controls">
+          <button id="step-btn" type="button" class="fa-btn fa-btn-accent">Step Char →</button>
+          <button id="auto-btn" type="button" class="fa-btn" aria-pressed="false">Auto-Play</button>
+          <button id="run-btn" type="button" class="fa-btn">Simulate Full String</button>
+          <button id="reset-btn" type="button" class="fa-btn fa-btn-ghost">Reset</button>
+        </div>
+
+        <div class="fa-presets" role="group" aria-label="Preset regular expressions">
+          <span class="fa-presets-label">Presets:</span>
+          <button type="button" class="fa-chip" data-preset-pattern="(a|b)*abb" data-preset-test="aabb">(a|b)*abb</button>
+          <button type="button" class="fa-chip" data-preset-pattern="sk-(live|test)-[a-z0-9]+" data-preset-test="sk-live-9a">API Key</button>
+          <button type="button" class="fa-chip" data-preset-pattern="v[0-9]+\.[0-9]+" data-preset-test="v2.4">Semver</button>
+          <button type="button" class="fa-chip" data-preset-pattern="(ab)+c*" data-preset-test="ababcc">(ab)+c*</button>
+        </div>
+      </div>
+
+      <div class="fa-tape-wrap" aria-label="Input string tape">
+        <span class="fa-tape-label">Input Tape:</span>
+        <div id="input-tape" class="fa-tape" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <div id="outcome-banner" class="fa-banner is-idle" role="status" aria-live="polite">
+      <div class="fa-banner-dot" aria-hidden="true"></div>
+      <div class="fa-banner-copy">
+        <strong id="outcome-title">READY</strong>
+        <p id="outcome-detail">Compile a pattern and step through the candidate string.</p>
+      </div>
+    </div>
+
+    <section class="fa-stats-grid" aria-label="Compiled automaton metrics">
+      <article class="fa-stat-card">
+        <span class="fa-stat-label">NFA States</span>
+        <strong id="stat-nfa-states" class="fa-stat-value">0</strong>
+      </article>
+      <article class="fa-stat-card">
+        <span class="fa-stat-label">ε-Transitions</span>
+        <strong id="stat-epsilon-edges" class="fa-stat-value">0</strong>
+      </article>
+      <article class="fa-stat-card">
+        <span class="fa-stat-label">DFA States</span>
+        <strong id="stat-dfa-states" class="fa-stat-value">0</strong>
+      </article>
+      <article class="fa-stat-card">
+        <span class="fa-stat-label">Current Active State</span>
+        <strong id="stat-current-state" class="fa-stat-value fa-stat-cyan">D0</strong>
+      </article>
+    </section>
+
+    <div class="fa-workspace">
+      <section class="fa-diagram-card" aria-label="Interactive state transition diagram">
+        <div class="fa-card-header">
+          <h2>State Transition Diagram</h2>
+          <div class="fa-view-tabs" role="group" aria-label="Automaton view mode">
+            <button type="button" class="fa-tab" data-view-mode="dfa" aria-pressed="true">DFA (Subset)</button>
+            <button type="button" class="fa-tab" data-view-mode="nfa" aria-pressed="false">NFA (Thompson ε)</button>
+          </div>
+        </div>
+
+        <div class="fa-graph-stage">
+          <svg
+            id="automaton-graph"
+            viewBox="0 0 820 420"
+            role="img"
+            aria-label="Finite state automaton transition graph"
+          ></svg>
+        </div>
+
+        <div class="fa-legend">
+          <span><i class="fa-legend-swatch is-start"></i> Start Arrow</span>
+          <span><i class="fa-legend-swatch is-active"></i> Active Pulse</span>
+          <span><i class="fa-legend-swatch is-accept"></i> Double Ring = Accept</span>
+          <span><i class="fa-legend-swatch is-epsilon"></i> Dashed = ε-Transition</span>
+        </div>
+      </section>
+
+      <aside class="fa-side-panel" aria-label="Execution trace">
+        <div class="fa-card-header">
+          <h2>Execution Trace</h2>
+        </div>
+        <ol id="trace-list" class="fa-trace-list"></ol>
+      </aside>
+    </div>
+
+    <section class="fa-table-card" aria-label="State transition table">
+      <div class="fa-card-header">
+        <h2>Transition Table δ(q, σ)</h2>
+        <span class="fa-table-hint">→ Start state · ★ Accepting state · ∅ Trap/Dead transition</span>
+      </div>
+      <div id="transition-table-wrap" class="fa-table-scroll"></div>
+    </section>
+  </main>
+</body>
+</html>
