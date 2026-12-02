@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fintech Vault — CRDT Collaborative Text Buffer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./crdt-buffer.css" />
+  <script type="module" src="./crdt-buffer.js"></script>
+</head>
+<body>
+  <div class="crdt-shell">
+    <header class="crdt-header">
+      <div class="crdt-brand-group">
+        <a href="./index.html" class="crdt-back-link">← APEXVAULT</a>
+        <div>
+          <p class="crdt-eyebrow">// CORE ENGINE · FRACTIONAL INDEXING &amp; LAMPORT CLOCK CRDT</p>
+          <h1>Collaborative Conflict-Free Ledger Buffer</h1>
+          <p class="crdt-subtitle">
+            Edit both disconnected replicas concurrently. Fractional index positions and Lamport timestamps guarantee deterministic convergence without central arbitration.
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="convergence-badge" class="convergence-badge is-converged" role="status" aria-live="polite">
+          CONVERGED · IDENTICAL STATE
+        </span>
+      </div>
+    </header>
+
+    <section class="control-toolbar" aria-label="Replication Controls">
+      <div class="toolbar-buttons">
+        <button type="button" id="sync-btn" class="btn btn-primary">Network Sync</button>
+        <button type="button" id="shuffle-sync-btn" class="btn btn-secondary">Out-of-Order Sync</button>
+        <button type="button" id="simulate-conflict-btn" class="btn btn-amber">Simulate Concurrent Conflict</button>
+        <button type="button" id="reset-btn" class="btn btn-ghost">Reset Buffers</button>
+      </div>
+
+      <div class="telemetry-strip">
+        <div class="telemetry-pill">
+          <span class="telemetry-label">VISIBLE CHARS (A / B)</span>
+          <code id="char-count-metric" class="telemetry-value">0 / 0</code>
+        </div>
+        <div class="telemetry-pill">
+          <span class="telemetry-label">TOMBSTONES (A / B)</span>
+          <code id="tombstone-count-metric" class="telemetry-value">0 / 0</code>
+        </div>
+      </div>
+    </section>
+
+    <section class="split-editors" aria-label="Dual Simulated CRDT Replicas">
+      <article class="editor-card editor-card--a">
+        <div class="editor-card__top">
+          <div>
+            <span class="replica-tag">REPLICA NODE · SITE A</span>
+            <h2>Client A (Treasury Desk)</h2>
+          </div>
+          <div class="pill-cluster">
+            <span id="pending-a" class="pending-pill">0 queued</span>
+            <span id="clock-a" class="lamport-pill">Lamport: 0</span>
+          </div>
+        </div>
+        <textarea
+          id="editor-a"
+          class="crdt-textarea"
+          rows="7"
+          spellcheck="false"
+          aria-label="Client A collaborative buffer editor"
+          placeholder="Type concurrent edits on Client A..."
+        ></textarea>
+        <p class="editor-hint">Local edits emit fractional index ops queued for peer replication.</p>
+      </article>
+
+      <div class="sync-bridge" aria-hidden="true">
+        <div class="bridge-track">
+          <span class="bridge-label">A → B</span>
+          <div class="packet-lane">
+            <div id="packet-a-to-b" class="packet-indicator packet-indicator--forward"></div>
+          </div>
+        </div>
+
+        <div id="packet-status" class="packet-status">IDLE · REPLICAS IN SYNC</div>
+
+        <div class="bridge-track">
+          <span class="bridge-label">B → A</span>
+          <div class="packet-lane">
+            <div id="packet-b-to-a" class="packet-indicator packet-indicator--reverse"></div>
+          </div>
+        </div>
+      </div>
+
+      <article class="editor-card editor-card--b">
+        <div class="editor-card__top">
+          <div>
+            <span class="replica-tag">REPLICA NODE · SITE B</span>
+            <h2>Client B (Risk Compliance)</h2>
+          </div>
+          <div class="pill-cluster">
+            <span id="pending-b" class="pending-pill">0 queued</span>
+            <span id="clock-b" class="lamport-pill">Lamport: 0</span>
+          </div>
+        </div>
+        <textarea
+          id="editor-b"
+          class="crdt-textarea"
+          rows="7"
+          spellcheck="false"
+          aria-label="Client B collaborative buffer editor"
+          placeholder="Type concurrent edits on Client B..."
+        ></textarea>
+        <p class="editor-hint">Concurrent insertions at identical offsets resolve deterministically.</p>
+      </article>
+    </section>
+
+    <section class="converged-card" aria-label="Converged State Snapshot">
+      <div class="converged-card__head">
+        <span class="telemetry-label">DETERMINISTIC CONVERGED OUTPUT</span>
+      </div>
+      <code id="converged-preview" class="converged-preview"></code>
+    </section>
+
+    <details class="op-drawer" open>
+      <summary class="op-drawer__summary">
+        <span>Operation Log Inspector</span>
+        <span id="op-log-count" class="lamport-pill">0 events</span>
+      </summary>
+      <div class="op-drawer__body">
+        <ul id="op-log-list" class="op-log-list"></ul>
+      </div>
+    </details>
+  </div>
+</body>
+</html>
