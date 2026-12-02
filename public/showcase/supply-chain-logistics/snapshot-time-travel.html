@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supply Chain Logistics — Immutable State Snapshot &amp; Time-Travel Debugger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="snapshot-time-travel.css" />
+</head>
+<body>
+  <div class="tt-shell">
+    <!-- Header -->
+    <header class="tt-header">
+      <div class="tt-title-group">
+        <span class="tt-eyebrow">// MARITIME &amp; FREIGHT TELEMETRY REPLAY CORE</span>
+        <h1>Immutable State Snapshot &amp; Time-Travel Debugger</h1>
+        <p class="tt-subtitle">
+          Captures deeply frozen consignment snapshots, computes visual object property diffs, and provides bidirectional scrub playback with breakpoint inspection.
+        </p>
+      </div>
+      <div class="tt-header-actions">
+        <button type="button" class="tt-btn tt-btn--primary" id="exportJsonBtn">Export JSON</button>
+        <button type="button" class="tt-btn" id="importJsonBtn">Import JSON</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+        <button type="button" class="tt-btn tt-btn--danger" id="resetTimelineBtn">Reset Timeline</button>
+      </div>
+    </header>
+
+    <!-- Scrubber Deck & Transport Controls -->
+    <section class="tt-deck" aria-label="Timeline Scrubber and Playback Deck">
+      <div class="tt-deck-top">
+        <div class="tt-frame-meta">
+          <span class="tt-frame-pill" id="frameCounterPill">Frame 1 / 7</span>
+          <span class="tt-label-readout" id="activeLabelReadout">Shipment Manifest Registered</span>
+          <span class="tt-time-readout" id="activeTimeReadout">--:--:--</span>
+        </div>
+        <div class="tt-status-flags">
+          <span class="tt-frozen-badge">🔒 IMMUTABLE FROZEN</span>
+          <span class="tt-playback-badge" id="playbackStatusBadge">PAUSED</span>
+        </div>
+      </div>
+
+      <!-- Scrubber Stage -->
+      <div class="scrubber-stage">
+        <div class="scrubber-track-wrapper" id="scrubberTrackWrapper">
+          <div class="frame-cursor" id="frameCursor" aria-hidden="true">
+            <span class="frame-cursor-tag" id="frameCursorTag">#0</span>
+            <div class="frame-cursor-needle"></div>
+          </div>
+          <div class="scrubber-ticks" id="scrubberTicks" aria-label="Snapshot timeline tick marks"></div>
+          <label for="timelineScrubber" class="sr-only">Time-travel timeline scrubber</label>
+          <input
+            type="range"
+            id="timelineScrubber"
+            class="timeline-scrubber"
+            min="0"
+            max="6"
+            value="0"
+            step="1"
+            aria-label="Timeline scrubber slider"
+          />
+        </div>
+      </div>
+
+      <!-- Transport Row -->
+      <div class="tt-transport-row">
+        <div class="tt-transport-group" role="group" aria-label="Playback and step controls">
+          <button type="button" class="tt-btn tt-btn--sm" id="btnFirst" title="Jump to root snapshot">⏮ First</button>
+          <button type="button" class="tt-btn tt-btn--sm" id="btnPlayBackward" title="Play backward in time">◀◀ Reverse</button>
+          <button type="button" class="tt-btn tt-btn--sm" id="btnStepBack" title="Step backward (Undo)">◀ Step Back</button>
+          <button type="button" class="tt-btn tt-btn--sm tt-btn--accent" id="btnPlayPause" title="Play or pause playback">▶ Play</button>
+          <button type="button" class="tt-btn tt-btn--sm" id="btnStepForward" title="Step forward (Redo)">Step Forward ▶</button>
+          <button type="button" class="tt-btn tt-btn--sm" id="btnLast" title="Jump to latest snapshot">Last ⏭</button>
+        </div>
+
+        <div class="tt-playback-options">
+          <label class="tt-speed-label" for="playbackSpeedSelect">
+            Speed:
+            <select id="playbackSpeedSelect" class="tt-select">
+              <option value="1200">0.5x</option>
+              <option value="600" selected>1.0x</option>
+              <option value="300">2.0x</option>
+              <option value="120">4.0x</option>
+            </select>
+          </label>
+          <button type="button" class="tt-btn tt-btn--sm tt-btn--warn btn-bp" id="btnToggleBreakpoint">
+            ○ Set Breakpoint
+          </button>
+        </div>
+      </div>
+
+      <!-- Breakpoint Watch Bar -->
+      <div class="tt-breakpoint-bar">
+        <form id="watchRuleForm" class="tt-watch-form">
+          <span class="tt-watch-title">⚡ Watch Breakpoint:</span>
+          <input type="text" id="watchPathInput" class="tt-input" placeholder="Path (e.g. status, temperatureC)" value="status" aria-label="Watch property path" />
+          <span class="tt-eq">===</span>
+          <input type="text" id="watchValueInput" class="tt-input" placeholder='Value (e.g. "CUSTOMS_HOLD")' value='"CUSTOMS_HOLD"' aria-label="Watch expected value" />
+          <button type="submit" class="tt-btn tt-btn--sm tt-btn--accent">Add Watch</button>
+        </form>
+        <div class="tt-watch-chips" id="watchChips" aria-label="Active watch breakpoint conditions"></div>
+      </div>
+    </section>
+
+    <!-- Inspection Grid: Diff Inspector & State JSON Viewer -->
+    <section class="tt-grid-panels" aria-label="Snapshot Inspection Views">
+      <!-- Left: Diff Inspector -->
+      <div class="tt-panel">
+        <div class="tt-panel-header">
+          <div class="tt-panel-title">
+            <span>🔍 State Diff Inspector</span>
+          </div>
+          <span style="font-size: 0.75rem; color: var(--text-muted);">vs. previous frame</span>
+        </div>
+        <div class="diff-badges-row" id="diffInspectorBadges">
+          <span class="diff-badge diff-badge--root">Root Baseline Frame</span>
+        </div>
+        <div class="diff-list" id="diffInspectorList">
+          <!-- Dynamic diff entries -->
+        </div>
+      </div>
+
+      <!-- Right: State JSON Inspector -->
+      <div class="tt-panel">
+        <div class="tt-panel-header">
+          <div class="tt-panel-title">
+            <span>📦 Raw Snapshot State JSON</span>
+          </div>
+          <span style="font-size: 0.75rem; color: var(--text-muted);">deeply frozen</span>
+        </div>
+        <pre class="tt-code-viewer" id="stateJsonView" tabindex="0">{}</pre>
+      </div>
+    </section>
+
+    <!-- Bottom Grid: Timeline History List & Simulation Triggers -->
+    <section class="tt-grid-bottom" aria-label="Timeline History and Simulation Triggers">
+      <!-- Left: Action History -->
+      <div class="tt-panel">
+        <div class="tt-panel-header">
+          <div class="tt-panel-title">
+            <span>⏱ Snapshot History</span>
+          </div>
+        </div>
+        <div class="history-list" id="actionHistoryList">
+          <!-- History entries rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Right: Live Simulation Triggers -->
+      <div class="tt-panel">
+        <div class="tt-panel-header">
+          <div class="tt-panel-title">
+            <span>🚢 Freight Telemetry Action Simulator</span>
+          </div>
+          <span style="font-size: 0.75rem; color: var(--text-muted);">commits new immutable snapshots</span>
+        </div>
+        <div class="sim-controls-grid">
+          <div class="sim-card">
+            <span class="sim-card-title">📍 Log Waypoint Checkpoint</span>
+            <p class="sim-card-desc">Appends a maritime waypoint to checkpointsPassed and updates coordinates.</p>
+            <button type="button" class="tt-btn tt-btn--sm" id="btnSimWaypoint">Log Checkpoint</button>
+          </div>
+          <div class="sim-card">
+            <span class="sim-card-title">🛂 Customs Hold / Release</span>
+            <p class="sim-card-desc">Toggles clearanceHold boolean and modifies consignment clearance status.</p>
+            <button type="button" class="tt-btn tt-btn--sm" id="btnSimCustoms">Toggle Customs</button>
+          </div>
+          <div class="sim-card">
+            <span class="sim-card-title">❄️ Cold-Chain Temp Spike</span>
+            <p class="sim-card-desc">Simulates a reefer compressor trip spiking pharmaceutical cargo temperature.</p>
+            <button type="button" class="tt-btn tt-btn--sm tt-btn--warn" id="btnSimTempSpike">Trigger Spike</button>
+          </div>
+          <div class="sim-card">
+            <span class="sim-card-title">🏁 Port Discharge &amp; Delivery</span>
+            <p class="sim-card-desc">Finalizes shipment discharge at container terminal with completed handover.</p>
+            <button type="button" class="tt-btn tt-btn--sm tt-btn--accent" id="btnSimDelivery">Finalize Delivery</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Notification Toast -->
+  <div class="tt-toast" id="toastAlert" role="status" aria-live="polite"></div>
+
+  <!-- Isolated Module Script -->
+  <script type="module" src="snapshot-time-travel.js"></script>
+</body>
+</html>

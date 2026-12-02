@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agency Studio — Raft Consensus Simulator</title>
+    <link rel="stylesheet" href="./raft-consensus.css" />
+</head>
+
+<body>
+    <main class="raft-shell">
+        <header class="raft-header">
+            <div>
+                <p class="raft-eyebrow">Agency Studio · Edge Asset Sync</p>
+                <h1>Raft Consensus Cluster Simulator</h1>
+            </div>
+            <div class="raft-metrics">
+                <div class="metric-pill">
+                    <span class="metric-label">Current Term</span>
+                    <strong id="term-counter">0</strong>
+                </div>
+                <div class="metric-pill">
+                    <span class="metric-label">Majority Quorum</span>
+                    <strong id="quorum-counter">3 / 5</strong>
+                </div>
+                <div class="metric-pill">
+                    <span class="metric-label">Active Leader</span>
+                    <strong id="leader-status">Initializing...</strong>
+                </div>
+            </div>
+        </header>
+
+        <section class="control-bar" aria-label="Cluster Controls">
+            <div class="control-group">
+                <label for="cluster-size">Cluster Size</label>
+                <select id="cluster-size">
+                    <option value="3">3 Nodes (Quorum: 2)</option>
+                    <option value="5" selected>5 Nodes (Quorum: 3)</option>
+                </select>
+            </div>
+
+            <div class="control-actions">
+                <button type="button" id="start-election-btn" class="btn btn-purple">
+                    Trigger Election
+                </button>
+                <button type="button" id="send-heartbeat-btn" class="btn btn-gold">
+                    Send Heartbeats
+                </button>
+                <button type="button" id="toggle-partition-btn" class="btn btn-cyan">
+                    Partition Network
+                </button>
+            </div>
+
+            <form id="replicate-form" class="replicate-form">
+                <input type="text" id="studio-command" placeholder="e.g. PUBLISH:BrandKit-v2->CDN"
+                    aria-label="Studio deployment command" required />
+                <button type="submit" class="btn btn-emerald">Replicate Log</button>
+            </form>
+        </section>
+
+        <section class="cluster-stage" aria-label="Cluster Topology">
+            <div id="packet-layer" class="packet-layer" aria-hidden="true"></div>
+            <div id="cluster-grid" class="cluster-grid" data-count="5"></div>
+        </section>
+
+        <section class="panels-grid">
+            <article class="panel">
+                <h2>Log Replication Viewer</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Index</th>
+                                <th>Term</th>
+                                <th>Studio Command</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="log-table-body">
+                            <tr>
+                                <td colspan="4" class="empty-log">
+                                    No studio asset deployments replicated yet.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="panel">
+                <h2>Cluster Event Feed</h2>
+                <ul id="event-feed" class="event-feed"></ul>
+            </article>
+        </section>
+    </main>
+
+    <script type="module" src="./raft-consensus.js"></script>
+</body>
+
+</html>

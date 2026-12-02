@@ -1,0 +1,221 @@
+:root {
+  color-scheme: dark;
+  --bg: #090a0f;
+  --glass: rgba(255, 255, 255, 0.04);
+  --border: rgba(255, 255, 255, 0.12);
+  --accent: #10b981;
+  --accent-soft: rgba(16, 185, 129, 0.2);
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --gutter: 14px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  background-image: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(56, 189, 248, 0.15), transparent);
+  color: var(--text);
+  font: 15px/1.6 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow-x: hidden;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+a { color: #7cd8ba; justify-self: start; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+h1 { font-size: 1.8rem; line-height: 1.2; }
+h2 { font-size: 1rem; }
+h3 { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+p { color: #cbd5e1; overflow-wrap: anywhere; }
+.note { color: #fde68a; font-size: 0.9rem; }
+
+button, textarea { font: inherit; color: inherit; }
+
+button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) { border-color: #7cd8ba; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+:focus-visible { outline: 2px solid #7cd8ba; outline-offset: 2px; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.readout { margin-left: auto; color: var(--muted); font: 0.85rem 'JetBrains Mono', ui-monospace, monospace; }
+
+/* Orientation switch */
+.switch { display: inline-flex; align-items: center; gap: 10px; }
+
+.track {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  border-radius: 999px;
+  background: #334155;
+  transition: background 0.2s ease;
+}
+
+.track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.2s ease;
+}
+
+.switch[aria-checked="true"] .track { background: var(--accent); }
+.switch[aria-checked="true"] .track::after { transform: translateX(16px); }
+
+/* Split container. The first pane takes --split-ratio percent of the space left after the gutter. */
+.split {
+  display: flex;
+  height: clamp(380px, 62vh, 640px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.split[data-orientation="vertical"] { flex-direction: column; height: clamp(520px, 80vh, 820px); }
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  transition: flex-basis 0.25s ease;
+}
+
+.pane-first { flex: 0 0 calc((100% - var(--gutter)) * var(--split-ratio) / 100); }
+.pane-second { flex: 1 1 0; }
+
+.split[data-collapsed="first"] .pane-first,
+.split[data-collapsed="second"] .pane-second { overflow: hidden; }
+
+/* No easing while the pointer is moving, or the pane lags behind the cursor. */
+.split.is-dragging { user-select: none; }
+.split.is-dragging .pane { transition: none; }
+
+.pane-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(9, 10, 15, 0.85);
+  backdrop-filter: blur(8px);
+}
+
+.tag {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pane-body { display: grid; gap: 12px; padding: 16px; }
+
+textarea {
+  width: 100%;
+  min-height: 180px;
+  padding: 10px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #0f172a;
+  font: 0.85rem/1.6 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+
+/* Gutter */
+.gutter {
+  flex: 0 0 var(--gutter);
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.03);
+  border-inline: 1px solid var(--border);
+  cursor: col-resize;
+  touch-action: none;
+  transition: background 0.15s ease;
+}
+
+.split[data-orientation="vertical"] .gutter { border-inline: 0; border-block: 1px solid var(--border); cursor: row-resize; }
+
+.grip {
+  width: 4px;
+  height: 36px;
+  border-radius: 999px;
+  background: #64748b;
+}
+
+.split[data-orientation="vertical"] .grip { width: 36px; height: 4px; }
+
+.gutter:hover,
+.gutter:focus-visible,
+.split.is-dragging .gutter { background: var(--accent-soft); }
+
+.gutter:hover .grip,
+.gutter:focus-visible .grip,
+.split.is-dragging .grip { background: var(--accent); }
+
+.gutter:focus-visible { outline-offset: -2px; }
+
+/* Analysis pane */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.stats div { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.stats dt { color: var(--muted); font-size: 0.8rem; }
+.stats dd { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.bases { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.bases li { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) 3em; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.base { font: 700 0.9rem 'JetBrains Mono', ui-monospace, monospace; }
+.bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.fill { display: block; height: 100%; width: 0; border-radius: inherit; transition: width 0.25s ease; }
+.fill.a { background: #34d399; }
+.fill.c { background: #38bdf8; }
+.fill.g { background: #fbbf24; }
+.fill.t { background: #f472b6; }
+
+pre {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 0.8rem/1.6 'JetBrains Mono', ui-monospace, monospace;
+  color: #cbd5e1;
+}
+
+#status { min-height: 1.6em; color: #86efac; font-size: 0.9rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pane, .track, .track::after, .gutter, .fill { transition: none; }
+}

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sentinel Detection Snippets</title>
+  <link rel="stylesheet" href="copy-code-block.css">
+</head>
+<body>
+  <main>
+    <a href="index.html">&larr; Back to Sentinel</a>
+    <h1>Detection snippets</h1>
+    <p class="lead">Small pieces analysts reuse during triage: a Sigma rule, a log one-liner and a file hash check. Each box copies just the code, without line numbers.</p>
+
+    <div class="view-bar" role="group" aria-label="Code view">
+      <button type="button" class="view-toggle" data-view="hide-numbers" aria-pressed="false">Hide line numbers</button>
+      <button type="button" class="view-toggle" data-view="wrap" aria-pressed="false">Wrap long lines</button>
+    </div>
+
+    <div class="snippets">
+      <section class="snippet" aria-labelledby="sn-sigma">
+        <header class="snippet-bar">
+          <span class="lang-pill">YAML</span>
+          <h2 id="sn-sigma">Encoded PowerShell rule <span class="file">office_encoded_ps.yml</span></h2>
+          <span class="line-total"></span>
+          <div class="copy-wrap">
+            <button type="button" class="copy-btn"><span class="copy-label">Copy</span><span class="sr-only"> Encoded PowerShell rule</span></button>
+            <span class="copied-tip" aria-hidden="true">Copied</span>
+          </div>
+        </header>
+        <pre tabindex="0" role="region" aria-labelledby="sn-sigma"><code data-lang="yaml">title: Encoded PowerShell started by an Office app
+status: experimental
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  parent:
+    ParentImage|endswith:
+      - '\winword.exe'
+      - '\excel.exe'
+  encoded:
+    Image|endswith: '\powershell.exe'
+    CommandLine|contains:
+      - ' -enc '
+      - ' -EncodedCommand '
+  condition: parent and encoded
+level: high
+</code></pre>
+      </section>
+
+      <section class="snippet" aria-labelledby="sn-ssh">
+        <header class="snippet-bar">
+          <span class="lang-pill">Bash</span>
+          <h2 id="sn-ssh">Failed SSH logins by source <span class="file">ssh_failures.sh</span></h2>
+          <span class="line-total"></span>
+          <div class="copy-wrap">
+            <button type="button" class="copy-btn"><span class="copy-label">Copy</span><span class="sr-only"> Failed SSH logins by source</span></button>
+            <span class="copied-tip" aria-hidden="true">Copied</span>
+          </div>
+        </header>
+        <pre tabindex="0" role="region" aria-labelledby="sn-ssh"><code data-lang="bash"># Top 10 source IPs with failed SSH passwords (Debian and Ubuntu log path)
+sudo grep "Failed password" /var/log/auth.log \
+  | awk '{print $(NF-3)}' \
+  | sort | uniq -c | sort -rn | head -n 10
+</code></pre>
+      </section>
+
+      <section class="snippet" aria-labelledby="sn-hash">
+        <header class="snippet-bar">
+          <span class="lang-pill">Python</span>
+          <h2 id="sn-hash">File hash IOC check <span class="file">ioc_hash.py</span></h2>
+          <span class="line-total"></span>
+          <div class="copy-wrap">
+            <button type="button" class="copy-btn"><span class="copy-label">Copy</span><span class="sr-only"> File hash IOC check</span></button>
+            <span class="copied-tip" aria-hidden="true">Copied</span>
+          </div>
+        </header>
+        <pre tabindex="0" role="region" aria-labelledby="sn-hash"><code data-lang="py">import hashlib
+from pathlib import Path
+
+def sha256_of(path, chunk_size=1 &lt;&lt; 20):
+    """Hash a file in 1 MiB chunks, so a large sample never sits in memory at once."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for chunk in iter(lambda: handle.read(chunk_size), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+def matches_ioc(path, ioc_hashes):
+    # IOC feeds mix upper and lower case hex, so compare in lower case.
+    return sha256_of(path) in {value.strip().lower() for value in ioc_hashes}
+
+print(sha256_of("suspicious.bin"))
+</code></pre>
+      </section>
+    </div>
+
+    <p id="copy-live" class="live" role="status"></p>
+  </main>
+  <script type="module" src="copy-code-block.js"></script>
+</body>
+</html>

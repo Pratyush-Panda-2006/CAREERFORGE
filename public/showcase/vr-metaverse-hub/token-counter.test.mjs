@@ -24,3 +24,14 @@ test('VrMetaverseHubTokenAnalyzer - calculateByteSize computes utf-8 byte size',
   assert.equal(analyzer.calculateByteSize('🚀'), 4);
   assert.throws(() => analyzer.calculateByteSize(null), TypeError);
 });
+
+test('vr-metaverse-hub spatial prompt tokenization & byte telemetry (#3440)', () => {
+  const analyzer = new VrMetaverseHubTokenAnalyzer();
+  const prompt = 'Render 60FPS volumetric portal in Neo-Tokyo VR plaza 🕶️';
+  const tokenInfo = analyzer.estimateTokens(prompt);
+
+  assert.ok(tokenInfo.count >= 10);
+  assert.equal(analyzer.getWordCount(prompt), 9);
+  assert.ok(analyzer.calculateByteSize(prompt) > prompt.length);
+});
+

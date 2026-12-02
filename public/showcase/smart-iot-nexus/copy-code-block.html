@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart IoT Nexus - Gateway Code Snippets</title>
+  <link rel="stylesheet" href="copy-code-block.css">
+</head>
+<body>
+  <main class="snip-page">
+    <a href="index.html" class="back-link">&larr; Back to Smart IoT Nexus</a>
+    <header class="snip-header">
+      <h1>Gateway code snippets</h1>
+      <p>Starter code for reading the sensor matrix over MQTT. Every box has line numbers and a copy button that copies only the code, never the numbers.</p>
+    </header>
+
+    <figure class="code-card" data-code-block data-language="python" aria-labelledby="snipPyTitle">
+      <figcaption class="code-head">
+        <span id="snipPyTitle" class="code-title">Telemetry subscriber</span>
+        <span class="lang-pill">Python</span>
+        <span class="line-count" data-line-count></span>
+        <span class="copy-wrap">
+          <button type="button" class="copy-btn"><span class="copy-label">Copy</span><span class="sr-only"> telemetry subscriber code</span></button>
+          <span class="copy-tip" role="status" aria-live="polite"></span>
+        </span>
+      </figcaption>
+      <pre class="code-body"><code>import json
+import paho.mqtt.client as mqtt
+
+BROKER = "gateway.local"
+TOPIC = "nexus/plant-north/+/telemetry"
+
+def on_message(client, userdata, msg):
+    reading = json.loads(msg.payload)
+    if reading["value"] > reading["alert_high"]:
+        print(f"ALERT {msg.topic}: {reading['value']} {reading['unit']}")
+
+client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+client.on_message = on_message
+client.connect(BROKER, 1883, keepalive=60)
+client.subscribe(TOPIC, qos=1)
+client.loop_forever()</code></pre>
+    </figure>
+
+    <figure class="code-card" data-code-block data-language="json" aria-labelledby="snipJsonTitle">
+      <figcaption class="code-head">
+        <span id="snipJsonTitle" class="code-title">Example telemetry payload</span>
+        <span class="lang-pill">JSON</span>
+        <span class="line-count" data-line-count></span>
+        <span class="copy-wrap">
+          <button type="button" class="copy-btn"><span class="copy-label">Copy</span><span class="sr-only"> example telemetry payload</span></button>
+          <span class="copy-tip" role="status" aria-live="polite"></span>
+        </span>
+      </figcaption>
+      <pre class="code-body"><code>{
+  "device": "TP-03",
+  "site": "plant-north",
+  "metric": "temperature",
+  "value": 71.4,
+  "unit": "C",
+  "alert_high": 85,
+  "online": true,
+  "ts": "2026-12-01T08:30:00Z"
+}</code></pre>
+    </figure>
+
+    <figure class="code-card" data-code-block data-language="bash" aria-labelledby="snipShTitle">
+      <figcaption class="code-head">
+        <span id="snipShTitle" class="code-title">Watch the topic from a terminal</span>
+        <span class="lang-pill">Bash</span>
+        <span class="line-count" data-line-count></span>
+        <span class="copy-wrap">
+          <button type="button" class="copy-btn"><span class="copy-label">Copy</span><span class="sr-only"> terminal command</span></button>
+          <span class="copy-tip" role="status" aria-live="polite"></span>
+        </span>
+      </figcaption>
+      <pre class="code-body"><code># Every sensor on Plant North, printed with its topic name
+mosquitto_sub -h gateway.local -p 1883 \
+  -t 'nexus/plant-north/+/telemetry' -v -q 1</code></pre>
+    </figure>
+
+    <p class="snip-note">Copying stays in your browser. If the clipboard is blocked, the code gets selected so you can press Ctrl+C (or Cmd+C) yourself.</p>
+  </main>
+  <script type="module" src="copy-code-block.js"></script>
+</body>
+</html>

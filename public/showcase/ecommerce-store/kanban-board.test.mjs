@@ -45,3 +45,16 @@ test('keeps working when storage is full or unavailable', () => {
   assert.equal(board.saveBoardState(), false);
   assert.equal(new EcommerceStoreKanbanBoard({ storage: null }).saveBoardState(), false);
 });
+
+test('ecommerce-store fulfillment pipeline across kanban columns (#3532)', () => {
+  const board = new EcommerceStoreKanbanBoard({ storage: memory() });
+  const task = board.addTask('Pack Express Order #9012', 'high');
+  assert.equal(task.column, 'Backlog');
+
+  board.moveTask(task.id, 'In Progress');
+  board.moveTask(task.id, 'Review');
+  board.moveTask(task.id, 'Done');
+  board.saveBoardState();
+
+  assert.equal(board.tasks.find(t => t.id === task.id).column, 'Done');
+});

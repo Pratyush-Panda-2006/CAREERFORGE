@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AUTOMATA | Robot Cell Status</title>
+  <link rel="stylesheet" href="status-badge.css">
+</head>
+<body>
+  <main class="fs-shell" data-fleet-status>
+    <a class="fs-back" href="index.html">&larr; Back to AUTOMATA</a>
+    <header class="fs-head">
+      <p class="fs-eyebrow">AUTOMATA | Cell health</p>
+      <h1>Robot cell service status</h1>
+      <p class="fs-lede">Health pills for the three services the arm cell depends on. Change a service's state, ping it and open its metrics to see uptime, latency percentiles and time spent in each state. Pings here are simulated in your browser; nothing is sent over the network.</p>
+    </header>
+
+    <section class="fs-card fs-overview" aria-label="Cell overview">
+      <div class="fs-summary" id="fs-summary" data-state="operational">
+        <span class="fs-dot" aria-hidden="true"><span class="fs-ring"></span></span>
+        <span role="status"><span class="fs-sr">Cell status: </span><span id="fs-summary-text">All systems operational</span></span>
+      </div>
+      <div class="fs-actions">
+        <button type="button" class="fs-btn fs-btn-primary" id="fs-ping-all">Ping all</button>
+        <button type="button" class="fs-btn" id="fs-auto" aria-pressed="false">Auto ping every 3 s</button>
+      </div>
+    </section>
+
+    <ul class="fs-list" id="fs-list" aria-label="Services"></ul>
+
+    <p class="fs-note">Uptime is the share of answered pings over the last 40, leaving out pings taken during maintenance. p50 and p95 are the median and 95th percentile round trip.</p>
+    <p class="fs-sr" id="fs-live" aria-live="polite"></p>
+  </main>
+
+  <template id="fs-service-template">
+    <li class="fs-card fs-service" data-state="operational">
+      <div class="fs-row">
+        <div class="fs-id">
+          <h2 class="fs-name"></h2>
+          <p class="fs-detail"></p>
+        </div>
+        <span class="fs-pill">
+          <span class="fs-dot" aria-hidden="true"><span class="fs-ring"></span></span>
+          <span class="fs-pill-text">Operational</span>
+        </span>
+      </div>
+      <div class="fs-row fs-row-stats">
+        <p><span class="fs-uptime">No pings yet</span> <span class="fs-last"></span></p>
+        <div class="fs-strip" aria-hidden="true"></div>
+      </div>
+      <div class="fs-controls">
+        <label class="fs-state-label">State</label>
+        <select>
+          <option value="operational">Operational</option>
+          <option value="degraded">Degraded</option>
+          <option value="maintenance">Maintenance</option>
+        </select>
+        <button type="button" class="fs-btn fs-ping">Ping</button>
+        <button type="button" class="fs-btn fs-toggle" aria-expanded="false">Metrics <span class="fs-chevron" aria-hidden="true"></span></button>
+      </div>
+      <div class="fs-metrics" hidden>
+        <dl>
+          <div><dt>Uptime</dt><dd data-metric="uptime">No data</dd></div>
+          <div><dt>p50 latency</dt><dd data-metric="p50">n/a</dd></div>
+          <div><dt>p95 latency</dt><dd data-metric="p95">n/a</dd></div>
+          <div><dt>Missed</dt><dd data-metric="missed">0 of 0</dd></div>
+          <div><dt>Time operational</dt><dd data-metric="op">0s</dd></div>
+          <div><dt>Time degraded</dt><dd data-metric="deg">0s</dd></div>
+          <div><dt>Time in maintenance</dt><dd data-metric="mnt">0s</dd></div>
+        </dl>
+      </div>
+    </li>
+  </template>
+  <script type="module" src="status-badge.js"></script>
+</body>
+</html>

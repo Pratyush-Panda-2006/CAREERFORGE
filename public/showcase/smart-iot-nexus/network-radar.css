@@ -1,0 +1,362 @@
+/**
+ * Smart IoT Nexus - Network Quality Monitor Styling
+ */
+
+:root {
+  --iot-cyan: #00e5ff;
+  --iot-dark: #070d14;
+  --iot-card: #0d1926;
+  --iot-field: #04080e;
+  --iot-border: #182e44;
+  --iot-dim: #8fb0cf;
+  --iot-text: #e0f2fe;
+  --iot-green: #34d399;
+  --iot-amber: #fbbf24;
+  --iot-rose: #fb7185;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--iot-dark);
+  color: var(--iot-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+}
+
+.radar-page {
+  --status-color: var(--iot-dim);
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: grid;
+  gap: 20px;
+}
+
+.radar-page[data-status='online'] { --status-color: var(--iot-green); }
+.radar-page[data-status='slow'] { --status-color: var(--iot-amber); }
+.radar-page[data-status='offline'] { --status-color: var(--iot-rose); }
+
+.back-link {
+  color: var(--iot-cyan);
+  justify-self: start;
+}
+
+.radar-header h1 {
+  margin: 0 0 8px;
+  color: var(--iot-cyan);
+  font-size: clamp(1.4rem, 4vw, 1.8rem);
+}
+
+.radar-header p {
+  margin: 0;
+  color: var(--iot-dim);
+}
+
+:focus-visible {
+  outline: 2px solid var(--iot-cyan);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.radar-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 760px) {
+  .radar-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.radar-card {
+  background: var(--iot-card);
+  border: 1px solid var(--iot-border);
+  border-radius: 10px;
+  padding: 20px;
+  min-width: 0;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.card-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+/* Status pill + pulsating beacon */
+.status-pill {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--status-color);
+  color: var(--status-color);
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.beacon {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--status-color);
+}
+
+.beacon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--status-color);
+  animation: beacon-pulse 1.6s ease-out infinite;
+}
+
+.radar-page[data-status='offline'] .beacon::after,
+.radar-page[data-status='checking'] .beacon::after {
+  animation: none;
+}
+
+@keyframes beacon-pulse {
+  from { transform: scale(1); opacity: 0.7; }
+  to { transform: scale(2.8); opacity: 0; }
+}
+
+/* Radial gauge */
+.gauge {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+.gauge-track,
+.gauge-arc {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+
+.gauge-track {
+  stroke: var(--iot-border);
+}
+
+.gauge-arc {
+  stroke: var(--status-color);
+  transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease;
+}
+
+.gauge-ticks text {
+  fill: var(--iot-dim);
+  font-size: 11px;
+}
+
+.gauge-needle {
+  transform-origin: 130px 130px;
+  transform: rotate(-90deg);
+  transition: transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.gauge-needle line {
+  stroke: var(--iot-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.gauge-needle circle {
+  fill: var(--iot-text);
+}
+
+.gauge-readout {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 2.4rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--status-color);
+}
+
+.readout-unit {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--iot-dim);
+}
+
+.status-detail {
+  text-align: center;
+  min-height: 1.5em;
+}
+
+.hint {
+  margin: 8px 0 0;
+  color: var(--iot-dim);
+  font-size: 0.85rem;
+}
+
+.radar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+  margin-top: 16px;
+}
+
+.btn {
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--iot-cyan);
+  color: #000;
+  border: 1px solid var(--iot-cyan);
+}
+
+.btn[aria-busy='true'] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--iot-cyan);
+}
+
+/* Stats + jitter badge */
+.jitter-badge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--iot-field);
+  border: 1px solid var(--iot-border);
+  color: var(--iot-cyan);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 10px;
+}
+
+.stats-grid div {
+  padding: 10px 12px;
+  border: 1px solid var(--iot-border);
+  border-radius: 8px;
+  background: var(--iot-field);
+}
+
+.stats-grid dt {
+  color: var(--iot-dim);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.stats-grid dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sample-strip {
+  margin-top: 16px;
+  height: 64px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 6px;
+  border: 1px solid var(--iot-border);
+  border-radius: 8px;
+  background: var(--iot-field);
+}
+
+.sample-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 18px;
+  border-radius: 2px 2px 0 0;
+  background: var(--iot-green);
+}
+
+.sample-bar.is-slow {
+  background: var(--iot-amber);
+}
+
+.sample-bar.is-failed {
+  background: repeating-linear-gradient(45deg, var(--iot-rose) 0 3px, transparent 3px 6px);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.legend-dot.ok { background: var(--iot-green); }
+.legend-dot.slow { background: var(--iot-amber); }
+.legend-dot.failed { background: var(--iot-rose); }
+
+@media (prefers-reduced-motion: reduce) {
+  .beacon::after {
+    animation: none;
+  }
+
+  .gauge-arc,
+  .gauge-needle {
+    transition: none;
+  }
+}

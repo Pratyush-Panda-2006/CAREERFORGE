@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudPulse - Code Snippets</title>
+  <link rel="stylesheet" href="copy-code-block.css">
+</head>
+<body>
+  <main class="docs">
+    <a href="index.html" class="back-link">&larr; Back to CloudPulse</a>
+    <p class="pill">// QUICKSTART SNIPPETS</p>
+    <h1>Send your first metric</h1>
+    <p class="intro">Three example snippets for the CloudPulse metrics API. <code class="inline">api.example.com</code> is a placeholder host, so swap in your own endpoint and token before running them.</p>
+
+    <section class="code-block" data-code-block data-language="javascript" data-title="send-metric.js" aria-labelledby="title-js">
+      <div class="block-head">
+        <h2 id="title-js" class="file-name">send-metric.js</h2>
+        <span class="lang-pill">JavaScript</span>
+        <div class="copy-wrap">
+          <button type="button" class="copy-btn" data-state="idle" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
+            <span class="copy-text">Copy</span><span class="sr-only"> send-metric.js</span>
+          </button>
+          <span class="copy-tip" aria-hidden="true">Copied to clipboard</span>
+        </div>
+      </div>
+      <pre tabindex="0" role="region" aria-labelledby="title-js"><code>// Report the latency of one request to the metrics API.
+const endpoint = 'https://api.example.com/v1/metrics';
+
+async function reportLatency(service, latencyMs) {
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${process.env.CLOUDPULSE_TOKEN}`,
+    },
+    body: JSON.stringify({ service, metric: 'latency_ms', value: latencyMs }),
+  });
+  if (!response.ok) throw new Error(`Metrics API replied ${response.status}`);
+}
+
+await reportLatency('inference-gateway', 182);
+</code></pre>
+    </section>
+
+    <section class="code-block" data-code-block data-language="bash" data-title="query-latency.sh" aria-labelledby="title-sh">
+      <div class="block-head">
+        <h2 id="title-sh" class="file-name">query-latency.sh</h2>
+        <span class="lang-pill">Bash</span>
+        <div class="copy-wrap">
+          <button type="button" class="copy-btn" data-state="idle" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
+            <span class="copy-text">Copy</span><span class="sr-only"> query-latency.sh</span>
+          </button>
+          <span class="copy-tip" aria-hidden="true">Copied to clipboard</span>
+        </div>
+      </div>
+      <pre tabindex="0" role="region" aria-labelledby="title-sh"><code># Read the p95 latency of one service over the last hour.
+curl --silent --fail \
+  --header "Authorization: Bearer $CLOUDPULSE_TOKEN" \
+  "https://api.example.com/v1/metrics/latency_ms?service=inference-gateway&amp;window=1h&amp;stat=p95"
+</code></pre>
+    </section>
+
+    <section class="code-block" data-code-block data-language="yaml" data-title="alert-rule.yaml" aria-labelledby="title-yaml">
+      <div class="block-head">
+        <h2 id="title-yaml" class="file-name">alert-rule.yaml</h2>
+        <span class="lang-pill">YAML</span>
+        <div class="copy-wrap">
+          <button type="button" class="copy-btn" data-state="idle" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
+            <span class="copy-text">Copy</span><span class="sr-only"> alert-rule.yaml</span>
+          </button>
+          <span class="copy-tip" aria-hidden="true">Copied to clipboard</span>
+        </div>
+      </div>
+      <pre tabindex="0" role="region" aria-labelledby="title-yaml"><code># Page the on-call engineer when p95 latency stays high.
+alert: gateway-latency-high
+service: inference-gateway
+metric: latency_ms
+stat: p95
+threshold_ms: 800
+for: 5m
+notify:
+  - channel: pagerduty
+    severity: high
+</code></pre>
+    </section>
+
+    <p id="copy-status" class="sr-only" role="status"></p>
+  </main>
+
+  <script type="module" src="copy-code-block.js"></script>
+</body>
+</html>

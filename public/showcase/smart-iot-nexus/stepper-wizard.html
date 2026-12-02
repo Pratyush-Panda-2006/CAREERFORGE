@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart IoT Nexus - Sensor Provisioning Wizard</title>
+  <link rel="stylesheet" href="stepper-wizard.css">
+</head>
+<body>
+  <div class="wizard-page">
+    <a href="index.html" class="back-link">&larr; Back to Smart IoT Nexus</a>
+    <header class="wizard-header">
+      <h1>Sensor provisioning wizard</h1>
+      <p>Register a new sensor node in four steps. Each step is checked before you can move on, and the last one builds a provisioning config in your browser. Nothing is sent anywhere.</p>
+    </header>
+
+    <nav class="wizard-steps" aria-label="Wizard steps">
+      <div id="wizardProgress" class="progress-track" role="progressbar" aria-label="Wizard progress"
+        aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
+        <div id="wizardProgressFill" class="progress-fill"></div>
+      </div>
+      <ol class="step-list">
+        <li><button type="button" class="step-pill" data-step="0"><span class="step-dot" aria-hidden="true"><span class="step-num">1</span></span><span class="step-label">Device</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="1"><span class="step-dot" aria-hidden="true"><span class="step-num">2</span></span><span class="step-label">Connectivity</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="2"><span class="step-dot" aria-hidden="true"><span class="step-num">3</span></span><span class="step-label">Thresholds</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="3"><span class="step-dot" aria-hidden="true"><span class="step-num">4</span></span><span class="step-label">Review</span><span class="step-state sr-only"></span></button></li>
+      </ol>
+    </nav>
+
+    <form id="wizardForm" class="wizard-card" novalidate>
+      <div id="wizardBanner" class="wizard-banner" role="alert" hidden>
+        <p><strong>Fix these before moving on:</strong></p>
+        <ul id="wizardBannerList"></ul>
+      </div>
+
+      <section class="wizard-panel" aria-labelledby="panelDeviceTitle">
+        <h2 id="panelDeviceTitle" tabindex="-1">Device</h2>
+        <div class="field">
+          <label for="deviceName">Device name</label>
+          <input id="deviceName" name="deviceName" type="text" maxlength="40" autocomplete="off" required
+            aria-describedby="deviceNameHint deviceNameError">
+          <p id="deviceNameHint" class="hint">3 to 40 characters, e.g. Boiler room probe 2.</p>
+          <p id="deviceNameError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="deviceType">Sensor type</label>
+          <select id="deviceType" name="deviceType" required aria-describedby="deviceTypeError">
+            <option value="">Choose a type</option>
+            <option value="temperature">Temperature probe</option>
+            <option value="vibration">Vibration sensor</option>
+            <option value="pressure">Pressure transducer</option>
+            <option value="flow">Flow meter</option>
+          </select>
+          <p id="deviceTypeError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="serial">Serial number</label>
+          <input id="serial" name="serial" type="text" maxlength="9" autocomplete="off" autocapitalize="characters"
+            spellcheck="false" placeholder="AB12-CD34" required aria-describedby="serialHint serialError">
+          <p id="serialHint" class="hint">Printed on the device label, format AB12-CD34.</p>
+          <p id="serialError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="panelConnectivityTitle" hidden>
+        <h2 id="panelConnectivityTitle" tabindex="-1">Connectivity</h2>
+        <fieldset class="field" aria-describedby="protocolError">
+          <legend>Protocol</legend>
+          <div class="radio-grid">
+            <label class="radio-option"><input id="protocolMqtt" type="radio" name="protocol" value="mqtt"> MQTT <span class="hint">port 1883</span></label>
+            <label class="radio-option"><input id="protocolMqtts" type="radio" name="protocol" value="mqtts"> MQTT over TLS <span class="hint">port 8883</span></label>
+            <label class="radio-option"><input id="protocolCoap" type="radio" name="protocol" value="coap"> CoAP <span class="hint">port 5683</span></label>
+            <label class="radio-option"><input id="protocolLorawan" type="radio" name="protocol" value="lorawan"> LoRaWAN packet forwarder <span class="hint">port 1700</span></label>
+          </div>
+          <p id="protocolError" class="field-error" hidden></p>
+        </fieldset>
+        <div class="field">
+          <label for="gatewayHost">Gateway host</label>
+          <input id="gatewayHost" name="gatewayHost" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+            placeholder="gateway.local" required aria-describedby="gatewayHostHint gatewayHostError">
+          <p id="gatewayHostHint" class="hint">Hostname or IPv4 address of the edge gateway.</p>
+          <p id="gatewayHostError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="port">Port</label>
+          <input id="port" name="port" type="number" inputmode="numeric" min="1" max="65535" step="1" required
+            aria-describedby="portHint portError">
+          <p id="portHint" class="hint">Filled in from the protocol, change it if your gateway uses another one.</p>
+          <p id="portError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="panelThresholdsTitle" hidden>
+        <h2 id="panelThresholdsTitle" tabindex="-1">Thresholds</h2>
+        <div class="field">
+          <label for="sampleInterval">Sample interval (seconds)</label>
+          <input id="sampleInterval" name="sampleInterval" type="number" inputmode="numeric" min="1" max="3600" step="1" value="60"
+            required aria-describedby="sampleIntervalHint sampleIntervalError">
+          <p id="sampleIntervalHint" class="hint">How often the sensor reports, 1 to 3600 seconds.</p>
+          <p id="sampleIntervalError" class="field-error" hidden></p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="alertLow">Low alert threshold <span data-unit></span></label>
+            <input id="alertLow" name="alertLow" type="number" step="any" required aria-describedby="alertLowError">
+            <p id="alertLowError" class="field-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="alertHigh">High alert threshold <span data-unit></span></label>
+            <input id="alertHigh" name="alertHigh" type="number" step="any" required aria-describedby="alertHighError">
+            <p id="alertHighError" class="field-error" hidden></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="panelReviewTitle" hidden>
+        <h2 id="panelReviewTitle" tabindex="-1">Review</h2>
+        <p class="hint">Check the details below. Use Edit to jump back to a step.</p>
+        <div id="reviewSummary" class="review-summary"></div>
+      </section>
+
+      <div class="wizard-nav">
+        <button type="button" id="wizardBack" class="btn btn-secondary">Back</button>
+        <button type="submit" id="wizardNext" class="btn btn-primary">Next</button>
+      </div>
+    </form>
+
+    <section id="wizardResult" class="wizard-card result-card" aria-labelledby="resultTitle" hidden>
+      <h2 id="resultTitle" tabindex="-1">Provisioning config ready</h2>
+      <p class="hint">Built from your answers in this browser. Copy it into your gateway's device registry.</p>
+      <pre id="configOutput" class="config-output" tabindex="0" aria-label="Provisioning config JSON"></pre>
+      <div class="wizard-nav">
+        <button type="button" id="copyConfig" class="btn btn-secondary">Copy JSON</button>
+        <button type="button" id="restartWizard" class="btn btn-primary">Start over</button>
+      </div>
+      <p id="copyStatus" class="hint" role="status"></p>
+    </section>
+  </div>
+
+  <script type="module" src="stepper-wizard.js"></script>
+</body>
+</html>

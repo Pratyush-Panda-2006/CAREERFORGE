@@ -4,16 +4,12 @@
  */
 
 
+import { evaluatePetCompatibility } from './pet-matching.js';
+
+// Retains the numeric API for complete profiles; insufficient/invalid data returns null.
 export function matchPetCompatibility(userLifestyle, petProfile) {
-  let score = 0;
-  if (userLifestyle.hasYard && petProfile.needsYard) score += 30;
-  if (!userLifestyle.hasYard && !petProfile.needsYard) score += 30;
-  if (userLifestyle.activityLevel === petProfile.energyLevel) score += 40;
-  else score += 15;
-  if (userLifestyle.hasKids && petProfile.goodWithKids) score += 30;
-  return Math.min(100, score);
+  return evaluatePetCompatibility(userLifestyle, petProfile).score;
 }
-    
 
 // Client-side UI Interactions
 if (typeof document !== 'undefined') {

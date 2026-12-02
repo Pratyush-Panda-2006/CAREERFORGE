@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PULSE-WOD // Multi-Step WOD Builder Wizard</title>
+  <link rel="stylesheet" href="stepper-wizard.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="wizard-shell">
+    <a href="index.html" class="back-link">&larr; Back to PULSE-WOD Showcase</a>
+
+    <header class="wizard-header">
+      <p class="eyebrow">PULSE-WOD // WORKOUT BUILDER</p>
+      <h1>Multi-Step CrossFit WOD Wizard</h1>
+      <p>Configure your functional HIIT session across gated validation steps, track live progression, and review projected MET calorie burn before launch.</p>
+    </header>
+
+    <nav class="wizard-stepper" aria-label="Workout builder progress">
+      <div
+        id="progressBar"
+        class="progress-track"
+        role="progressbar"
+        aria-label="Wizard step progress"
+        aria-valuemin="1"
+        aria-valuemax="4"
+        aria-valuenow="1"
+      >
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <ol class="step-list">
+        <li>
+          <button type="button" class="step-pill" data-step="0">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">1</span></span>
+            <span class="step-label">Athlete &amp; WOD</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="1">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">2</span></span>
+            <span class="step-label">Intervals &amp; Load</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="2">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">3</span></span>
+            <span class="step-label">Biometrics &amp; Targets</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="3">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">4</span></span>
+            <span class="step-label">Review &amp; Summary</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+      </ol>
+    </nav>
+
+    <form id="wodWizardForm" class="wizard-card" novalidate>
+      <div id="validationBanner" class="validation-banner" role="alert" hidden>
+        <p class="banner-title"><strong>Action required before advancing:</strong></p>
+        <ul id="validationList"></ul>
+      </div>
+
+      <!-- Step 1: Athlete & WOD -->
+      <section class="wizard-panel" aria-labelledby="stepWodTitle">
+        <h2 id="stepWodTitle" tabindex="-1">Step 1: Athlete &amp; WOD Identity</h2>
+
+        <div class="field">
+          <label for="wodName">WOD Title</label>
+          <input
+            id="wodName"
+            name="wodName"
+            type="text"
+            maxlength="40"
+            autocomplete="off"
+            placeholder="e.g. Morning Engine 20"
+            required
+            aria-describedby="wodNameHint wodNameError"
+          />
+          <p id="wodNameHint" class="hint">3–40 characters. Letters, numbers, spaces, dashes, or underscores.</p>
+          <p id="wodNameError" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="modality">Training Modality</label>
+          <select id="modality" name="modality" required aria-describedby="modalityHint modalityError">
+            <option value="">Choose a WOD modality</option>
+            <option value="amrap">AMRAP (As Many Rounds As Possible)</option>
+            <option value="emom">EMOM (Every Minute on the Minute)</option>
+            <option value="tabata">Tabata Sprint Intervals</option>
+            <option value="fortime">For Time Chipper</option>
+          </select>
+          <p id="modalityHint" class="hint">Tabata caps duration at 24 min (20–40s work). EMOM requires work &le; 55s.</p>
+          <p id="modalityError" class="field-error" hidden></p>
+        </div>
+
+        <fieldset class="field" aria-describedby="divisionHint divisionError">
+          <legend>Competition Division</legend>
+          <div class="radio-grid">
+            <label class="radio-option">
+              <input id="divScaled" type="radio" name="division" value="scaled" />
+              <span>Scaled</span>
+              <span class="hint">0.85x load, max 45 min</span>
+            </label>
+            <label class="radio-option">
+              <input id="divRx" type="radio" name="division" value="rx" />
+              <span>Rx (Standard)</span>
+              <span class="hint">1.0x baseline, max 60 min</span>
+            </label>
+            <label class="radio-option">
+              <input id="divRxPlus" type="radio" name="division" value="rx_plus" />
+              <span>Rx+ (Competitive)</span>
+              <span class="hint">1.15x intensity, max 60 min</span>
+            </label>
+          </div>
+          <p id="divisionHint" class="hint">Division governs both intensity scaling and maximum session cap.</p>
+          <p id="divisionError" class="field-error" hidden></p>
+        </fieldset>
+      </section>
+
+      <!-- Step 2: Intervals & Load -->
+      <section class="wizard-panel" aria-labelledby="stepIntervalsTitle" hidden>
+        <h2 id="stepIntervalsTitle" tabindex="-1">Step 2: Intervals &amp; Load</h2>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="durationMin">Time Cap / Duration (min)</label>
+            <input
+              id="durationMin"
+              name="durationMin"
+              type="number"
+              inputmode="numeric"
+              min="4"
+              max="60"
+              step="1"
+              value="20"
+              required
+              aria-describedby="durationMinHint durationMinError"
+            />
+            <p id="durationMinHint" class="hint">4 to 60 minutes (Scaled max 45, Tabata max 24).</p>
+            <p id="durationMinError" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="workSec">Work Interval (sec)</label>
+            <input
+              id="workSec"
+              name="workSec"
+              type="number"
+              inputmode="numeric"
+              min="15"
+              max="180"
+              step="1"
+              value="40"
+              required
+              aria-describedby="workSecHint workSecError"
+            />
+            <p id="workSecHint" class="hint">15 to 180 seconds per work block.</p>
+            <p id="workSecError" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="restSec">Rest Interval (sec)</label>
+            <input
+              id="restSec"
+              name="restSec"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="120"
+              step="1"
+              value="20"
+              required
+              aria-describedby="restSecHint restSecError"
+            />
+            <p id="restSecHint" class="hint">0 to 120 seconds (Tabata requires &ge; 10s).</p>
+            <p id="restSecError" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <p id="intervalPreviewHint" class="preview-pill" role="status"></p>
+      </section>
+
+      <!-- Step 3: Biometrics & Targets -->
+      <section class="wizard-panel" aria-labelledby="stepTargetsTitle" hidden>
+        <h2 id="stepTargetsTitle" tabindex="-1">Step 3: Biometrics &amp; Targets</h2>
+
+        <div class="field">
+          <label for="bodyWeightKg">Athlete Weight (kg)</label>
+          <input
+            id="bodyWeightKg"
+            name="bodyWeightKg"
+            type="number"
+            inputmode="decimal"
+            min="35"
+            max="200"
+            step="0.5"
+            value="75"
+            required
+            aria-describedby="bodyWeightKgHint bodyWeightKgError"
+          />
+          <p id="bodyWeightKgHint" class="hint">Used for MET-based calorie burn projection (35–200 kg).</p>
+          <p id="bodyWeightKgError" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="hrZone">Target Heart-Rate Zone</label>
+          <select id="hrZone" name="hrZone" required aria-describedby="hrZoneHint hrZoneError">
+            <option value="">Select target HR zone</option>
+            <option value="zone2">Zone 2 — Aerobic Base (60–70% HRmax)</option>
+            <option value="zone3">Zone 3 — Tempo Threshold (70–80% HRmax)</option>
+            <option value="zone4" selected>Zone 4 — Anaerobic Power (80–90% HRmax)</option>
+            <option value="zone5">Zone 5 — Max Effort Redline (90–100% HRmax)</option>
+          </select>
+          <p id="hrZoneHint" class="hint">Tabata sprints require Zone 3 or higher intensity.</p>
+          <p id="hrZoneError" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="coachNotes">Coaching Cues <span class="optional">(optional)</span></label>
+          <input
+            id="coachNotes"
+            name="coachNotes"
+            type="text"
+            maxlength="120"
+            placeholder="e.g. Keep wall balls unbroken, pace row at 1:55/500m"
+            aria-describedby="coachNotesHint coachNotesError"
+          />
+          <p id="coachNotesHint" class="hint">Up to 120 characters for movement or pacing notes.</p>
+          <p id="coachNotesError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <!-- Step 4: Review & Summary -->
+      <section class="wizard-panel" aria-labelledby="stepReviewTitle" hidden>
+        <h2 id="stepReviewTitle" tabindex="-1">Step 4: Aggregated Review &amp; Summary</h2>
+        <p class="hint" style="margin-bottom: 12px;">Verify all parameters below. Use Edit to jump back to any step.</p>
+        <div id="reviewProjection" class="projection-banner"></div>
+        <div id="reviewSummary" class="review-list"></div>
+      </section>
+
+      <div class="wizard-nav">
+        <button type="button" id="backBtn" class="btn btn-secondary">Back</button>
+        <button type="submit" id="nextBtn" class="btn btn-primary">Next Step</button>
+      </div>
+    </form>
+
+    <!-- Generated Final Output Card -->
+    <section id="wodResultCard" class="wizard-card result-card" aria-labelledby="resultTitle" hidden>
+      <h2 id="resultTitle" tabindex="-1">WOD Plan Ready</h2>
+      <p class="hint">Compiled locally from your validated wizard configuration.</p>
+
+      <div class="result-metrics">
+        <div class="metric-tile">
+          <span class="metric-label">Projected Burn</span>
+          <strong id="resultCalories" class="metric-value">--</strong>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Effective MET</span>
+          <strong id="resultMet" class="metric-value">--</strong>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Total Rounds</span>
+          <strong id="resultRounds" class="metric-value">--</strong>
+        </div>
+      </div>
+
+      <h3>Session JSON Specification</h3>
+      <pre id="specOutput" class="code-output" tabindex="0" aria-label="WOD JSON Specification"></pre>
+
+      <div class="wizard-nav">
+        <button type="button" id="copySpecBtn" class="btn btn-secondary">Copy JSON Spec</button>
+        <button type="button" id="restartBtn" class="btn btn-primary">Build Another WOD</button>
+      </div>
+      <p id="copyStatus" class="hint" role="status"></p>
+    </section>
+  </div>
+
+  <script type="module" src="stepper-wizard.js"></script>
+</body>
+</html>

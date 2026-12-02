@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>METASPACE // VR Metaverse Hub — In-Browser Vector Similarity Engine</title>
+  <link rel="stylesheet" href="./vector-similarity.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="vs-topbar">
+    <div class="vs-brand">
+      <span class="vs-brand-mark" aria-hidden="true">⚡</span>
+      <span>METASPACE // VECTOR EMBEDDING ENGINE</span>
+    </div>
+    <span class="vs-badge">IN-BROWSER COSINE &amp; L2 TOP-K</span>
+  </header>
+
+  <main class="vs-shell">
+    <section class="vs-hero">
+      <div class="vs-hero-kicker">VR METAVERSE HUB · HIGH-DIMENSIONAL SPATIAL MATCHER</div>
+      <h1>In-Browser Vector Embedding &amp; Cosine Similarity Matcher</h1>
+      <p>
+        Index 8D spatial scene descriptors, avatar haptic profiles, and WebXR node embeddings
+        in memory and execute sub-millisecond Top-K nearest neighbor ranking queries.
+      </p>
+    </section>
+
+    <section class="vs-stats-grid" aria-label="Vector Index Telemetry">
+      <article class="vs-stat-card">
+        <span class="vs-stat-label">Indexed Embeddings</span>
+        <strong class="vs-stat-value" id="stat-vector-count">10</strong>
+      </article>
+      <article class="vs-stat-card">
+        <span class="vs-stat-label">Vector Space</span>
+        <strong class="vs-stat-value" id="stat-dimensions">8D</strong>
+      </article>
+      <article class="vs-stat-card">
+        <span class="vs-stat-label">Query Latency</span>
+        <strong class="vs-stat-value vs-stat-value--cyan" id="stat-latency">0.000 ms</strong>
+      </article>
+      <article class="vs-stat-card">
+        <span class="vs-stat-label">Active Distance Metric</span>
+        <strong class="vs-stat-value" id="stat-active-metric">COSINE</strong>
+      </article>
+    </section>
+
+    <section class="vs-panel" aria-label="Query Vector Controls">
+      <div class="vs-panel-header">
+        <div>
+          <h2>Semantic Spatial Query Controller</h2>
+          <p class="vs-muted">
+            Enter an 8-dimensional target vector (Spatial, Audio, Haptics, Social, Physics, Shaders, Latency, Persistence)
+            or load a preset scene profile.
+          </p>
+        </div>
+        <div class="vs-metric-toggle" role="group" aria-label="Distance Metric Toggle">
+          <button
+            type="button"
+            class="vs-toggle-btn is-active"
+            data-metric="cosine"
+            aria-pressed="true"
+          >
+            Cosine Similarity
+          </button>
+          <button
+            type="button"
+            class="vs-toggle-btn"
+            data-metric="euclidean"
+            aria-pressed="false"
+          >
+            Euclidean Distance
+          </button>
+        </div>
+      </div>
+
+      <div class="vs-presets-row" aria-label="Scene Query Presets">
+        <span class="vs-presets-label">Presets:</span>
+        <button type="button" class="vs-preset-btn" data-preset="social-lounge">Social Lounge</button>
+        <button type="button" class="vs-preset-btn" data-preset="haptic-combat">Haptic Arena</button>
+        <button type="button" class="vs-preset-btn" data-preset="volumetric-render">Volumetric Shaders</button>
+        <button type="button" class="vs-preset-btn" data-preset="acoustic-zen">Spatial Audio Zen</button>
+      </div>
+
+      <div class="vs-controls-grid">
+        <div class="vs-field vs-field--wide">
+          <label for="query-vector-input">Query Embedding Vector (comma-separated)</label>
+          <div class="vs-input-action-row">
+            <input
+              id="query-vector-input"
+              type="text"
+              value="0.92, 0.80, 0.45, 0.95, 0.32, 0.68, 0.87, 0.82"
+              placeholder="e.g. 0.92, 0.80, 0.45, 0.95, 0.32, 0.68, 0.87, 0.82"
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <button type="button" class="vs-btn vs-btn--ghost" id="normalize-query-btn">
+              Normalize L2
+            </button>
+            <button type="button" class="vs-btn vs-btn--primary" id="run-query-btn">
+              Run Top-K
+            </button>
+          </div>
+          <div class="vs-chip-list vs-chip-list--query" id="query-vector-chips" aria-label="Query Vector Dimensions"></div>
+        </div>
+
+        <div class="vs-field">
+          <div class="vs-slider-header">
+            <label for="threshold-slider" id="threshold-label">Min Cosine Similarity Threshold</label>
+            <span class="vs-threshold-badge" id="threshold-value">≥ 0.00</span>
+          </div>
+          <input
+            id="threshold-slider"
+            type="range"
+            min="-1"
+            max="1"
+            step="0.05"
+            value="0"
+          />
+        </div>
+
+        <div class="vs-field vs-field--k">
+          <label for="top-k-input">Top-K Results</label>
+          <input
+            id="top-k-input"
+            type="number"
+            min="1"
+            max="50"
+            value="5"
+          />
+        </div>
+      </div>
+
+      <div class="vs-error-banner" id="query-error" role="alert" hidden></div>
+    </section>
+
+    <section class="vs-panel" aria-label="Top-K Nearest Neighbor Results">
+      <div class="vs-panel-header">
+        <div>
+          <h2>Top-K Nearest Neighbor Ranking</h2>
+          <p class="vs-muted" id="results-summary">Initializing vector index...</p>
+        </div>
+        <button type="button" class="vs-btn vs-btn--ghost" id="reset-index-btn">
+          Reset Default Index
+        </button>
+      </div>
+
+      <div class="vs-table-wrap">
+        <table class="vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">VR Node &amp; Zone</th>
+              <th scope="col">Dimensional Vector Chips</th>
+              <th scope="col">Metric Score</th>
+              <th scope="col">Match Strength</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="vs-empty-state" id="results-empty" hidden>
+        No indexed VR embeddings matched the current threshold filter or query dimensions.
+      </div>
+    </section>
+
+    <section class="vs-panel" aria-label="Add Custom Embedding">
+      <div class="vs-panel-header">
+        <div>
+          <h2>Index Custom Spatial Embedding</h2>
+          <p class="vs-muted">Append or update a vector embedding in the live in-browser index.</p>
+        </div>
+      </div>
+
+      <form id="add-vector-form" class="vs-add-form">
+        <div class="vs-field">
+          <label for="new-vector-id">Node ID</label>
+          <input
+            id="new-vector-id"
+            type="text"
+            placeholder="e.g. CYBER-LOUNGE-99"
+            required
+            autocomplete="off"
+          />
+        </div>
+        <div class="vs-field">
+          <label for="new-vector-zone">Metaverse Zone Metadata</label>
+          <input
+            id="new-vector-zone"
+            type="text"
+            placeholder="e.g. Spatial Lounge"
+            autocomplete="off"
+          />
+        </div>
+        <div class="vs-field vs-field--wide">
+          <label for="new-vector-components">Embedding Components (8D)</label>
+          <input
+            id="new-vector-components"
+            type="text"
+            value="0.88, 0.74, 0.50, 0.90, 0.40, 0.76, 0.85, 0.80"
+            required
+            spellcheck="false"
+            autocomplete="off"
+          />
+        </div>
+        <div class="vs-add-submit">
+          <button type="submit" class="vs-btn vs-btn--primary">Add Embedding</button>
+        </div>
+      </form>
+      <div class="vs-feedback" id="add-vector-feedback" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="vs-footer">
+    <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 · METASPACE VR Metaverse Hub Vector Engine.</p>
+  </footer>
+
+  <script type="module" src="./vector-similarity.js"></script>
+</body>
+</html>

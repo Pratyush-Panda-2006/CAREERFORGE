@@ -95,24 +95,37 @@ class PromoDiscountEngine {
     this.vipFreeShipThreshold = 1200;
   }
 
+  // Invalid lines are ignored. Prices are rounded half-up to cents; quantities
+  // must be positive safe integers. At most 10,000 units are accepted per cart
+  // to bound the per-unit BOGO invoice expansion. Missing prices use catalog metadata.
   normalizeCart(cartInput) {
-    const rawList = Array.isArray(cartInput)
-      ? cartInput
-      : Object.values(cartInput || {});
-
-    return rawList
-      .filter((item) => item && Number(item.qty) > 0 && Number(item.price) >= 0)
-      .map((item) => {
-        const meta = ITEM_META_FALLBACK[item.id] || {};
-        return {
-          id: String(item.id || meta.name || 'item'),
-          name: String(item.name || meta.name || 'Hardware Item'),
-          category: String(item.category || meta.category || 'general').toLowerCase(),
-          price: Number(item.price || meta.price || 0),
-          qty: Math.max(1, Math.floor(Number(item.qty || 1))),
-          img: item.img || meta.img || '📦'
-        };
-      });
+    const rawList = Array.isArray(cartInput) ? cartInput
+      : cartInput && typeof cartInput === 'object' ? Object.values(cartInput) : [];
+    let totalCents = 0;
+    let totalUnits = 0;
+    return rawList.flatMap((item) => {
+      if (!item || typeof item !== 'object') return [];
+      const meta = Object.hasOwn(ITEM_META_FALLBACK, item.id) ? ITEM_META_FALLBACK[item.id] : {};
+      const rawPrice = item.price === undefined ? meta.price : item.price;
+      const numeric = (value) => typeof value === 'number' ||
+        (typeof value === 'string' && value.trim() !== '');
+      if (!numeric(rawPrice) || !numeric(item.qty)) return [];
+      const price = Number(rawPrice);
+      const qty = Number(item.qty);
+      const cents = Math.round((price + Number.EPSILON) * 100);
+      const lineCents = cents * qty;
+      if (!Number.isFinite(price) || price < 0 || !Number.isSafeInteger(qty) || qty <= 0 ||
+          !Number.isSafeInteger(cents) || !Number.isSafeInteger(lineCents) ||
+          !Number.isSafeInteger(totalCents + lineCents) || totalUnits + qty > 10000) return [];
+      totalCents += lineCents;
+      totalUnits += qty;
+      return [{
+        id: String(item.id || meta.name || 'item'),
+        name: String(item.name || meta.name || 'Hardware Item'),
+        category: String(item.category || meta.category || 'general').toLowerCase(),
+        price: cents / 100, qty, img: item.img || meta.img || '📦'
+      }];
+    });
   }
 
   evaluateTierDiscount(subtotal) {
@@ -274,6 +287,8 @@ class PromoDiscountEngine {
       }
       discountAmount = Math.round(discountAmount * 100) / 100;
     }
+
+    discountAmount = Math.min(eligibleSubtotal, Math.max(0, Math.round(discountAmount * 100) / 100));
 
     return {
       valid: true,

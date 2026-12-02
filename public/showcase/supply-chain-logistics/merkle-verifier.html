@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supply Chain Logistics — Merkle Tree Cryptographic Proof Verifier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="merkle-verifier.css" />
+</head>
+<body>
+  <div class="mv-shell">
+    <nav class="mv-nav">
+      <a href="index.html" class="mv-back-link">&larr; Return to Supply Chain Logistics Showcase</a>
+    </nav>
+
+    <header class="mv-header">
+      <div class="mv-brand-group">
+        <span class="mv-tag">// SUPPLY CHAIN LOGISTICS · CRYPTOGRAPHIC INTEGRITY ENGINE</span>
+        <h1>Merkle Tree Data Integrity &amp; Proof Verifier</h1>
+        <p>SHA-256 balanced binary hash tree builder, audit path generator, and sub-millisecond inclusion verifier for cargo manifests, bill-of-lading (BOL) records, and cold-chain telemetry.</p>
+      </div>
+      <div class="mv-root-pill-wrap">
+        <span class="mv-pill-caption">TRUSTED MERKLE ROOT</span>
+        <div id="rootStatusPill" class="root-pill root-pill--verified" role="status" aria-live="polite">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span id="rootPillState">VERIFIED</span>
+          <code id="rootPillHash" class="mono">—</code>
+        </div>
+      </div>
+    </header>
+
+    <main class="mv-grid">
+      <!-- Dataset Input Container -->
+      <section class="mv-card dataset-panel" aria-labelledby="datasetHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="datasetHeading">Shipment Dataset Input</h2>
+            <p class="card-subtitle">Enter one freight consignment or BOL record per line to compute SHA-256 leaf hashes.</p>
+          </div>
+          <div class="preset-group" aria-label="Sample datasets">
+            <button type="button" class="btn btn-ghost btn-sm" data-preset="bol4">4 BOL Batch</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-preset="coldChain5">5 Sensor (Odd)</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-preset="intermodal8">8 Port Global</button>
+          </div>
+        </div>
+
+        <label class="field-label" for="datasetInput">Cargo Manifest Records (1 record per line)</label>
+        <textarea
+          id="datasetInput"
+          class="dataset-textarea mono"
+          rows="6"
+          spellcheck="false"
+          placeholder="BOL-9021 | ROTTERDAM -> SINGAPORE | 40FT-CONTAINER | MSCU-782910-2"
+        ></textarea>
+
+        <div class="dataset-actions">
+          <div class="quick-add-row">
+            <input
+              id="quickRecordInput"
+              type="text"
+              class="text-input mono"
+              placeholder="Append new waypoint or pallet record..."
+              aria-label="Append new waypoint or pallet record"
+            />
+            <button type="button" id="appendRecordBtn" class="btn btn-secondary">Add Record</button>
+          </div>
+          <button type="button" id="buildTreeBtn" class="btn btn-primary">Build Merkle Tree</button>
+        </div>
+
+        <div class="leaf-selector-block">
+          <div class="selector-head">
+            <span class="field-label">Select Target Leaf to Prove &amp; Audit</span>
+            <span id="leafCountMeta" class="mono muted-meta">0 leaves</span>
+          </div>
+          <div id="leafChipList" class="leaf-chip-list" role="listbox" aria-label="Merkle tree leaves"></div>
+        </div>
+      </section>
+
+      <!-- Proof Verification Status Card -->
+      <section id="verificationCard" class="mv-card status-card status-card--verified" aria-labelledby="verificationHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="verificationHeading">Proof Verification Status</h2>
+            <p class="card-subtitle">Cryptographic inclusion verification &amp; tamper simulation console.</p>
+          </div>
+          <span id="verifyBadge" class="verify-badge verify-badge--verified">PROOF VALID</span>
+        </div>
+
+        <div class="metrics-strip">
+          <div class="metric-tile">
+            <span class="metric-label">VERIFY LATENCY</span>
+            <span id="verifyTimeValue" class="metric-value mono">0.000 ms</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">AUDIT PATH STEPS</span>
+            <span id="proofLengthValue" class="metric-value mono">0</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">TREE DEPTH</span>
+            <span id="treeDepthValue" class="metric-value mono">0</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">BUILD TIME</span>
+            <span id="buildTimeValue" class="metric-value mono">0.000 ms</span>
+          </div>
+        </div>
+
+        <div class="tamper-controls">
+          <div class="payload-header">
+            <label class="field-label" for="auditedLeafInput">
+              Audited Leaf Payload: <strong id="selectedLeafLabel">Leaf #0</strong>
+            </label>
+            <span id="tamperFlag" class="tamper-flag" hidden>MODIFIED DATA</span>
+          </div>
+          <input
+            id="auditedLeafInput"
+            type="text"
+            class="text-input mono"
+            spellcheck="false"
+            aria-label="Audited leaf payload"
+          />
+          <div class="tamper-buttons">
+            <button type="button" id="simulateTamperBtn" class="btn btn-danger btn-sm">Simulate Tamper</button>
+            <button type="button" id="restoreLeafBtn" class="btn btn-secondary btn-sm" disabled>Restore Authentic</button>
+          </div>
+        </div>
+
+        <div class="hash-comparison">
+          <div class="hash-row">
+            <span class="hash-key">Leaf SHA-256 Digest</span>
+            <code id="leafHashDisplay" class="hash-val mono">—</code>
+          </div>
+          <div class="hash-row">
+            <span class="hash-key">Reconstructed Candidate Root</span>
+            <code id="reconstructedRootDisplay" class="hash-val hash-val--match mono">—</code>
+          </div>
+          <div class="hash-row">
+            <span class="hash-key">Expected Trusted Root</span>
+            <code id="expectedRootDisplay" class="hash-val mono">—</code>
+          </div>
+        </div>
+
+        <div>
+          <span class="field-label">Cryptographic Audit Path (Sibling Hashes)</span>
+          <ul id="auditPathList" class="audit-path-list"></ul>
+        </div>
+      </section>
+
+      <!-- Tree Depth Visualizer -->
+      <section class="mv-card tree-panel" aria-labelledby="treeHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="treeHeading">Hierarchical Binary Merkle Tree Visualizer</h2>
+            <p class="card-subtitle">Visual graph with hierarchical node connector lines, audit siblings, and root consensus.</p>
+          </div>
+          <div class="tree-legend">
+            <div class="legend-item"><span class="swatch swatch--verified"></span> Verified Root/Path</div>
+            <div class="legend-item"><span class="swatch swatch--target"></span> Audited Target Leaf</div>
+            <div class="legend-item"><span class="swatch swatch--sibling"></span> Audit Sibling</div>
+            <div class="legend-item"><span class="swatch swatch--tampered"></span> Tampered Invariant</div>
+          </div>
+        </div>
+
+        <div class="tree-viewport">
+          <div id="treeCanvas" class="tree-canvas">
+            <svg id="treeConnectors" class="tree-connectors" aria-hidden="true"></svg>
+            <div id="treeLevels" class="tree-levels"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { SupplyChainLogisticsMerkleEngine } from './merkle-verifier.js';
+
+    const PRESETS = {
+      bol4: [
+        'BOL-8012-A | ROTTERDAM -> NEW YORK | MSCU-902182-1 | 22,400 KG PHARMA',
+        'BOL-8012-B | HAMBURG -> SHANGHAI | COSU-482019-4 | 18,750 KG AUTO-PARTS',
+        'BOL-8012-C | ANTWERP -> BUSAN | CMAU-339102-8 | 26,100 KG CHEMICALS',
+        'BOL-8012-D | SINGAPORE -> LOS ANGELES | ONEU-772810-0 | 14,200 KG ELECTRONICS'
+      ],
+      coldChain5: [
+        'RFID-SCAN-01 | WAREHOUSE-COLD-ROOM-A | PALLET-0912 | -21.4°C [NOMINAL]',
+        'RFID-SCAN-02 | REEFER-TRUCK-T404 | PALLET-0913 | -20.8°C [NOMINAL]',
+        'RFID-SCAN-03 | PORT-QUAY-GANTRY-G2 | PALLET-0914 | -19.9°C [NOMINAL]',
+        'RFID-SCAN-04 | VESSEL-HOLD-BERTH-4 | PALLET-0915 | -22.1°C [NOMINAL]',
+        'RFID-SCAN-05 | DEST-CONTAINER-TERMINAL | PALLET-0916 | -20.5°C [NOMINAL]'
+      ],
+      intermodal8: [
+        'WAYBILL-01 | PORT OF ROTTERDAM (NLRTM) | CUSTOMS-ENTRY #88201',
+        'WAYBILL-02 | PORT OF ANTWERP (BEANR) | FEEDER BARGE DISPATCH #419',
+        'WAYBILL-03 | PORT OF SINGAPORE (SGSIN) | TRANSSHIPMENT CLEARED #092',
+        'WAYBILL-04 | PORT OF SHANGHAI (CNSHA) | CRANE LIFT APPOINTMENT #771',
+        'WAYBILL-05 | PORT OF BUSAN (KRPUS) | RAIL INTERMODAL HANDOVER #603',
+        'WAYBILL-06 | PORT OF DUBAI (AEDXB) | FREE ZONE INSPECTION #114',
+        'WAYBILL-07 | PORT OF LOS ANGELES (USLAX) | INLAND TRUCK GATEPASS #329',
+        'WAYBILL-08 | PORT OF HAMBURG (DEHAM) | BONDED RE-EXPORT MANIFEST #558'
+      ]
+    };
+
+    const engine = new SupplyChainLogisticsMerkleEngine();
+
+    const datasetInput = document.getElementById('datasetInput');
+    const quickRecordInput = document.getElementById('quickRecordInput');
+    const appendRecordBtn = document.getElementById('appendRecordBtn');
+    const buildTreeBtn = document.getElementById('buildTreeBtn');
+    const leafChipList = document.getElementById('leafChipList');
+    const leafCountMeta = document.getElementById('leafCountMeta');
+
+    const rootStatusPill = document.getElementById('rootStatusPill');
+    const rootPillState = document.getElementById('rootPillState');
+    const rootPillHash = document.getElementById('rootPillHash');
+
+    const verificationCard = document.getElementById('verificationCard');
+    const verifyBadge = document.getElementById('verifyBadge');
+    const verifyTimeValue = document.getElementById('verifyTimeValue');
+    const proofLengthValue = document.getElementById('proofLengthValue');
+    const treeDepthValue = document.getElementById('treeDepthValue');
+    const buildTimeValue = document.getElementById('buildTimeValue');
+
+    const selectedLeafLabel = document.getElementById('selectedLeafLabel');
+    const tamperFlag = document.getElementById('tamperFlag');
+    const auditedLeafInput = document.getElementById('auditedLeafInput');
+    const simulateTamperBtn = document.getElementById('simulateTamperBtn');
+    const restoreLeafBtn = document.getElementById('restoreLeafBtn');
+
+    const leafHashDisplay = document.getElementById('leafHashDisplay');
+    const reconstructedRootDisplay = document.getElementById('reconstructedRootDisplay');
+    const expectedRootDisplay = document.getElementById('expectedRootDisplay');
+    const auditPathList = document.getElementById('auditPathList');
+
+    const treeCanvas = document.getElementById('treeCanvas');
+    const treeLevels = document.getElementById('treeLevels');
+    const treeConnectors = document.getElementById('treeConnectors');
+
+    let selectedIndex = 0;
+    let activeProof = [];
+    let isTamperedMode = false;
+
+    function shortHash(hash) {
+      if (!hash || hash.length < 16) return hash || '—';
+      return `${hash.slice(0, 8)}…${hash.slice(-6)}`;
+    }
+
+    function formatLatency(ms) {
+      return `${ms.toFixed(3)} ms`;
+    }
+
+    function parseDatasetLines() {
+      return datasetInput.value
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+    }
+
+    function mutatePayloadForTamper(raw) {
+      if (raw.includes('-20.') || raw.includes('-21.') || raw.includes('-19.') || raw.includes('-22.')) {
+        return raw.replace(/-\d+\.\d+°C/, '+14.2°C [COLD_CHAIN_BREACH]');
+      }
+      if (/\b\d{1,3}(,\d{3})*\s*KG\b/i.test(raw)) {
+        return raw.replace(/\b(\d{1,3}(?:,\d{3})*)\s*KG\b/i, '99,999 KG [WEIGHT_TAMPERED]');
+      }
+      if (raw.includes('[TAMPERED]')) {
+        return `${raw} #2`;
+      }
+      return `${raw} [TAMPERED]`;
+    }
+
+    function renderLeafChips() {
+      leafChipList.innerHTML = '';
+      leafCountMeta.textContent = `${engine.leaves.length} ${engine.leaves.length === 1 ? 'leaf' : 'leaves'}`;
+
+      engine.leaves.forEach((leaf, idx) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `leaf-chip${idx === selectedIndex ? ' is-selected' : ''}`;
+        chip.setAttribute('role', 'option');
+        chip.setAttribute('aria-selected', String(idx === selectedIndex));
+
+        const idxSpan = document.createElement('span');
+        idxSpan.className = 'leaf-chip-index mono';
+        idxSpan.textContent = `#${idx}`;
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'leaf-chip-text';
+        textSpan.textContent = String(leaf);
+
+        chip.append(idxSpan, textSpan);
+        chip.addEventListener('click', () => {
+          selectLeaf(idx);
+        });
+        leafChipList.appendChild(chip);
+      });
+    }
+
+    function getActivePathIndices() {
+      const targetCoords = new Set();
+      const siblingCoords = new Set();
+      let cursor = selectedIndex;
+
+      for (const step of activeProof) {
+        targetCoords.add(`${step.level}:${cursor}`);
+        siblingCoords.add(`${step.level}:${step.siblingIndex}`);
+        cursor = Math.floor(cursor / 2);
+      }
+
+      targetCoords.add(`${engine.getDepth()}:0`);
+      return { targetCoords, siblingCoords };
+    }
+
+    function drawTreeConnectors(verified) {
+      const canvasRect = treeCanvas.getBoundingClientRect();
+      const width = treeCanvas.scrollWidth;
+      const height = treeCanvas.scrollHeight;
+
+      treeConnectors.setAttribute('width', String(width));
+      treeConnectors.setAttribute('height', String(height));
+      treeConnectors.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      treeConnectors.innerHTML = '';
+
+      const { targetCoords, siblingCoords } = getActivePathIndices();
+      const structure = engine.getTreeStructure();
+
+      for (let r = 0; r < structure.levels.length - 1; r++) {
+        const parents = structure.levels[r];
+        const children = structure.levels[r + 1];
+
+        parents.forEach((parentNode) => {
+          const parentEl = treeLevels.querySelector(
+            `[data-node-key="${parentNode.level}:${parentNode.index}"]`
+          );
+          if (!parentEl) return;
+
+          const pRect = parentEl.getBoundingClientRect();
+          const startX = pRect.left - canvasRect.left + pRect.width / 2;
+          const startY = pRect.bottom - canvasRect.top;
+
+          const leftIdx = parentNode.index * 2;
+          const rightIdx = Math.min(leftIdx + 1, children.length - 1);
+          const childIndices = leftIdx === rightIdx ? [leftIdx] : [leftIdx, rightIdx];
+
+          childIndices.forEach((cIdx) => {
+            const childNode = children[cIdx];
+            if (!childNode) return;
+            const childEl = treeLevels.querySelector(
+              `[data-node-key="${childNode.level}:${childNode.index}"]`
+            );
+            if (!childEl) return;
+
+            const cRect = childEl.getBoundingClientRect();
+            const endX = cRect.left - canvasRect.left + cRect.width / 2;
+            const endY = cRect.top - canvasRect.top;
+            const midY = startY + (endY - startY) * 0.5;
+
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute(
+              'd',
+              `M ${startX} ${startY} L ${startX} ${midY} L ${endX} ${midY} L ${endX} ${endY}`
+            );
+
+            const childKey = `${childNode.level}:${childNode.index}`;
+            const parentKey = `${parentNode.level}:${parentNode.index}`;
+            let cls = 'connector-line';
+
+            if (targetCoords.has(childKey) && targetCoords.has(parentKey)) {
+              cls += verified ? ' connector-line--verified' : ' connector-line--tampered';
+            } else if (siblingCoords.has(childKey) && targetCoords.has(parentKey)) {
+              cls += ' connector-line--proof';
+            }
+
+            path.setAttribute('class', cls);
+            treeConnectors.appendChild(path);
+          });
+        });
+      }
+    }
+
+    function renderTree(verified) {
+      const structure = engine.getTreeStructure();
+      const { targetCoords, siblingCoords } = getActivePathIndices();
+      treeLevels.innerHTML = '';
+
+      structure.levels.forEach((levelNodes) => {
+        const rowWrap = document.createElement('div');
+        rowWrap.className = 'tree-level-row';
+
+        const levelMeta = document.createElement('div');
+        levelMeta.className = 'level-label mono';
+        const lvlNum = levelNodes[0].level;
+        levelMeta.textContent =
+          lvlNum === structure.depth
+            ? `L${lvlNum} · ROOT`
+            : lvlNum === 0
+              ? `L0 · LEAVES`
+              : `L${lvlNum}`;
+        rowWrap.appendChild(levelMeta);
+
+        const nodesWrap = document.createElement('div');
+        nodesWrap.className = 'tree-nodes-row';
+
+        levelNodes.forEach((node) => {
+          const key = `${node.level}:${node.index}`;
+          const nodeEl = document.createElement(node.isLeaf ? 'button' : 'div');
+          if (node.isLeaf) nodeEl.type = 'button';
+
+          let stateClass = '';
+          if (node.isLeaf && node.index === selectedIndex) {
+            stateClass = verified ? ' tree-node--target' : ' tree-node--tampered';
+          } else if (targetCoords.has(key)) {
+            stateClass = verified ? ' tree-node--verified' : ' tree-node--tampered';
+          } else if (siblingCoords.has(key)) {
+            stateClass = ' tree-node--sibling';
+          }
+
+          nodeEl.className = `tree-node${node.isRoot ? ' tree-node--root' : ''}${node.isLeaf ? ' tree-node--leaf' : ''}${stateClass}`;
+          nodeEl.dataset.nodeKey = key;
+
+          const badge = document.createElement('span');
+          badge.className = 'node-badge mono';
+          if (node.isRoot) {
+            badge.textContent = 'ROOT';
+          } else if (node.isLeaf) {
+            badge.textContent = `LEAF #${node.index}`;
+          } else {
+            badge.textContent = `N${node.level}.${node.index}`;
+          }
+
+          const hashEl = document.createElement('code');
+          hashEl.className = 'node-hash mono';
+          hashEl.textContent = shortHash(node.hash);
+          hashEl.title = node.hash;
+
+          nodeEl.append(badge, hashEl);
+
+          if (node.isLeaf) {
+            const sub = document.createElement('span');
+            sub.className = 'node-sub';
+            sub.textContent = String(node.rawLeaf);
+            sub.title = String(node.rawLeaf);
+            nodeEl.appendChild(sub);
+
+            nodeEl.addEventListener('click', () => {
+              selectLeaf(node.index);
+            });
+          } else if (node.isOddTrailing) {
+            const dupTag = document.createElement('span');
+            dupTag.className = 'node-sub mono';
+            dupTag.textContent = 'paired self-mirror';
+            nodeEl.appendChild(dupTag);
+          }
+
+          nodesWrap.appendChild(nodeEl);
+        });
+
+        rowWrap.appendChild(nodesWrap);
+        treeLevels.appendChild(rowWrap);
+      });
+
+      requestAnimationFrame(() => drawTreeConnectors(verified));
+    }
+
+    function runVerificationAndRender() {
+      const expectedRoot = engine.getRootHash();
+      if (!expectedRoot) return;
+
+      const candidateLeaf = auditedLeafInput.value;
+      const authenticLeaf = String(engine.leaves[selectedIndex]);
+      isTamperedMode = candidateLeaf !== authenticLeaf;
+
+      const isValid = engine.verifyProof(candidateLeaf, activeProof, expectedRoot);
+      const trace = engine.traceVerificationPath(candidateLeaf, activeProof);
+      const leafHash = trace[0] || '—';
+      const reconstructedRoot = trace[trace.length - 1] || '—';
+
+      // Root status pill
+      rootStatusPill.classList.toggle('root-pill--verified', isValid);
+      rootStatusPill.classList.toggle('root-pill--tampered', !isValid);
+      rootPillState.textContent = isValid ? 'VERIFIED' : 'TAMPER DETECTED';
+      rootPillHash.textContent = shortHash(expectedRoot);
+      rootPillHash.title = expectedRoot;
+
+      // Status card highlights
+      verificationCard.classList.toggle('status-card--verified', isValid);
+      verificationCard.classList.toggle('status-card--tampered', !isValid);
+      verifyBadge.classList.toggle('verify-badge--verified', isValid);
+      verifyBadge.classList.toggle('verify-badge--tampered', !isValid);
+      verifyBadge.textContent = isValid ? 'PROOF VALID' : 'TAMPERED / INVALID';
+
+      verifyTimeValue.textContent = formatLatency(engine.lastVerificationTimeMs);
+      proofLengthValue.textContent = String(activeProof.length);
+      treeDepthValue.textContent = String(engine.getDepth());
+      buildTimeValue.textContent = formatLatency(engine.lastBuildTimeMs);
+
+      selectedLeafLabel.textContent = `Leaf #${selectedIndex}`;
+      tamperFlag.hidden = !isTamperedMode;
+      restoreLeafBtn.disabled = !isTamperedMode;
+
+      leafHashDisplay.textContent = leafHash;
+      reconstructedRootDisplay.textContent = reconstructedRoot;
+      expectedRootDisplay.textContent = expectedRoot;
+      reconstructedRootDisplay.classList.toggle('hash-val--match', isValid);
+      reconstructedRootDisplay.classList.toggle('hash-val--mismatch', !isValid);
+
+      auditPathList.innerHTML = '';
+      if (activeProof.length === 0) {
+        const emptyItem = document.createElement('li');
+        emptyItem.className = 'audit-step audit-step--empty mono';
+        emptyItem.textContent = 'Single-leaf tree (depth 0): leaf hash equals Merkle root directly.';
+        auditPathList.appendChild(emptyItem);
+      } else {
+        activeProof.forEach((step, idx) => {
+          const item = document.createElement('li');
+          item.className = 'audit-step';
+
+          const meta = document.createElement('span');
+          meta.className = `step-dir step-dir--${step.position} mono`;
+          meta.textContent = `STEP ${idx + 1} · LEVEL ${step.level} · ${step.position.toUpperCase()} SIBLING`;
+
+          const digest = document.createElement('code');
+          digest.className = 'step-hash mono';
+          digest.textContent = step.hash;
+
+          item.append(meta, digest);
+          auditPathList.appendChild(item);
+        });
+      }
+
+      renderTree(isValid);
+    }
+
+    function selectLeaf(index) {
+      if (index < 0 || index >= engine.leaves.length) return;
+      selectedIndex = index;
+      activeProof = engine.generateProof(selectedIndex);
+      auditedLeafInput.value = String(engine.leaves[selectedIndex]);
+      isTamperedMode = false;
+      renderLeafChips();
+      runVerificationAndRender();
+    }
+
+    function buildFromTextarea() {
+      const records = parseDatasetLines();
+      if (records.length === 0) {
+        return;
+      }
+      engine.buildTree(records);
+      selectedIndex = Math.min(selectedIndex, records.length - 1);
+      selectLeaf(selectedIndex);
+    }
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const presetKey = btn.getAttribute('data-preset');
+        const rows = PRESETS[presetKey] || PRESETS.bol4;
+        datasetInput.value = rows.join('\n');
+        selectedIndex = 0;
+        buildFromTextarea();
+      });
+    });
+
+    appendRecordBtn.addEventListener('click', () => {
+      const value = quickRecordInput.value.trim();
+      if (!value) return;
+      const lines = parseDatasetLines();
+      lines.push(value);
+      datasetInput.value = lines.join('\n');
+      quickRecordInput.value = '';
+      selectedIndex = lines.length - 1;
+      buildFromTextarea();
+    });
+
+    quickRecordInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        appendRecordBtn.click();
+      }
+    });
+
+    buildTreeBtn.addEventListener('click', () => {
+      buildFromTextarea();
+    });
+
+    auditedLeafInput.addEventListener('input', () => {
+      runVerificationAndRender();
+    });
+
+    simulateTamperBtn.addEventListener('click', () => {
+      if (engine.leaves.length === 0) return;
+      const authentic = String(engine.leaves[selectedIndex]);
+      auditedLeafInput.value = mutatePayloadForTamper(
+        auditedLeafInput.value === authentic ? authentic : auditedLeafInput.value
+      );
+      runVerificationAndRender();
+    });
+
+    restoreLeafBtn.addEventListener('click', () => {
+      if (engine.leaves.length === 0) return;
+      auditedLeafInput.value = String(engine.leaves[selectedIndex]);
+      runVerificationAndRender();
+    });
+
+    window.addEventListener('resize', () => {
+      if (engine.getRootHash()) {
+        const isValid = engine.verifyProof(auditedLeafInput.value, activeProof, engine.getRootHash());
+        drawTreeConnectors(isValid);
+      }
+    });
+
+    // Initialize with default 4 BOL batch
+    datasetInput.value = PRESETS.bol4.join('\n');
+    buildFromTextarea();
+  </script>
+</body>
+</html>

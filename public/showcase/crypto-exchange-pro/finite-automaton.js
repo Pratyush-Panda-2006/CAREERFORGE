@@ -1,0 +1,1732 @@
+/**
+ * Crypto Exchange Pro - Regex-to-NFA/DFA State Machine Compiler & Visualizer
+ *
+ * Implements:
+ * 1. Formal regular expression recursive-descent parser (AST)
+ * 2. Thompson's construction (AST -> NFA with explicit epsilon transitions)
+ * 3. Powerset subset construction (NFA -> deterministic DFA with subset tracking)
+ * 4. Interactive character-by-character debugger & SVG state diagram visualizer
+ */
+
+export const EPSILON = 'ε';
+
+export const AUTOMATON_MODES = Object.freeze({
+  NFA: 'nfa',
+  DFA: 'dfa'
+});
+
+const WORD_CHARS = buildCharRange('0', '9')
+  .concat(buildCharRange('A', 'Z'))
+  .concat(['_'])
+  .concat(buildCharRange('a', 'z'));
+const DIGIT_CHARS = buildCharRange('0', '9');
+const SPACE_CHARS = [' ', '\t'];
+const OTHER_SENTINEL = '\uFFFF';
+
+const PRESET_EXAMPLES = [
+  { label: 'Ticker Pair', regex: '(BTC|ETH)-(USD|USDT)', test: 'BTC-USDT' },
+  { label: 'Order Command', regex: '(BUY|SELL) [0-9]+', test: 'BUY 420' },
+  { label: 'Hex Address', regex: '0x[0-9a-f]+', test: '0x9f3a' },
+  { label: 'Ends with abb', regex: '(a|b)*abb', test: 'ababb' },
+  { label: 'Epsilon a*b?', regex: 'a*b?', test: 'aaab' },
+  { label: 'Binary 101', regex: '(0|1)*101', test: '01101' }
+];
+
+function buildCharRange(startChar, endChar) {
+  const start = startChar.charCodeAt(0);
+  const end = endChar.charCodeAt(0);
+  if (start > end) {
+    throw new SyntaxError(`Invalid character range '${startChar}-${endChar}'`);
+  }
+  const chars = [];
+  for (let code = start; code <= end; code += 1) {
+    chars.push(String.fromCharCode(code));
+  }
+  return chars;
+}
+
+function formatSymbolList(symbols) {
+  const unique = Array.from(new Set(symbols));
+  if (unique.length <= 1) {
+    return unique[0] ?? '';
+  }
+
+  const specials = unique.filter((sym) => sym === EPSILON || sym.length > 1);
+  const singles = unique
+    .filter((sym) => sym !== EPSILON && sym.length === 1)
+    .sort((a, b) => a.charCodeAt(0) - b.charCodeAt(0));
+
+  const compressed = [];
+  let idx = 0;
+  while (idx < singles.length) {
+    const runStart = idx;
+    while (
+      idx + 1 < singles.length &&
+      singles[idx + 1].charCodeAt(0) === singles[idx].charCodeAt(0) + 1
+    ) {
+      idx += 1;
+    }
+    const runLen = idx - runStart + 1;
+    if (runLen >= 3) {
+      compressed.push(`${singles[runStart]}-${singles[idx]}`);
+    } else {
+      for (let j = runStart; j <= idx; j += 1) {
+        compressed.push(singles[j] === ' ' ? '␣' : singles[j]);
+      }
+    }
+    idx += 1;
+  }
+
+  const allTokens = [...specials, ...compressed];
+  if (allTokens.length > 5) {
+    return `${allTokens.slice(0, 4).join(', ')}, …`;
+  }
+  return allTokens.join(', ');
+}
+
+/**
+ * Recursive-descent parser turning a regex string into an AST.
+ */
+function parseRegexToAst(pattern) {
+  if (typeof pattern !== 'string') {
+    throw new TypeError('Regular expression pattern must be a string');
+  }
+
+  let pos = 0;
+
+  function peek() {
+    return pos < pattern.length ? pattern[pos] : null;
+  }
+
+  function consume() {
+    const ch = pattern[pos];
+    pos += 1;
+    return ch;
+  }
+
+  function parseAlternation() {
+    const branches = [parseConcat()];
+    while (peek() === '|') {
+      consume();
+      branches.push(parseConcat());
+    }
+    if (branches.length === 1) {
+      return branches[0];
+    }
+    return { type: 'alternation', branches };
+  }
+
+  function parseConcat() {
+    const parts = [];
+    while (pos < pattern.length) {
+      const ch = peek();
+      if (ch === ')' || ch === '|') {
+        break;
+      }
+      parts.push(parseQuantified());
+    }
+    if (parts.length === 0) {
+      return { type: 'empty' };
+    }
+    if (parts.length === 1) {
+      return parts[0];
+    }
+    return { type: 'concat', parts };
+  }
+
+  function parseQuantified() {
+    let node = parseAtom();
+    while (pos < pattern.length) {
+      const op = peek();
+      if (op === '*' || op === '+' || op === '?') {
+        consume();
+        node = { type: 'quantifier', op, child: node };
+      } else {
+        break;
+      }
+    }
+    return node;
+  }
+
+  function parseEscapeSequence(inClass = false) {
+    if (pos >= pattern.length) {
+      throw new SyntaxError('Trailing backslash escape in regular expression');
+    }
+    const esc = consume();
+    switch (esc) {
+      case 'd':
+        return { kind: 'class', chars: [...DIGIT_CHARS] };
+      case 'w':
+        return { kind: 'class', chars: [...WORD_CHARS] };
+      case 's':
+        return { kind: 'class', chars: [...SPACE_CHARS] };
+      case 'n':
+        return { kind: 'char', char: '\n' };
+      case 't':
+        return { kind: 'char', char: '\t' };
+      case 'r':
+        return { kind: 'char', char: '\r' };
+      default:
+        if (inClass && esc === ']') {
+          return { kind: 'char', char: ']' };
+        }
+        return { kind: 'char', char: esc };
+    }
+  }
+
+  function parseCharClass() {
+    consume(); // consume '['
+    let negated = false;
+    if (peek() === '^') {
+      consume();
+      negated = true;
+    }
+
+    const chars = [];
+    let closed = false;
+
+    while (pos < pattern.length) {
+      const ch = peek();
+      if (ch === ']') {
+        consume();
+        closed = true;
+        break;
+      }
+
+      let item;
+      if (ch === '\\') {
+        consume();
+        item = parseEscapeSequence(true);
+      } else {
+        item = { kind: 'char', char: consume() };
+      }
+
+      if (item.kind === 'class') {
+        chars.push(...item.chars);
+        continue;
+      }
+
+      // Check for range like a-z
+      if (peek() === '-' && pos + 1 < pattern.length && pattern[pos + 1] !== ']') {
+        consume(); // consume '-'
+        let endItem;
+        if (peek() === '\\') {
+          consume();
+          endItem = parseEscapeSequence(true);
+        } else {
+          endItem = { kind: 'char', char: consume() };
+        }
+        if (endItem.kind !== 'char') {
+          throw new SyntaxError('Invalid character range in character class');
+        }
+        chars.push(...buildCharRange(item.char, endItem.char));
+      } else {
+        chars.push(item.char);
+      }
+    }
+
+    if (!closed) {
+      throw new SyntaxError('Unclosed character class "[" in regular expression');
+    }
+
+    const uniqueChars = Array.from(new Set(chars));
+    if (uniqueChars.length === 0) {
+      throw new SyntaxError('Empty character class "[]" in regular expression');
+    }
+
+    if (negated) {
+      return {
+        type: 'negatedClass',
+        excluded: uniqueChars,
+        label: `[^${formatSymbolList(uniqueChars)}]`
+      };
+    }
+    return { type: 'charClass', chars: uniqueChars };
+  }
+
+  function parseAtom() {
+    const ch = peek();
+    if (ch === null) {
+      throw new SyntaxError('Unexpected end of regular expression');
+    }
+    if (ch === '*' || ch === '+' || ch === '?') {
+      throw new SyntaxError(`Nothing to repeat before quantifier "${ch}" at index ${pos}`);
+    }
+    if (ch === '(') {
+      consume();
+      const inner = parseAlternation();
+      if (peek() !== ')') {
+        throw new SyntaxError('Unclosed group "(" in regular expression');
+      }
+      consume();
+      return inner;
+    }
+    if (ch === '[') {
+      return parseCharClass();
+    }
+    if (ch === '.') {
+      consume();
+      return { type: 'wildcard' };
+    }
+    if (ch === '\\') {
+      consume();
+      const escaped = parseEscapeSequence(false);
+      if (escaped.kind === 'class') {
+        return { type: 'charClass', chars: escaped.chars };
+      }
+      return { type: 'literal', char: escaped.char };
+    }
+    if (ch === ')' || ch === '|') {
+      throw new SyntaxError(`Unexpected token "${ch}" at index ${pos}`);
+    }
+    consume();
+    return { type: 'literal', char: ch };
+  }
+
+  const ast = parseAlternation();
+  if (pos < pattern.length) {
+    throw new SyntaxError(`Unexpected token "${pattern[pos]}" at index ${pos}`);
+  }
+  return ast;
+}
+
+/**
+ * Computes epsilon closure of a set of NFA state IDs using BFS.
+ *
+ * @param {object} nfa Compiled NFA object.
+ * @param {string[]} stateIds Starting NFA state IDs.
+ * @returns {string[]} Sorted unique state IDs reachable via epsilon transitions.
+ */
+export function computeEpsilonClosure(nfa, stateIds) {
+  const visited = new Set();
+  const queue = [];
+
+  for (const id of stateIds) {
+    if (id && !visited.has(id)) {
+      visited.add(id);
+      queue.push(id);
+    }
+  }
+
+  let head = 0;
+  while (head < queue.length) {
+    const current = queue[head];
+    head += 1;
+    const epsTargets = nfa.transitions[current]?.[EPSILON] || [];
+    for (const nextId of epsTargets) {
+      if (!visited.has(nextId)) {
+        visited.add(nextId);
+        queue.push(nextId);
+      }
+    }
+  }
+
+  return Array.from(visited).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+}
+
+/**
+ * Computes all NFA states reachable from stateIds on a single input symbol.
+ *
+ * @param {object} nfa Compiled NFA object.
+ * @param {string[]} stateIds Current NFA states.
+ * @param {string} symbol Single input character.
+ * @returns {string[]} Sorted unique target NFA state IDs.
+ */
+export function moveNfaStates(nfa, stateIds, symbol) {
+  const targets = new Set();
+
+  for (const stateId of stateIds) {
+    const directTargets = nfa.transitions[stateId]?.[symbol] || [];
+    for (const target of directTargets) {
+      targets.add(target);
+    }
+
+    const matcherEdges = nfa.matcherTransitions[stateId] || [];
+    for (const edge of matcherEdges) {
+      if (edge.matchFn(symbol)) {
+        targets.add(edge.to);
+      }
+    }
+  }
+
+  return Array.from(targets).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+}
+
+/**
+ * Builds a Thompson NFA from a parsed regex AST.
+ */
+function buildThompsonNfa(ast) {
+  let rawCounter = 0;
+  const rawEdges = [];
+  const alphabetSet = new Set();
+  let hasMatcherEdge = false;
+
+  function newState() {
+    const id = rawCounter;
+    rawCounter += 1;
+    return id;
+  }
+
+  function addEdge(from, to, symbol, extra = {}) {
+    rawEdges.push({ from, to, symbol, ...extra });
+  }
+
+  function compileNode(node) {
+    switch (node.type) {
+      case 'empty': {
+        const start = newState();
+        const accept = newState();
+        addEdge(start, accept, EPSILON);
+        return { start, accept };
+      }
+
+      case 'literal': {
+        const start = newState();
+        const accept = newState();
+        alphabetSet.add(node.char);
+        addEdge(start, accept, node.char);
+        return { start, accept };
+      }
+
+      case 'charClass': {
+        const start = newState();
+        const accept = newState();
+        for (const ch of node.chars) {
+          alphabetSet.add(ch);
+          addEdge(start, accept, ch);
+        }
+        return { start, accept };
+      }
+
+      case 'wildcard': {
+        const start = newState();
+        const accept = newState();
+        hasMatcherEdge = true;
+        alphabetSet.add('\n');
+        addEdge(start, accept, '.', {
+          isMatcher: true,
+          matchFn: (ch) => ch !== '\n'
+        });
+        return { start, accept };
+      }
+
+      case 'negatedClass': {
+        const start = newState();
+        const accept = newState();
+        hasMatcherEdge = true;
+        const excludedSet = new Set(node.excluded);
+        for (const ch of node.excluded) {
+          alphabetSet.add(ch);
+        }
+        addEdge(start, accept, node.label, {
+          isMatcher: true,
+          matchFn: (ch) => !excludedSet.has(ch)
+        });
+        return { start, accept };
+      }
+
+      case 'concat': {
+        let current = compileNode(node.parts[0]);
+        for (let i = 1; i < node.parts.length; i += 1) {
+          const next = compileNode(node.parts[i]);
+          addEdge(current.accept, next.start, EPSILON);
+          current = { start: current.start, accept: next.accept };
+        }
+        return current;
+      }
+
+      case 'alternation': {
+        const start = newState();
+        const accept = newState();
+        for (const branch of node.branches) {
+          const compiled = compileNode(branch);
+          addEdge(start, compiled.start, EPSILON);
+          addEdge(compiled.accept, accept, EPSILON);
+        }
+        return { start, accept };
+      }
+
+      case 'quantifier': {
+        const inner = compileNode(node.child);
+        const start = newState();
+        const accept = newState();
+
+        if (node.op === '*') {
+          addEdge(start, inner.start, EPSILON);
+          addEdge(start, accept, EPSILON);
+          addEdge(inner.accept, inner.start, EPSILON);
+          addEdge(inner.accept, accept, EPSILON);
+        } else if (node.op === '+') {
+          addEdge(start, inner.start, EPSILON);
+          addEdge(inner.accept, inner.start, EPSILON);
+          addEdge(inner.accept, accept, EPSILON);
+        } else if (node.op === '?') {
+          addEdge(start, inner.start, EPSILON);
+          addEdge(start, accept, EPSILON);
+          addEdge(inner.accept, accept, EPSILON);
+        }
+        return { start, accept };
+      }
+
+      default:
+        throw new SyntaxError(`Unsupported AST node type: ${node.type}`);
+    }
+  }
+
+  const root = compileNode(ast);
+
+  // Renumber states in BFS order from start so IDs are clean (S0..Sn)
+  const adj = new Map();
+  for (let i = 0; i < rawCounter; i += 1) {
+    adj.set(i, []);
+  }
+  for (const edge of rawEdges) {
+    adj.get(edge.from).push(edge.to);
+  }
+
+  const bfsOrder = [];
+  const seen = new Set([root.start]);
+  const queue = [root.start];
+  let qIdx = 0;
+  while (qIdx < queue.length) {
+    const cur = queue[qIdx];
+    qIdx += 1;
+    bfsOrder.push(cur);
+    for (const nxt of adj.get(cur) || []) {
+      if (!seen.has(nxt)) {
+        seen.add(nxt);
+        queue.push(nxt);
+      }
+    }
+  }
+  for (let i = 0; i < rawCounter; i += 1) {
+    if (!seen.has(i)) {
+      bfsOrder.push(i);
+    }
+  }
+
+  const idMap = new Map();
+  const states = bfsOrder.map((rawId, idx) => {
+    const label = `S${idx}`;
+    idMap.set(rawId, label);
+    return label;
+  });
+
+  const startState = idMap.get(root.start);
+  const acceptState = idMap.get(root.accept);
+  const transitions = {};
+  const matcherTransitions = {};
+
+  for (const state of states) {
+    transitions[state] = { [EPSILON]: [] };
+    matcherTransitions[state] = [];
+  }
+
+  const edges = rawEdges.map((edge, index) => {
+    const from = idMap.get(edge.from);
+    const to = idMap.get(edge.to);
+    if (edge.isMatcher) {
+      matcherTransitions[from].push({ to, symbol: edge.symbol, matchFn: edge.matchFn });
+    } else {
+      if (!transitions[from][edge.symbol]) {
+        transitions[from][edge.symbol] = [];
+      }
+      if (!transitions[from][edge.symbol].includes(to)) {
+        transitions[from][edge.symbol].push(to);
+      }
+    }
+    return {
+      id: `nfa-e${index}`,
+      from,
+      to,
+      symbol: edge.symbol,
+      isEpsilon: edge.symbol === EPSILON,
+      isMatcher: Boolean(edge.isMatcher)
+    };
+  });
+
+  const alphabet = Array.from(alphabetSet).sort((a, b) => a.charCodeAt(0) - b.charCodeAt(0));
+
+  return {
+    states,
+    startState,
+    acceptStates: [acceptState],
+    alphabet,
+    hasMatcherEdge,
+    edges,
+    transitions,
+    matcherTransitions
+  };
+}
+
+/**
+ * Converts a Thompson NFA into a deterministic DFA using powerset subset construction.
+ */
+function buildDfaFromNfa(nfa) {
+  const startSubset = computeEpsilonClosure(nfa, [nfa.startState]);
+  const subsetKey = (subset) => subset.join(',');
+
+  const stateByKey = new Map();
+  const queue = [];
+  const states = [];
+  const subsets = {};
+  const transitions = {};
+  const wildcardTransitions = {};
+  const acceptStates = [];
+  const edges = [];
+
+  function registerSubset(subset) {
+    const key = subsetKey(subset);
+    if (stateByKey.has(key)) {
+      return stateByKey.get(key);
+    }
+    const id = `D${states.length}`;
+    stateByKey.set(key, id);
+    states.push(id);
+    subsets[id] = subset;
+    transitions[id] = {};
+    wildcardTransitions[id] = null;
+    if (subset.some((s) => nfa.acceptStates.includes(s))) {
+      acceptStates.push(id);
+    }
+    queue.push({ id, subset });
+    return id;
+  }
+
+  const startState = registerSubset(startSubset);
+  let head = 0;
+
+  while (head < queue.length) {
+    const { id, subset } = queue[head];
+    head += 1;
+
+    for (const sym of nfa.alphabet) {
+      const moved = moveNfaStates(nfa, subset, sym);
+      if (moved.length === 0) {
+        transitions[id][sym] = null;
+        continue;
+      }
+      const nextSubset = computeEpsilonClosure(nfa, moved);
+      const targetId = registerSubset(nextSubset);
+      transitions[id][sym] = targetId;
+      edges.push({
+        id: `dfa-e${edges.length}`,
+        from: id,
+        to: targetId,
+        symbol: sym,
+        isEpsilon: false,
+        isMatcher: false
+      });
+    }
+
+    if (nfa.hasMatcherEdge) {
+      const otherMoved = moveNfaStates(nfa, subset, OTHER_SENTINEL);
+      if (otherMoved.length > 0) {
+        const nextSubset = computeEpsilonClosure(nfa, otherMoved);
+        const targetId = registerSubset(nextSubset);
+        wildcardTransitions[id] = targetId;
+        edges.push({
+          id: `dfa-e${edges.length}`,
+          from: id,
+          to: targetId,
+          symbol: 'OTHER',
+          isEpsilon: false,
+          isMatcher: true
+        });
+      }
+    }
+  }
+
+  return {
+    states,
+    startState,
+    acceptStates,
+    alphabet: [...nfa.alphabet],
+    hasMatcherEdge: nfa.hasMatcherEdge,
+    edges,
+    transitions,
+    wildcardTransitions,
+    subsets
+  };
+}
+
+/**
+ * Core Finite Automaton Engine for Crypto Exchange Pro.
+ */
+export class CryptoExchangeProAutomatonEngine {
+  /**
+   * @param {object} [options] Engine configuration.
+   * @param {'dfa'|'nfa'} [options.mode='dfa'] Initial automaton simulation mode.
+   */
+  constructor(options = {}) {
+    this.mode = options.mode === AUTOMATON_MODES.NFA ? AUTOMATON_MODES.NFA : AUTOMATON_MODES.DFA;
+    this.pattern = '';
+    this.ast = null;
+    this.nfa = null;
+    this.dfa = null;
+
+    this.activeStates = [];
+    this.activeState = null;
+    this.dead = false;
+    this.matchedSoFar = '';
+    this.steps = [];
+    this.lastTraversedEdgeIds = [];
+    this.#history = [];
+  }
+
+  #history;
+
+  #ensureCompiled() {
+    if (!this.nfa || !this.dfa) {
+      throw new Error('No regular expression compiled. Call compileRegex(pattern) first.');
+    }
+  }
+
+  #snapshotState() {
+    return {
+      activeStates: [...this.activeStates],
+      activeState: this.activeState,
+      dead: this.dead,
+      matchedSoFar: this.matchedSoFar,
+      stepsCount: this.steps.length,
+      lastTraversedEdgeIds: [...this.lastTraversedEdgeIds]
+    };
+  }
+
+  #isCurrentlyAccepting() {
+    if (this.dead || this.activeStates.length === 0) {
+      return false;
+    }
+    const acceptSet = this.mode === AUTOMATON_MODES.NFA ? this.nfa.acceptStates : this.dfa.acceptStates;
+    return this.activeStates.some((id) => acceptSet.includes(id));
+  }
+
+  /**
+   * Switches simulation mode between 'dfa' and 'nfa' and resets active simulation cursor.
+   *
+   * @param {'dfa'|'nfa'} mode Target mode.
+   */
+  setMode(mode) {
+    if (mode !== AUTOMATON_MODES.DFA && mode !== AUTOMATON_MODES.NFA) {
+      throw new RangeError(`Unsupported automaton mode: ${mode}`);
+    }
+    this.mode = mode;
+    if (this.nfa && this.dfa) {
+      this.resetSimulation();
+    }
+  }
+
+  /**
+   * Returns current simulation mode ('dfa' or 'nfa').
+   */
+  getMode() {
+    return this.mode;
+  }
+
+  /**
+   * Compiles a regular expression into a Thompson NFA and subset-constructed DFA.
+   *
+   * @param {string} pattern Regular expression string.
+   * @returns {{ pattern: string, ast: object, nfa: object, dfa: object, alphabet: string[] }}
+   */
+  compileRegex(pattern) {
+    const ast = parseRegexToAst(pattern);
+    const nfa = buildThompsonNfa(ast);
+    const dfa = buildDfaFromNfa(nfa);
+
+    this.pattern = pattern;
+    this.ast = ast;
+    this.nfa = nfa;
+    this.dfa = dfa;
+
+    this.resetSimulation();
+
+    return {
+      pattern,
+      ast,
+      nfa,
+      dfa,
+      alphabet: [...dfa.alphabet]
+    };
+  }
+
+  /**
+   * Resets simulation back to the start state (or start epsilon-closure in NFA mode).
+   */
+  resetSimulation() {
+    this.#ensureCompiled();
+    if (this.mode === AUTOMATON_MODES.NFA) {
+      const startClosure = computeEpsilonClosure(this.nfa, [this.nfa.startState]);
+      this.activeStates = startClosure;
+      this.activeState = startClosure[0] ?? null;
+    } else {
+      this.activeStates = [this.dfa.startState];
+      this.activeState = this.dfa.startState;
+    }
+    this.dead = false;
+    this.matchedSoFar = '';
+    this.steps = [];
+    this.lastTraversedEdgeIds = [];
+    this.#history = [];
+
+    return {
+      activeState: this.activeState,
+      activeStates: [...this.activeStates],
+      isAccepting: this.#isCurrentlyAccepting(),
+      dead: this.dead,
+      matchedSoFar: this.matchedSoFar,
+      mode: this.mode
+    };
+  }
+
+  /**
+   * Advances the automaton by a single input character.
+   *
+   * @param {string} char Single character to consume.
+   */
+  stepChar(char) {
+    this.#ensureCompiled();
+    if (typeof char !== 'string' || char.length !== 1) {
+      throw new RangeError('stepChar(char) requires a single-character string');
+    }
+
+    this.#history.push(this.#snapshotState());
+    const fromStates = [...this.activeStates];
+    const traversedEdgeIds = [];
+
+    if (!this.dead) {
+      if (this.mode === AUTOMATON_MODES.DFA) {
+        const current = this.activeState;
+        const row = this.dfa.transitions[current] || {};
+        let next = Object.prototype.hasOwnProperty.call(row, char) ? row[char] : undefined;
+        let usedWildcard = false;
+
+        if (next === undefined) {
+          if (this.dfa.hasMatcherEdge && this.dfa.wildcardTransitions[current]) {
+            next = this.dfa.wildcardTransitions[current];
+            usedWildcard = true;
+          } else {
+            next = null;
+          }
+        }
+
+        if (!next) {
+          this.dead = true;
+          this.activeState = null;
+          this.activeStates = [];
+        } else {
+          for (const edge of this.dfa.edges) {
+            if (
+              edge.from === current &&
+              edge.to === next &&
+              ((!usedWildcard && edge.symbol === char) || (usedWildcard && edge.isMatcher))
+            ) {
+              traversedEdgeIds.push(edge.id);
+            }
+          }
+          this.activeState = next;
+          this.activeStates = [next];
+        }
+      } else {
+        const moved = moveNfaStates(this.nfa, fromStates, char);
+        if (moved.length === 0) {
+          this.dead = true;
+          this.activeState = null;
+          this.activeStates = [];
+        } else {
+          for (const edge of this.nfa.edges) {
+            if (
+              fromStates.includes(edge.from) &&
+              moved.includes(edge.to) &&
+              (edge.symbol === char || (edge.isMatcher && this.nfa.matcherTransitions[edge.from].some((m) => m.to === edge.to && m.matchFn(char))))
+            ) {
+              traversedEdgeIds.push(edge.id);
+            }
+          }
+          const closure = computeEpsilonClosure(this.nfa, moved);
+          for (const edge of this.nfa.edges) {
+            if (edge.isEpsilon && closure.includes(edge.from) && closure.includes(edge.to)) {
+              traversedEdgeIds.push(edge.id);
+            }
+          }
+          this.activeStates = closure;
+          this.activeState = closure[0] ?? null;
+        }
+      }
+    }
+
+    this.matchedSoFar += char;
+    this.lastTraversedEdgeIds = traversedEdgeIds;
+
+    const stepResult = {
+      char,
+      stepIndex: this.steps.length + 1,
+      fromStates,
+      activeState: this.activeState,
+      activeStates: [...this.activeStates],
+      traversedEdgeIds,
+      isAccepting: this.#isCurrentlyAccepting(),
+      dead: this.dead,
+      matchedSoFar: this.matchedSoFar,
+      mode: this.mode
+    };
+
+    this.steps.push(stepResult);
+    return stepResult;
+  }
+
+  /**
+   * Reverts the most recent character step in the debugger.
+   *
+   * @returns {boolean} True if a step was reverted.
+   */
+  stepBack() {
+    this.#ensureCompiled();
+    if (this.#history.length === 0) {
+      return false;
+    }
+    const prev = this.#history.pop();
+    this.activeStates = prev.activeStates;
+    this.activeState = prev.activeState;
+    this.dead = prev.dead;
+    this.matchedSoFar = prev.matchedSoFar;
+    this.steps.length = prev.stepsCount;
+    this.lastTraversedEdgeIds = prev.lastTraversedEdgeIds;
+    return true;
+  }
+
+  /**
+   * Simulates an entire candidate string from start to finish and reports exact acceptance.
+   *
+   * @param {string} inputString Candidate string to evaluate.
+   */
+  simulate(inputString) {
+    this.#ensureCompiled();
+    if (typeof inputString !== 'string') {
+      throw new TypeError('simulate(inputString) requires a string input');
+    }
+
+    this.resetSimulation();
+    const steps = [];
+
+    for (const ch of inputString) {
+      steps.push(this.stepChar(ch));
+    }
+
+    const accepted = this.#isCurrentlyAccepting();
+    return {
+      accepted,
+      input: inputString,
+      finalState: this.activeState,
+      finalStates: [...this.activeStates],
+      dead: this.dead,
+      steps,
+      mode: this.mode
+    };
+  }
+
+  /**
+   * Returns a structured transition table for the DFA or NFA.
+   *
+   * @param {'dfa'|'nfa'} [mode=this.mode] Automaton mode to export.
+   */
+  getTransitionTable(mode = this.mode) {
+    this.#ensureCompiled();
+
+    if (mode === AUTOMATON_MODES.NFA) {
+      const columns = [EPSILON, ...this.nfa.alphabet];
+      if (this.nfa.hasMatcherEdge) {
+        columns.push('OTHER');
+      }
+      const rows = this.nfa.states.map((state) => {
+        const transitions = {};
+        for (const col of columns) {
+          if (col === 'OTHER') {
+            const targets = moveNfaStates(this.nfa, [state], OTHER_SENTINEL);
+            transitions[col] = targets;
+          } else {
+            transitions[col] = [...(this.nfa.transitions[state]?.[col] || [])];
+          }
+        }
+        return {
+          state,
+          isStart: state === this.nfa.startState,
+          isAccept: this.nfa.acceptStates.includes(state),
+          transitions
+        };
+      });
+
+      return {
+        mode: AUTOMATON_MODES.NFA,
+        alphabet: [...this.nfa.alphabet],
+        columns,
+        startState: this.nfa.startState,
+        acceptStates: [...this.nfa.acceptStates],
+        states: [...this.nfa.states],
+        rows
+      };
+    }
+
+    const columns = [...this.dfa.alphabet];
+    if (this.dfa.hasMatcherEdge) {
+      columns.push('OTHER');
+    }
+
+    const rows = this.dfa.states.map((state) => {
+      const transitions = {};
+      for (const col of columns) {
+        if (col === 'OTHER') {
+          transitions[col] = this.dfa.wildcardTransitions[state] ?? null;
+        } else {
+          transitions[col] = this.dfa.transitions[state]?.[col] ?? null;
+        }
+      }
+      return {
+        state,
+        isStart: state === this.dfa.startState,
+        isAccept: this.dfa.acceptStates.includes(state),
+        nfaSubset: [...(this.dfa.subsets[state] || [])],
+        transitions
+      };
+    });
+
+    return {
+      mode: AUTOMATON_MODES.DFA,
+      alphabet: [...this.dfa.alphabet],
+      columns,
+      startState: this.dfa.startState,
+      acceptStates: [...this.dfa.acceptStates],
+      states: [...this.dfa.states],
+      rows
+    };
+  }
+
+  /**
+   * Computes layered node coordinates and grouped edges for SVG rendering.
+   *
+   * @param {'dfa'|'nfa'} [mode=this.mode] Automaton mode to lay out.
+   */
+  getGraphData(mode = this.mode) {
+    this.#ensureCompiled();
+    const graph = mode === AUTOMATON_MODES.NFA ? this.nfa : this.dfa;
+
+    // Assign BFS depth layers from startState
+    const levels = new Map();
+    const adj = new Map();
+    for (const s of graph.states) {
+      adj.set(s, []);
+    }
+    for (const edge of graph.edges) {
+      adj.get(edge.from).push(edge.to);
+    }
+
+    levels.set(graph.startState, 0);
+    const queue = [graph.startState];
+    let qIdx = 0;
+    while (qIdx < queue.length) {
+      const cur = queue[qIdx];
+      qIdx += 1;
+      const curLevel = levels.get(cur);
+      for (const nxt of adj.get(cur) || []) {
+        if (!levels.has(nxt)) {
+          levels.set(nxt, curLevel + 1);
+          queue.push(nxt);
+        }
+      }
+    }
+
+    let maxLevel = 0;
+    for (const lvl of levels.values()) {
+      maxLevel = Math.max(maxLevel, lvl);
+    }
+    for (const s of graph.states) {
+      if (!levels.has(s)) {
+        maxLevel += 1;
+        levels.set(s, maxLevel);
+      }
+    }
+
+    const columns = new Map();
+    for (const s of graph.states) {
+      const lvl = levels.get(s);
+      if (!columns.has(lvl)) {
+        columns.set(lvl, []);
+      }
+      columns.get(lvl).push(s);
+    }
+
+    const colSpacing = 148;
+    const rowSpacing = 112;
+    const paddingX = 96;
+    const paddingY = 82;
+
+    let maxRows = 1;
+    for (const list of columns.values()) {
+      maxRows = Math.max(maxRows, list.length);
+    }
+
+    const width = Math.max(660, paddingX * 2 + maxLevel * colSpacing);
+    const height = Math.max(400, paddingY * 2 + (maxRows - 1) * rowSpacing);
+
+    const nodes = [];
+    const nodePos = new Map();
+
+    for (let lvl = 0; lvl <= maxLevel; lvl += 1) {
+      const colStates = columns.get(lvl) || [];
+      const colHeight = (colStates.length - 1) * rowSpacing;
+      const startY = height / 2 - colHeight / 2;
+      const x = paddingX + lvl * colSpacing;
+
+      colStates.forEach((id, idx) => {
+        const y = startY + idx * rowSpacing;
+        const node = {
+          id,
+          x,
+          y,
+          isStart: id === graph.startState,
+          isAccept: graph.acceptStates.includes(id),
+          subset: mode === AUTOMATON_MODES.DFA ? graph.subsets[id] : null
+        };
+        nodes.push(node);
+        nodePos.set(id, node);
+      });
+    }
+
+    // Group parallel edges between same (from, to, isEpsilon)
+    const groupedMap = new Map();
+    for (const edge of graph.edges) {
+      const key = `${edge.from}->${edge.to}:${edge.isEpsilon ? 'eps' : 'sym'}`;
+      if (!groupedMap.has(key)) {
+        groupedMap.set(key, {
+          from: edge.from,
+          to: edge.to,
+          isEpsilon: edge.isEpsilon,
+          symbols: [],
+          rawEdgeIds: []
+        });
+      }
+      const entry = groupedMap.get(key);
+      entry.symbols.push(edge.symbol);
+      entry.rawEdgeIds.push(edge.id);
+    }
+
+    const pairKeys = new Set(Array.from(groupedMap.values()).map((e) => `${e.from}->${e.to}`));
+    const edges = Array.from(groupedMap.values()).map((group) => {
+      const reverseExists = group.from !== group.to && pairKeys.has(`${group.to}->${group.from}`);
+      return {
+        ...group,
+        label: formatSymbolList(group.symbols),
+        fromPos: nodePos.get(group.from),
+        toPos: nodePos.get(group.to),
+        hasReverse: reverseExists
+      };
+    });
+
+    return { width, height, nodes, edges };
+  }
+}
+
+/**
+ * Attaches interactive DOM visualizer & debugger when running in a browser.
+ */
+function initBrowserVisualizer() {
+  if (typeof document === 'undefined') {
+    return;
+  }
+
+  const engine = new CryptoExchangeProAutomatonEngine({ mode: AUTOMATON_MODES.DFA });
+
+  const regexInput = document.getElementById('regex-input');
+  const testStringInput = document.getElementById('test-string-input');
+  const compileBtn = document.getElementById('compile-btn');
+  const simulateBtn = document.getElementById('simulate-btn');
+  const stepBtn = document.getElementById('step-btn');
+  const stepBackBtn = document.getElementById('step-back-btn');
+  const autoRunBtn = document.getElementById('auto-run-btn');
+  const resetBtn = document.getElementById('reset-btn');
+  const presetStrip = document.getElementById('preset-strip');
+  const errorBanner = document.getElementById('regex-error-banner');
+  const outcomeBanner = document.getElementById('outcome-banner');
+  const inputTapeEl = document.getElementById('input-tape');
+  const svgEl = document.getElementById('automaton-svg');
+  const diagramMetaEl = document.getElementById('diagram-meta');
+  const tableEl = document.getElementById('transition-table');
+  const traceListEl = document.getElementById('step-trace-list');
+  const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
+
+  const metricNfaEl = document.getElementById('metric-nfa-states');
+  const metricDfaEl = document.getElementById('metric-dfa-states');
+  const metricAlphabetEl = document.getElementById('metric-alphabet');
+  const metricActiveEl = document.getElementById('metric-active-state');
+
+  let autoTimer = null;
+  let cursorIndex = 0;
+
+  function stopAutoPlay() {
+    if (autoTimer !== null) {
+      window.clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    if (autoRunBtn) {
+      autoRunBtn.textContent = 'Auto Play';
+      autoRunBtn.classList.remove('is-playing');
+    }
+  }
+
+  function createSvgEl(tag, attrs = {}) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, String(v));
+    }
+    return el;
+  }
+
+  function renderPresets() {
+    if (!presetStrip) return;
+    presetStrip.innerHTML = '';
+    for (const preset of PRESET_EXAMPLES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-chip';
+      btn.textContent = `${preset.label}: /${preset.regex}/`;
+      btn.addEventListener('click', () => {
+        stopAutoPlay();
+        regexInput.value = preset.regex;
+        testStringInput.value = preset.test;
+        compileAndReset();
+      });
+      presetStrip.appendChild(btn);
+    }
+  }
+
+  function renderTelemetry() {
+    const nfaCount = engine.nfa ? engine.nfa.states.length : 0;
+    const dfaCount = engine.dfa ? engine.dfa.states.length : 0;
+    const alpha = engine.dfa ? engine.dfa.alphabet : [];
+
+    if (metricNfaEl) metricNfaEl.textContent = String(nfaCount);
+    if (metricDfaEl) metricDfaEl.textContent = String(dfaCount);
+    if (metricAlphabetEl) {
+      metricAlphabetEl.textContent = alpha.length > 0 ? `{${formatSymbolList(alpha)}}` : '∅';
+    }
+    if (metricActiveEl) {
+      if (engine.dead) {
+        metricActiveEl.textContent = 'TRAP (Dead)';
+      } else if (engine.activeStates.length > 0) {
+        metricActiveEl.textContent = `{${engine.activeStates.join(', ')}}`;
+      } else {
+        metricActiveEl.textContent = '—';
+      }
+    }
+  }
+
+  function renderInputTape() {
+    if (!inputTapeEl) return;
+    const candidate = testStringInput ? testStringInput.value : '';
+    inputTapeEl.innerHTML = '';
+
+    if (candidate.length === 0) {
+      const emptyTag = document.createElement('span');
+      emptyTag.className = 'tape-empty';
+      emptyTag.textContent = 'ε (empty string)';
+      inputTapeEl.appendChild(emptyTag);
+      return;
+    }
+
+    Array.from(candidate).forEach((ch, idx) => {
+      const cell = document.createElement('span');
+      cell.className = 'tape-cell';
+      if (idx < cursorIndex) {
+        cell.classList.add(engine.dead && idx === cursorIndex - 1 ? 'is-rejected-char' : 'is-consumed');
+      } else if (idx === cursorIndex && !engine.dead) {
+        cell.classList.add('is-current');
+      }
+      cell.textContent = ch === ' ' ? '␣' : ch;
+      inputTapeEl.appendChild(cell);
+    });
+  }
+
+  function renderOutcomeBanner() {
+    if (!outcomeBanner) return;
+    const candidate = testStringInput ? testStringInput.value : '';
+    const chars = Array.from(candidate);
+    const acceptSet = engine.mode === AUTOMATON_MODES.NFA ? engine.nfa.acceptStates : engine.dfa.acceptStates;
+    const accepting = !engine.dead && engine.activeStates.some((id) => acceptSet.includes(id));
+
+    outcomeBanner.classList.remove('is-accepted', 'is-rejected', 'is-stepping');
+
+    if (engine.dead) {
+      outcomeBanner.classList.add('is-rejected');
+      outcomeBanner.textContent = `REJECTED — Entered TRAP state after consuming "${engine.matchedSoFar}".`;
+      return;
+    }
+
+    if (cursorIndex >= chars.length) {
+      if (accepting) {
+        outcomeBanner.classList.add('is-accepted');
+        outcomeBanner.textContent = `ACCEPTED — "${candidate}" matches /${engine.pattern}/ in state {${engine.activeStates.join(', ')}}.`;
+      } else {
+        outcomeBanner.classList.add('is-rejected');
+        outcomeBanner.textContent = `REJECTED — End of input reached in non-accepting state {${engine.activeStates.join(', ')}}.`;
+      }
+      return;
+    }
+
+    outcomeBanner.classList.add('is-stepping');
+    const nextChar = chars[cursorIndex] === ' ' ? '␣' : chars[cursorIndex];
+    outcomeBanner.textContent = `STEPPING (${cursorIndex}/${chars.length}) — Active: {${engine.activeStates.join(', ')}} · Next char: '${nextChar}'`;
+  }
+
+  function renderSvgGraph() {
+    if (!svgEl || !engine.dfa) return;
+    const mode = engine.mode;
+    const graph = engine.getGraphData(mode);
+    const activeEdgeSet = new Set(engine.lastTraversedEdgeIds);
+
+    svgEl.innerHTML = '';
+    svgEl.setAttribute('viewBox', `0 0 ${graph.width} ${graph.height}`);
+
+    if (diagramMetaEl) {
+      diagramMetaEl.textContent = `${mode.toUpperCase()} · ${graph.nodes.length} states · ${graph.edges.length} edge groups`;
+    }
+
+    const defs = createSvgEl('defs');
+    const markers = [
+      { id: 'arrow-default', color: '#64748b' },
+      { id: 'arrow-epsilon', color: '#c084fc' },
+      { id: 'arrow-active', color: '#38bdf8' },
+      { id: 'arrow-start', color: '#fbbf24' }
+    ];
+
+    for (const m of markers) {
+      const marker = createSvgEl('marker', {
+        id: m.id,
+        viewBox: '0 0 10 10',
+        refX: '9',
+        refY: '5',
+        markerWidth: '7',
+        markerHeight: '7',
+        orient: 'auto-start-reverse'
+      });
+      marker.appendChild(createSvgEl('path', { d: 'M 0 1 L 10 5 L 0 9 z', fill: m.color }));
+      defs.appendChild(marker);
+    }
+    svgEl.appendChild(defs);
+
+    const edgesLayer = createSvgEl('g', { class: 'edges-layer' });
+    const nodesLayer = createSvgEl('g', { class: 'nodes-layer' });
+    const nodeRadius = 25;
+
+    // Render edges
+    for (const edge of graph.edges) {
+      const { fromPos, toPos } = edge;
+      const isActive = edge.rawEdgeIds.some((id) => activeEdgeSet.has(id));
+
+      let pathD = '';
+      let labelX = 0;
+      let labelY = 0;
+
+      if (edge.from === edge.to) {
+        // Self-loop above the node
+        const loopTopY = fromPos.y - 68;
+        pathD = `M ${fromPos.x - 10} ${fromPos.y - nodeRadius + 2} C ${fromPos.x - 28} ${loopTopY}, ${fromPos.x + 28} ${loopTopY}, ${fromPos.x + 10} ${fromPos.y - nodeRadius + 2}`;
+        labelX = fromPos.x;
+        labelY = loopTopY + 10;
+      } else {
+        const dx = toPos.x - fromPos.x;
+        const dy = toPos.y - fromPos.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const ux = dx / dist;
+        const uy = dy / dist;
+        const nx = -uy;
+        const ny = ux;
+
+        // Curve offset to prevent overlapping bidirectional or backward arcs
+        const curveOffset = edge.hasReverse ? 24 : edge.fromPos.x > edge.toPos.x ? 34 : 0;
+        const ctrlX = (fromPos.x + toPos.x) / 2 + nx * curveOffset;
+        const ctrlY = (fromPos.y + toPos.y) / 2 + ny * curveOffset;
+
+        const startX = fromPos.x + ux * nodeRadius;
+        const startY = fromPos.y + uy * nodeRadius;
+        const endX = toPos.x - ux * (nodeRadius + 3);
+        const endY = toPos.y - uy * (nodeRadius + 3);
+
+        pathD = `M ${startX.toFixed(1)} ${startY.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${endX.toFixed(1)} ${endY.toFixed(1)}`;
+        labelX = 0.25 * startX + 0.5 * ctrlX + 0.25 * endX;
+        labelY = 0.25 * startY + 0.5 * ctrlY + 0.25 * endY;
+      }
+
+      const pathClass = ['edge-path'];
+      if (edge.isEpsilon) pathClass.push('edge-epsilon');
+      if (isActive) pathClass.push('edge-active');
+
+      const markerId = isActive
+        ? 'url(#arrow-active)'
+        : edge.isEpsilon
+          ? 'url(#arrow-epsilon)'
+          : 'url(#arrow-default)';
+
+      edgesLayer.appendChild(
+        createSvgEl('path', {
+          d: pathD,
+          class: pathClass.join(' '),
+          'marker-end': markerId
+        })
+      );
+
+      const labelWidth = Math.max(22, edge.label.length * 7.2 + 12);
+      edgesLayer.appendChild(
+        createSvgEl('rect', {
+          x: labelX - labelWidth / 2,
+          y: labelY - 10,
+          width: labelWidth,
+          height: 20,
+          rx: 5,
+          class: `edge-label-bg${isActive ? ' edge-active' : ''}`
+        })
+      );
+
+      const labelEl = createSvgEl('text', {
+        x: labelX,
+        y: labelY,
+        class: `edge-label${edge.isEpsilon ? ' edge-epsilon' : ''}${isActive ? ' edge-active' : ''}`
+      });
+      labelEl.textContent = edge.label;
+      edgesLayer.appendChild(labelEl);
+    }
+
+    // Incoming start arrow
+    const startNode = graph.nodes.find((n) => n.isStart);
+    if (startNode) {
+      edgesLayer.appendChild(
+        createSvgEl('path', {
+          d: `M ${startNode.x - 58} ${startNode.y} L ${startNode.x - nodeRadius - 4} ${startNode.y}`,
+          class: 'start-arrow',
+          'marker-end': 'url(#arrow-start)'
+        })
+      );
+    }
+
+    // Render state nodes
+    for (const node of graph.nodes) {
+      const isActive = !engine.dead && engine.activeStates.includes(node.id);
+      const classes = ['state-node'];
+      if (node.isStart) classes.push('is-start');
+      if (node.isAccept) classes.push('is-accept');
+      if (isActive) classes.push('is-active');
+
+      const g = createSvgEl('g', { class: classes.join(' ') });
+      const title = createSvgEl('title');
+      title.textContent = node.subset
+        ? `${node.id} = {${node.subset.join(', ')}}`
+        : node.id;
+      g.appendChild(title);
+
+      g.appendChild(
+        createSvgEl('circle', {
+          cx: node.x,
+          cy: node.y,
+          r: nodeRadius + 4,
+          class: 'state-pulse-ring'
+        })
+      );
+
+      g.appendChild(
+        createSvgEl('circle', {
+          cx: node.x,
+          cy: node.y,
+          r: nodeRadius,
+          class: 'state-circle'
+        })
+      );
+
+      if (node.isAccept) {
+        g.appendChild(
+          createSvgEl('circle', {
+            cx: node.x,
+            cy: node.y,
+            r: nodeRadius - 5,
+            class: 'state-accept-ring'
+          })
+        );
+      }
+
+      const textEl = createSvgEl('text', {
+        x: node.x,
+        y: node.y,
+        class: 'state-label'
+      });
+      textEl.textContent = node.id;
+      g.appendChild(textEl);
+
+      if (node.subset && node.subset.length > 0) {
+        const subEl = createSvgEl('text', {
+          x: node.x,
+          y: node.y + nodeRadius + 14,
+          class: 'state-subset'
+        });
+        const subsetStr = `{${node.subset.join(',')}}`;
+        subEl.textContent = subsetStr.length > 16 ? `${subsetStr.slice(0, 14)}…}` : subsetStr;
+        g.appendChild(subEl);
+      }
+
+      nodesLayer.appendChild(g);
+    }
+
+    svgEl.appendChild(edgesLayer);
+    svgEl.appendChild(nodesLayer);
+  }
+
+  function renderTransitionTable() {
+    if (!tableEl || !engine.dfa) return;
+    const tableData = engine.getTransitionTable(engine.mode);
+    tableEl.innerHTML = '';
+
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    const stateTh = document.createElement('th');
+    stateTh.textContent = 'State';
+    headRow.appendChild(stateTh);
+
+    for (const col of tableData.columns) {
+      const th = document.createElement('th');
+      th.textContent = col === ' ' ? '␣' : col;
+      headRow.appendChild(th);
+    }
+    thead.appendChild(headRow);
+    tableEl.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    for (const row of tableData.rows) {
+      const tr = document.createElement('tr');
+      if (!engine.dead && engine.activeStates.includes(row.state)) {
+        tr.classList.add('is-active-row');
+      }
+
+      const nameTd = document.createElement('td');
+      nameTd.textContent = row.state;
+      if (row.isStart) {
+        const tag = document.createElement('span');
+        tag.className = 'state-tag start';
+        tag.textContent = 'START';
+        nameTd.appendChild(tag);
+      }
+      if (row.isAccept) {
+        const tag = document.createElement('span');
+        tag.className = 'state-tag accept';
+        tag.textContent = 'ACCEPT';
+        nameTd.appendChild(tag);
+      }
+      tr.appendChild(nameTd);
+
+      for (const col of tableData.columns) {
+        const td = document.createElement('td');
+        const val = row.transitions[col];
+        if (Array.isArray(val)) {
+          if (val.length === 0) {
+            td.textContent = '∅';
+            td.classList.add('is-empty-cell');
+          } else {
+            td.textContent = `{${val.join(', ')}}`;
+          }
+        } else if (val === null || val === undefined) {
+          td.textContent = '—';
+          td.classList.add('is-empty-cell');
+        } else {
+          td.textContent = val;
+        }
+        tr.appendChild(td);
+      }
+
+      tbody.appendChild(tr);
+    }
+    tableEl.appendChild(tbody);
+  }
+
+  function renderTrace() {
+    if (!traceListEl) return;
+    traceListEl.innerHTML = '';
+
+    if (engine.steps.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'trace-empty';
+      li.textContent = 'Click "Step Char →" or "Simulate All" to inspect state transitions.';
+      traceListEl.appendChild(li);
+      return;
+    }
+
+    for (let i = engine.steps.length - 1; i >= 0; i -= 1) {
+      const step = engine.steps[i];
+      const li = document.createElement('li');
+      li.className = 'trace-item';
+      if (step.dead) li.classList.add('is-dead');
+      else if (step.isAccepting) li.classList.add('is-accepting');
+
+      const fromLabel = step.fromStates.length > 0 ? `{${step.fromStates.join(',')}}` : 'TRAP';
+      const toLabel = step.dead ? 'TRAP' : `{${step.activeStates.join(',')}}`;
+      const charLabel = step.char === ' ' ? '␣' : step.char;
+
+      const leftSpan = document.createElement('span');
+      leftSpan.textContent = `#${step.stepIndex} δ(${fromLabel}, '${charLabel}') → ${toLabel}`;
+
+      const rightSpan = document.createElement('span');
+      rightSpan.textContent = step.dead ? 'TRAP' : step.isAccepting ? 'ACCEPT' : 'ACTIVE';
+
+      li.appendChild(leftSpan);
+      li.appendChild(rightSpan);
+      traceListEl.appendChild(li);
+    }
+  }
+
+  function updateControlsState() {
+    const candidate = testStringInput ? Array.from(testStringInput.value) : [];
+    const atEnd = cursorIndex >= candidate.length;
+    if (stepBtn) stepBtn.disabled = atEnd;
+    if (stepBackBtn) stepBackBtn.disabled = cursorIndex === 0;
+  }
+
+  function renderAll() {
+    renderTelemetry();
+    renderInputTape();
+    renderOutcomeBanner();
+    renderSvgGraph();
+    renderTransitionTable();
+    renderTrace();
+    updateControlsState();
+  }
+
+  function compileAndReset() {
+    stopAutoPlay();
+    const pattern = regexInput ? regexInput.value : '';
+    try {
+      engine.compileRegex(pattern);
+      cursorIndex = 0;
+      if (errorBanner) {
+        errorBanner.hidden = true;
+        errorBanner.textContent = '';
+      }
+      renderAll();
+    } catch (err) {
+      if (errorBanner) {
+        errorBanner.hidden = false;
+        errorBanner.textContent = `Compile Error: ${err.message}`;
+      }
+    }
+  }
+
+  function resetDebugger() {
+    stopAutoPlay();
+    if (!engine.dfa) return;
+    engine.resetSimulation();
+    cursorIndex = 0;
+    renderAll();
+  }
+
+  function stepNextChar() {
+    if (!engine.dfa) return false;
+    const chars = Array.from(testStringInput ? testStringInput.value : '');
+    if (cursorIndex >= chars.length) {
+      stopAutoPlay();
+      return false;
+    }
+    engine.stepChar(chars[cursorIndex]);
+    cursorIndex += 1;
+    renderAll();
+    if (cursorIndex >= chars.length) {
+      stopAutoPlay();
+    }
+    return true;
+  }
+
+  modeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetMode = btn.dataset.mode;
+      if (!targetMode || targetMode === engine.mode) return;
+      stopAutoPlay();
+      modeButtons.forEach((other) => {
+        const active = other === btn;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-pressed', String(active));
+      });
+      engine.setMode(targetMode);
+      cursorIndex = 0;
+      renderAll();
+    });
+  });
+
+  if (compileBtn) {
+    compileBtn.addEventListener('click', compileAndReset);
+  }
+
+  if (regexInput) {
+    regexInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        compileAndReset();
+      }
+    });
+  }
+
+  if (testStringInput) {
+    testStringInput.addEventListener('input', resetDebugger);
+  }
+
+  if (simulateBtn) {
+    simulateBtn.addEventListener('click', () => {
+      stopAutoPlay();
+      if (!engine.dfa) return;
+      const candidate = testStringInput ? testStringInput.value : '';
+      engine.simulate(candidate);
+      cursorIndex = Array.from(candidate).length;
+      renderAll();
+    });
+  }
+
+  if (stepBtn) {
+    stepBtn.addEventListener('click', stepNextChar);
+  }
+
+  if (stepBackBtn) {
+    stepBackBtn.addEventListener('click', () => {
+      stopAutoPlay();
+      if (engine.stepBack()) {
+        cursorIndex = Math.max(0, cursorIndex - 1);
+        renderAll();
+      }
+    });
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener('click', resetDebugger);
+  }
+
+  if (autoRunBtn) {
+    autoRunBtn.addEventListener('click', () => {
+      if (autoTimer !== null) {
+        stopAutoPlay();
+        return;
+      }
+      const chars = Array.from(testStringInput ? testStringInput.value : '');
+      if (cursorIndex >= chars.length) {
+        resetDebugger();
+      }
+      autoRunBtn.textContent = 'Pause';
+      autoRunBtn.classList.add('is-playing');
+      autoTimer = window.setInterval(() => {
+        if (!stepNextChar()) {
+          stopAutoPlay();
+        }
+      }, 600);
+    });
+  }
+
+  renderPresets();
+  compileAndReset();
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBrowserVisualizer);
+  } else {
+    initBrowserVisualizer();
+  }
+}

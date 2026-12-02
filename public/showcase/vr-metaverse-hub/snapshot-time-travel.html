@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VR Metaverse Hub — Immutable State Snapshot &amp; Bidirectional Time-Travel Debugger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="snapshot-time-travel.css" />
+</head>
+<body>
+  <div class="vr-time-travel-app">
+    <!-- Top Bar Navigation & Actions -->
+    <header class="app-header">
+      <div class="header-left">
+        <a href="index.html" class="back-link" title="Return to VR Metaverse Hub">
+          <span class="back-arrow">&larr;</span> HUB
+        </a>
+        <div class="header-brand">
+          <span class="sub-badge">// CORE ENGINE &bull; LEVEL 3</span>
+          <h1 class="header-title">VR METAVERSE HUB</h1>
+          <span class="engine-tag">TIME-TRAVEL DEBUGGER</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-export" id="exportJsonBtn" title="Export complete timeline and breakpoints to JSON">
+          <span class="btn-icon">&darr;</span> Export JSON
+        </button>
+        <button type="button" class="btn btn-secondary" id="importJsonBtn" title="Import history from JSON file">
+          <span class="btn-icon">&uarr;</span> Import JSON
+        </button>
+        <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+        <button type="button" class="btn btn-danger" id="resetTimelineBtn" title="Reset timeline to default baseline">
+          Reset Timeline
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="main-layout">
+      <!-- Top Section: Interactive Timeline Scrubber & Transport Controls -->
+      <section class="control-deck" aria-label="Timeline Scrubber and Transport Deck">
+        <div class="deck-status-bar">
+          <div class="status-left">
+            <span class="pill pill-counter" id="frameCounterPill">Frame 1 / 6</span>
+            <span class="label-display" id="activeLabelReadout">Loading snapshot...</span>
+            <span class="timestamp-display" id="activeTimeReadout">--:--:--</span>
+          </div>
+          <div class="status-right">
+            <span class="pill pill-immutable">🔒 DEEP FROZEN</span>
+            <span class="pill pill-status" id="playbackStatusBadge">IDLE</span>
+          </div>
+        </div>
+
+        <!-- Timeline Scrubber Track Area -->
+        <div class="scrubber-area">
+          <div class="scrubber-wrapper" id="scrubberTrackWrapper">
+            <!-- Active Frame Needle Cursor -->
+            <div class="frame-cursor" id="frameCursor" aria-hidden="true">
+              <span class="frame-cursor-tag" id="frameCursorTag">#0</span>
+              <span class="frame-cursor-needle"></span>
+            </div>
+            <!-- Snapshot Tick Marks Container -->
+            <div class="scrubber-ticks" id="scrubberTicks" aria-label="Timeline frame ticks"></div>
+            <!-- Native Slider Input -->
+            <label for="timelineScrubber" class="sr-only">Timeline Frame Scrubber</label>
+            <input
+              type="range"
+              id="timelineScrubber"
+              class="timeline-slider"
+              min="0"
+              max="5"
+              value="5"
+              step="1"
+              aria-label="Timeline scrubber position slider"
+            />
+          </div>
+        </div>
+
+        <!-- Breakpoint Hit Alert Banner (Conditionally shown) -->
+        <div class="breakpoint-hit-banner" id="breakpointHitBanner" style="display: none;" role="alert">
+          <span class="bp-icon">⚠️</span>
+          <div class="bp-info">
+            <strong>BREAKPOINT TRAPPED:</strong>
+            <span id="breakpointHitMessage">Playback automatically paused at targeted condition.</span>
+          </div>
+          <button type="button" class="btn-dismiss-bp" id="dismissBreakpointBtn">&times;</button>
+        </div>
+
+        <!-- Transport Buttons & Playback Settings -->
+        <div class="transport-bar">
+          <div class="transport-controls" role="group" aria-label="Bidirectional Playback Controls">
+            <button type="button" class="btn btn-ctrl" id="btnFirst" title="Jump to First Frame (Genesis)">⏮ First</button>
+            <button type="button" class="btn btn-ctrl" id="btnPlayBackward" title="Play Backward (Reverse Time-Travel)">◀◀ Reverse</button>
+            <button type="button" class="btn btn-ctrl" id="btnStepBack" title="Step Backward (Undo)">◀ Step Back</button>
+            <button type="button" class="btn btn-ctrl btn-play" id="btnPlayPause" title="Play Forward or Pause">▶ Play</button>
+            <button type="button" class="btn btn-ctrl" id="btnStepForward" title="Step Forward (Redo)">Step Forward ▶</button>
+            <button type="button" class="btn btn-ctrl" id="btnLast" title="Jump to Latest Snapshot">Last ⏭</button>
+          </div>
+
+          <div class="transport-options">
+            <div class="option-group">
+              <label for="playbackSpeedSelect">Playback Speed:</label>
+              <select id="playbackSpeedSelect" class="form-select">
+                <option value="1400">0.5x Slow</option>
+                <option value="700" selected>1.0x Normal</option>
+                <option value="350">2.0x Fast</option>
+                <option value="150">4.0x Turbo</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-bp" id="btnToggleBreakpoint" title="Toggle Breakpoint on Current Snapshot">
+              ○ Set Breakpoint
+            </button>
+          </div>
+        </div>
+
+        <!-- Watch Rule Configuration -->
+        <div class="watch-rule-bar">
+          <form id="watchRuleForm" class="watch-form">
+            <span class="watch-title">Property Watch:</span>
+            <input
+              type="text"
+              id="watchPathInput"
+              class="form-input"
+              placeholder="e.g. world.realm or avatar.posture"
+              value="world.realm"
+              aria-label="Property path to watch"
+              required
+            />
+            <span class="operator">===</span>
+            <input
+              type="text"
+              id="watchValueInput"
+              class="form-input"
+              placeholder='e.g. "Holo Arena Combat Dome"'
+              value='"Holo Arena Combat Dome"'
+              aria-label="Expected value to pause on"
+              required
+            />
+            <button type="submit" class="btn btn-add-watch">+ Add Watch</button>
+          </form>
+          <div class="watch-chips-container" id="watchChips" aria-label="Active Property Watch Rules"></div>
+        </div>
+      </section>
+
+      <!-- Simulation Action Deck: Allows committing live VR state changes -->
+      <section class="simulation-actions-bar" aria-label="Metaverse Simulation Actions">
+        <span class="sim-label">⚡ Commit Metaverse Action:</span>
+        <button type="button" class="btn btn-sim" id="simTeleportAvatar">
+          <span>🌀</span> Teleport Avatar
+        </button>
+        <button type="button" class="btn btn-sim" id="simSwitchRealm">
+          <span>🌌</span> Switch Realm
+        </button>
+        <button type="button" class="btn btn-sim" id="simSpawnProp">
+          <span>🗡️</span> Spawn 3D Prop
+        </button>
+        <button type="button" class="btn btn-sim" id="simHeadsetMode">
+          <span>🥽</span> Toggle HMD Mode
+        </button>
+        <button type="button" class="btn btn-sim" id="simNetworkJitter">
+          <span>📶</span> Network Latency Spike
+        </button>
+      </section>
+
+      <!-- Lower Panels Grid -->
+      <div class="panels-grid">
+        <!-- Panel 1: State Diff Inspector with Red/Green Property Badges -->
+        <div class="card panel-diff">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-tag">DELTA ANALYSIS</span>
+              <h2>Visual Object Diff Inspector</h2>
+            </div>
+            <div class="diff-summary-badges" id="diffStatSummary">
+              <span class="diff-badge diff-badge--added">+0 added</span>
+              <span class="diff-badge diff-badge--removed">-0 removed</span>
+              <span class="diff-badge diff-badge--modified">~0 modified</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="diff-view-content" id="diffInspectorView" tabindex="0" role="region" aria-label="Visual state property diff viewer">
+              <!-- Diff items populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: Full JSON State Inspector -->
+        <div class="card panel-state">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-tag">CURRENT FRAME PAYLOAD</span>
+              <h2>State Tree Inspector</h2>
+            </div>
+          </div>
+          <div class="card-body">
+            <pre class="code-inspector" id="stateInspectorView" tabindex="0" aria-label="Full current state tree"></pre>
+          </div>
+        </div>
+
+        <!-- Panel 3: Snapshot History Stream -->
+        <div class="card panel-history">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-tag">CHRONOLOGICAL LOG</span>
+              <h2>Snapshot Timeline Stream</h2>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="history-list" id="timelineHistoryList" tabindex="0" role="list" aria-label="History snapshots list">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer Information -->
+    <footer class="app-footer">
+      <p>VR Metaverse Hub &bull; Zero-Merge-Conflict Guaranteed Isolated Architecture &bull; NSoC '26</p>
+    </footer>
+  </div>
+
+  <script type="module" src="snapshot-time-travel.js"></script>
+</body>
+</html>

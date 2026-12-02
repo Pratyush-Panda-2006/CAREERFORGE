@@ -47,3 +47,26 @@ test('SupplyChainLogisticsSchemaValidator - checkTypes accurately verifies funda
   assert.equal(validator.checkTypes('object', {}), true);
   assert.equal(validator.checkTypes('null', null), true);
 });
+
+test('supply-chain-logistics shipment manifest schema validation & error formatting (#3446)', () => {
+  const validator = new SupplyChainLogisticsSchemaValidator();
+  const manifestSchema = {
+    type: 'object',
+    required: ['trackingId', 'weightKg', 'status'],
+    properties: {
+      trackingId: { type: 'string', minLength: 4 },
+      weightKg: { type: 'number', minimum: 0.1 },
+      status: { type: 'string', enum: ['in_transit', 'delivered', 'customs_hold'] }
+    }
+  };
+
+  const validManifest = { trackingId: 'SHP-9021', weightKg: 14.5, status: 'in_transit' };
+  const validRes = validator.validate(manifestSchema, validManifest);
+  assert.equal(validRes.valid, true);
+
+  const invalidManifest = { trackingId: 'S1', weightKg: -5, status: 'lost' };
+  const invalidRes = validator.validate(manifestSchema, invalidManifest);
+  assert.equal(invalidRes.valid, false);
+  assert.ok(invalidRes.errors.length >= 2);
+});
+

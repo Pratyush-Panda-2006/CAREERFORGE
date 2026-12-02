@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CINE-STREAM // Interactive Split-Pane Screening &amp; Watch Party Dock</title>
+  <link rel="stylesheet" href="split-layout.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="nav-left">
+      <a class="back-link" href="index.html">&larr; Back to CINE-STREAM</a>
+      <div class="brand">
+        <span aria-hidden="true">⚡</span>
+        <span>CINE-STREAM</span>
+      </div>
+    </div>
+    <span class="badge">DUAL-VIEW DOCK</span>
+  </header>
+
+  <main class="dock-shell">
+    <section class="intro">
+      <h1>Screening Room &amp; Watch Party Split Dock</h1>
+      <p id="split-help">
+        Resize the 4K screening player and live watch-party cue dock using the draggable splitter.
+        Dragging snaps to 25%, 33%, 50%, 67%, and 75% (hold <kbd>Shift</kbd> for free resize, double-click to reset).
+        Keyboard: focus the splitter and use Arrow keys (<kbd>Shift</kbd> for 10% steps), <kbd>Home</kbd>/<kbd>End</kbd>, or <kbd>Enter</kbd> to collapse.
+      </p>
+    </section>
+
+    <section class="toolbar" aria-label="Split layout controls">
+      <button type="button" id="orientation" class="switch" role="switch" aria-checked="false">
+        <span class="track" aria-hidden="true"></span>
+        <span id="orientation-label">Vertical stack</span>
+      </button>
+
+      <div class="toolbar-group" role="group" aria-label="Panel visibility">
+        <button type="button" id="toggle-first" aria-pressed="false" aria-controls="pane-first">Hide Screening</button>
+        <button type="button" id="toggle-second" aria-pressed="false" aria-controls="pane-second">Hide Watch Party</button>
+      </div>
+
+      <div class="toolbar-group snap-presets" role="group" aria-label="Ratio snap presets">
+        <button type="button" class="snap-btn" data-snap="25">25%</button>
+        <button type="button" class="snap-btn" data-snap="33.33">33%</button>
+        <button type="button" class="snap-btn" data-snap="50">50%</button>
+        <button type="button" class="snap-btn" data-snap="66.67">67%</button>
+        <button type="button" class="snap-btn" data-snap="75">75%</button>
+      </div>
+
+      <button type="button" id="reset" class="btn-accent">Reset 50/50</button>
+      <span class="readout" aria-hidden="true">Split <strong id="readout">50 / 50</strong></span>
+    </section>
+
+    <p id="narrow-note" class="narrow-note" hidden>
+      Compact viewport detected: panes automatically stack vertically and return side-by-side on wider screens.
+    </p>
+
+    <div id="split" class="split" data-orientation="horizontal" data-collapsed="none" style="--split-ratio: 50">
+      <section id="pane-first" class="pane pane-first" data-pane="first" aria-labelledby="first-title">
+        <header class="pane-head">
+          <div class="pane-title-wrap">
+            <h2 id="first-title">4K Screening Room</h2>
+            <span class="pane-tag">MASTER FEED</span>
+          </div>
+          <select id="film-select" aria-label="Select screening film">
+            <option value="neon-harbor">Neon Harbor (4K HDR)</option>
+            <option value="last-projectionist">The Last Projectionist (Director's Cut)</option>
+            <option value="midnight-kyoto">Midnight Over Kyoto (IMAX Restored)</option>
+          </select>
+        </header>
+
+        <div class="pane-body">
+          <div class="player-card">
+            <div class="player-stage" id="player-stage">
+              <div class="stage-overlay-top">
+                <span class="stream-pill" id="stream-spec">4K HDR10 &bull; 24fps &bull; 38.4 Mbps</span>
+                <span class="sync-pill" id="sync-badge">SYNCED</span>
+              </div>
+              <div class="stage-center">
+                <span class="stage-kicker" id="stage-kicker">INDIE PREMIERE SELECTION</span>
+                <h3 id="film-title">Neon Harbor</h3>
+                <p id="active-cue-banner">00:00 &mdash; Cold Open: Rain over Pier 9</p>
+              </div>
+              <div class="player-controls">
+                <button type="button" id="play-toggle" class="play-btn" aria-pressed="false">Play</button>
+                <input type="range" id="scrubber" min="0" max="6480" value="0" aria-label="Screening timeline scrubber" />
+                <span class="timecode" id="timecode-readout">00:00 / 1:48:00</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="editor-grid">
+            <div class="field">
+              <label for="runtime">Feature Runtime</label>
+              <input id="runtime" type="text" inputmode="numeric" value="1:48:00" autocomplete="off" spellcheck="false"
+                     aria-describedby="runtime-hint runtime-error" />
+              <p id="runtime-hint" class="hint">Format: MM:SS or H:MM:SS (e.g. 1:48:00).</p>
+              <p id="runtime-error" class="field-error" hidden>Enter a valid time like 48:00 or 1:48:00.</p>
+            </div>
+
+            <div class="field">
+              <label for="cues">Watch Party Cue Sheet</label>
+              <textarea id="cues" rows="9" spellcheck="true" aria-describedby="cues-hint">Screening Room #402 — Director Q&amp;A follows closing credits.
+00:00 Cold Open: Rain over Pier 9
+06:45 Harbor Substation Blackout
+24:10 Rooftop Reel Transfer
+48:30 Intermission &amp; Live Host Commentary
+1:12:15 Final Ferry Sequence
+1:41:00 End Credits &amp; Audience Poll</textarea>
+              <p id="cues-hint" class="hint">Prefix lines with a timestamp to create clickable watch-party cues.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="gutter" class="gutter" role="separator" tabindex="0"
+           aria-label="Resize screening room and watch party panes"
+           aria-controls="pane-first" aria-describedby="split-help"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+        <span class="grip" aria-hidden="true"></span>
+        <span class="drag-badge" id="drag-badge" aria-hidden="true">50%</span>
+      </div>
+
+      <section id="pane-second" class="pane pane-second" data-pane="second" aria-labelledby="second-title">
+        <header class="pane-head">
+          <div class="pane-title-wrap">
+            <h2 id="second-title">Watch Party Dock</h2>
+            <span class="pane-tag live-tag">LIVE SYNC</span>
+          </div>
+          <span class="viewer-count" id="viewer-count">1,284 watching</span>
+        </header>
+
+        <div class="pane-body">
+          <dl class="stats-grid">
+            <div class="stat-card">
+              <dt>Cues</dt>
+              <dd id="stat-cues">0</dd>
+            </div>
+            <div class="stat-card">
+              <dt>Longest Act</dt>
+              <dd id="stat-longest">n/a</dd>
+            </div>
+            <div class="stat-card">
+              <dt>Sync Drift</dt>
+              <dd id="stat-drift">12 ms</dd>
+            </div>
+            <div class="stat-card">
+              <dt>Notes Words</dt>
+              <dd id="stat-words">0</dd>
+            </div>
+          </dl>
+
+          <div id="warnings-box" class="warnings" hidden>
+            <h3>Cue Timing Checks</h3>
+            <ul id="warnings"></ul>
+          </div>
+
+          <div class="panel-section">
+            <h3>Screening Notes</h3>
+            <p id="description" class="description"></p>
+          </div>
+
+          <div class="panel-section">
+            <h3>Synced Cue Timeline (Click to Jump)</h3>
+            <ol id="cue-list" class="cue-list"></ol>
+            <p id="no-cues" class="hint" hidden>No timestamped cues yet. Add a line like "12:30 Harbor Scene".</p>
+          </div>
+
+          <div class="panel-section">
+            <h3>Lounge Reaction Pulse</h3>
+            <ul class="party-feed" id="party-feed">
+              <li><span class="user">@mira_k</span><span>Color grading on the Pier 9 opening shot looks unreal in 4K.</span></li>
+              <li><span class="user">@devon_dp</span><span>Notice the 24fps shutter cadence right before the blackout cue.</span></li>
+              <li><span class="user">@cine_host</span><span>Drop questions below for the post-credit director Q&amp;A!</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p id="status" class="status-bar" role="status" aria-live="polite"></p>
+  </main>
+
+  <script type="module" src="split-layout.js"></script>
+</body>
+</html>

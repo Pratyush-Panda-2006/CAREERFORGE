@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS-IOT // Regex-to-NFA/DFA State Machine Compiler & Visualizer</title>
+  <link rel="stylesheet" href="finite-automaton.css" />
+</head>
+<body>
+  <header class="fa-nav">
+    <div class="fa-brand">
+      <span class="fa-brand-icon">⚡</span>
+      <span>NEXUS-IOT</span>
+      <span class="fa-divider">/</span>
+      <span class="fa-subbrand">AUTOMATON ENGINE</span>
+    </div>
+    <div class="fa-nav-meta">
+      <span class="fa-badge">THOMPSON NFA + SUBSET DFA</span>
+      <a href="index.html" class="fa-back-link">← Showcase Home</a>
+    </div>
+  </header>
+
+  <main class="fa-container">
+    <section class="fa-hero">
+      <h1>Regex-to-NFA / DFA State Machine Compiler</h1>
+      <p>
+        Compile formal regular expressions via Thompson's ε-NFA construction and powerset subset construction,
+        then step character-by-character through deterministic state transitions.
+      </p>
+    </section>
+
+    <section class="fa-metrics-grid">
+      <div class="fa-metric-card">
+        <div class="fa-metric-label">DFA States</div>
+        <div class="fa-metric-value" id="stat-dfa-count">0</div>
+      </div>
+      <div class="fa-metric-card">
+        <div class="fa-metric-label">Thompson NFA States</div>
+        <div class="fa-metric-value" id="stat-nfa-count">0</div>
+      </div>
+      <div class="fa-metric-card">
+        <div class="fa-metric-label">Active DFA State</div>
+        <div class="fa-metric-value fa-accent" id="stat-active-state">q0</div>
+      </div>
+      <div class="fa-metric-card">
+        <div class="fa-metric-label">Alphabet (Σ)</div>
+        <div class="fa-metric-value fa-mono" id="stat-alphabet">{}</div>
+      </div>
+    </section>
+
+    <section class="fa-panel">
+      <div class="fa-controls-grid">
+        <div class="fa-field">
+          <label for="regex-input">Regular Expression Pattern</label>
+          <div class="fa-input-row">
+            <input
+              type="text"
+              id="regex-input"
+              value="(a|b)*abb"
+              placeholder="e.g. (a|b)*abb or TX-[0-9]+-(OK|ERR)"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button class="fa-btn fa-btn-primary" id="compile-btn" type="button">Compile</button>
+          </div>
+          <div class="fa-error-banner" id="regex-error" hidden></div>
+        </div>
+
+        <div class="fa-field">
+          <label for="test-string-input">Candidate Test String</label>
+          <div class="fa-input-row">
+            <input
+              type="text"
+              id="test-string-input"
+              value="ababb"
+              placeholder="Enter candidate telemetry string..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="fa-presets-row">
+        <span class="fa-presets-label">Presets:</span>
+        <button class="preset-chip" type="button" data-pattern="(a|b)*abb" data-sample="ababb">(a|b)*abb</button>
+        <button class="preset-chip" type="button" data-pattern="TX-(0|1)+" data-sample="TX-1011">TX-(0|1)+</button>
+        <button class="preset-chip" type="button" data-pattern="IOT-[0-9]+-(OK|ERR)" data-sample="IOT-42-OK">IOT-[0-9]+-(OK|ERR)</button>
+        <button class="preset-chip" type="button" data-pattern="a(b|c)*d?" data-sample="abcb">a(b|c)*d?</button>
+      </div>
+
+      <div class="fa-tape-section">
+        <div class="fa-tape-label">Input Tape Cursor</div>
+        <div class="char-tape" id="char-tape"></div>
+      </div>
+
+      <div class="fa-debugger-bar">
+        <div class="fa-btn-group">
+          <button class="fa-btn fa-btn-primary" id="step-btn" type="button">Step Next Char →</button>
+          <button class="fa-btn fa-btn-secondary" id="play-btn" type="button">Auto-Play</button>
+          <button class="fa-btn fa-btn-secondary" id="simulate-btn" type="button">Simulate All</button>
+          <button class="fa-btn fa-btn-ghost" id="reset-btn" type="button">Reset</button>
+        </div>
+
+        <div class="fa-mode-toggle" role="group" aria-label="Automaton Graph Mode">
+          <button class="fa-toggle-btn active" id="mode-dfa-btn" type="button">DFA (Subset)</button>
+          <button class="fa-toggle-btn" id="mode-nfa-btn" type="button">NFA (Thompson ε)</button>
+        </div>
+      </div>
+
+      <div class="outcome-banner status-stepping" id="outcome-banner" role="status" aria-live="polite">
+        <span class="outcome-badge" id="outcome-badge">STEPPING</span>
+        <span class="outcome-detail" id="outcome-detail">Ready to step through candidate string.</span>
+      </div>
+    </section>
+
+    <section class="fa-panel">
+      <div class="fa-panel-header">
+        <h2>Interactive State Transition Diagram</h2>
+        <div class="fa-legend">
+          <span class="legend-item"><span class="legend-dot start"></span>Start State</span>
+          <span class="legend-item"><span class="legend-dot accept"></span>Accepting (Double Ring)</span>
+          <span class="legend-item"><span class="legend-dot active"></span>Active State</span>
+          <span class="legend-item"><span class="legend-dot epsilon"></span>ε-Transition</span>
+        </div>
+      </div>
+      <div class="diagram-viewport">
+        <svg id="automaton-svg" class="automaton-svg" aria-label="Finite State Automaton Diagram"></svg>
+      </div>
+    </section>
+
+    <section class="fa-split-grid">
+      <div class="fa-panel">
+        <div class="fa-panel-header">
+          <h2>DFA Transition Table δ(q, σ)</h2>
+        </div>
+        <div class="table-scroll" id="transition-table-container"></div>
+      </div>
+
+      <div class="fa-panel">
+        <div class="fa-panel-header">
+          <h2>Step-by-Step Execution Trace</h2>
+        </div>
+        <div class="trace-log" id="trace-log"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="fa-footer">
+    CAREERFORGE Open-Source Isolated Showcase &copy; 2026 &mdash; Smart IoT Nexus Finite Automaton Engine
+  </footer>
+
+  <script type="module" src="finite-automaton.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edtech Academy - Split View Study Dock</title>
+  <link rel="stylesheet" href="split-layout.css">
+</head>
+<body>
+  <div class="dock-page">
+    <nav>
+      <a href="index.html" class="back-link">&larr; Back to Edtech Academy</a>
+    </nav>
+
+    <header class="dock-header">
+      <span class="eyebrow">// STUDY MODE</span>
+      <h1>Split view study dock</h1>
+      <p id="dockHelp">Read the lesson on one side and take notes on the other. Drag the divider, or focus it and use the arrow keys (Shift for bigger steps, Home and End for the limits, Enter to hide or show the lesson). While dragging it snaps to 30, 40, 50, 60 and 70 percent; hold Shift to drag freely. Double click the divider to reset. Your layout and notes stay in this browser only.</p>
+    </header>
+
+    <div class="dock-toolbar">
+      <button type="button" id="orientationSwitch" class="switch" role="switch" aria-checked="false">
+        <span class="switch-track" aria-hidden="true"></span>
+        Stack panes
+      </button>
+      <button type="button" id="toggleLesson" class="tool-btn" aria-pressed="false" aria-controls="lessonPane">Hide lesson</button>
+      <button type="button" id="toggleNotes" class="tool-btn" aria-pressed="false" aria-controls="notesPane">Hide notes</button>
+      <button type="button" id="resetSplit" class="tool-btn">Reset split</button>
+      <span class="ratio-readout" aria-hidden="true">Split <span id="ratioReadout">50 / 50</span></span>
+    </div>
+    <p id="stackNote" class="stack-note" hidden>On narrow screens the panes are always stacked. Side by side comes back on a wider window.</p>
+
+    <main id="studyDock" class="study-dock" data-orientation="horizontal" data-collapsed="none" style="--split-ratio: 50">
+      <section id="lessonPane" class="dock-pane pane-lesson" data-pane="first" aria-labelledby="lessonHeading">
+        <header class="pane-bar">
+          <h2 id="lessonHeading">Lesson 3: Serving LLMs with a KV cache</h2>
+          <span class="pane-tag">LLM Inference Architecture</span>
+        </header>
+        <article class="pane-content lesson-text">
+          <p class="lesson-note">A short study summary written for this demo.</p>
+          <h3>Prefill and decode</h3>
+          <p>A language model writes its answer one token at a time. In the <strong>prefill</strong> step it reads the whole prompt in one pass and works out the attention keys and values for every prompt token. In each <strong>decode</strong> step after that, the new token only needs its own query, but it still has to attend to the keys and values of every token before it.</p>
+          <h3>Why a KV cache</h3>
+          <p>Recomputing those keys and values on every decode step would waste most of the GPU's time, so inference servers keep them in a <strong>KV cache</strong>. Its size per token is 2 &times; layers &times; KV heads &times; head size &times; bytes per value. For a 7B model with 32 layers and 32 KV heads of size 128 in FP16, that is 2 &times; 32 &times; 32 &times; 128 &times; 2 bytes, about 0.5 MB per token, or about 2 GB for one 4,096 token sequence. Models with grouped-query attention share keys and values between query heads, which shrinks this a lot.</p>
+          <h3>Keeping memory busy</h3>
+          <p><strong>PagedAttention</strong>, used by vLLM, stores the cache in fixed size blocks, a bit like pages in virtual memory. Memory no longer has to be reserved up front for the longest possible answer, so less of it sits unused and more requests fit at once.</p>
+          <p><strong>Continuous batching</strong> lets the server add new requests to the running batch as soon as others finish, instead of waiting for the whole batch to end.</p>
+          <p><strong>Quantization</strong> stores weights, and sometimes the KV cache itself, in 8 or 4 bit formats. That frees memory for more sequences at some cost in accuracy, so it is worth measuring on your own tasks.</p>
+          <h3>Try it</h3>
+          <p>In your notes, explain in your own words why decode steps are limited by memory bandwidth more than by compute.</p>
+        </article>
+      </section>
+
+      <div id="dockDivider" class="dock-divider" role="separator" tabindex="0" aria-label="Resize lesson and notes panes"
+           aria-controls="lessonPane" aria-describedby="dockHelp" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+        <span class="divider-grip" aria-hidden="true"></span>
+      </div>
+
+      <section id="notesPane" class="dock-pane pane-notes" data-pane="second" aria-labelledby="notesHeading">
+        <header class="pane-bar">
+          <h2 id="notesHeading">My notes</h2>
+          <span class="pane-tag">Saved in this browser</span>
+        </header>
+        <div class="pane-content">
+          <label for="studyNotes" class="notes-label">Notes for this lesson</label>
+          <textarea id="studyNotes" rows="9" placeholder="Summarise the lesson in your own words..."></textarea>
+          <dl class="note-stats">
+            <div><dt>Words</dt><dd id="wordCount">0</dd></div>
+            <div><dt>Reading time</dt><dd id="readTime">0 min</dd></div>
+            <div><dt>Key terms</dt><dd id="termCount">0 of 6</dd></div>
+          </dl>
+          <h3 class="terms-heading">Key terms from the lesson</h3>
+          <ul id="termList" class="term-list"></ul>
+        </div>
+      </section>
+    </main>
+
+    <p id="dockStatus" class="dock-status" role="status"></p>
+  </div>
+
+  <script type="module" src="split-layout.js"></script>
+</body>
+</html>

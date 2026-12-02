@@ -42,3 +42,21 @@ test('describes schedules in English', () => {
   assert.equal(parser.toHumanReadable('0 0 * jan sat,sun'), 'At 00:00, on Sunday and Saturday, in January');
   assert.equal(parser.toHumanReadable('0 9 1 * mon'), 'At 09:00, on day 1 of the month or on Monday');
 });
+
+test('agency-studio campaign publish schedule parsing & next-run forecasting (#3539)', () => {
+  const expr = '0 9 * * mon';
+  const parsed = parser.parseExpression(expr);
+
+  assert.deepEqual(parsed.minute, [0]);
+  assert.deepEqual(parsed.hour, [9]);
+  assert.deepEqual(parsed.dayOfWeek, [1]);
+
+  const human = parser.toHumanReadable(expr);
+  assert.equal(typeof human, 'string');
+  assert.ok(human.length > 0);
+
+  const from = new Date(2026, 0, 1, 8, 0, 0);
+  const runs = parser.getNextExecutionDates(expr, 2, from);
+  assert.equal(runs.length, 2);
+  assert.equal(runs[0].getHours(), 9);
+});

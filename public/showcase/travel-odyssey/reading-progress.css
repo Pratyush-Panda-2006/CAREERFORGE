@@ -1,0 +1,183 @@
+/* Travel Odyssey - reading progress bar and read-time badge */
+
+:root {
+  color-scheme: dark;
+  --to-night: #0b132b;
+  --to-deep: #07111f;
+  --to-card: #141f38;
+  --to-line: #26375c;
+  --to-sky: #38bdf8;
+  --to-sky-soft: rgba(56, 189, 248, 0.16);
+  --to-glacier: #a5f3fc;
+  --to-green: #34d399;
+  --to-text: #f1f5f9;
+  --to-body: #cbd5e1;
+  --to-muted: #94a3b8;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at top, rgba(56, 189, 248, 0.1), transparent 50%) var(--to-night);
+  color: var(--to-text);
+  font: 17px/1.7 Outfit, 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+a { color: var(--to-sky); }
+a:focus-visible, input:focus-visible {
+  outline: 3px solid #7dd3fc;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Pinned header: back link, current section, read-time badge and the bar under them */
+.to-pin {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(7, 17, 31, 0.92);
+  border-bottom: 1px solid var(--to-line);
+  backdrop-filter: blur(10px);
+}
+.to-pin-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 760px;
+  min-height: 56px;
+  margin: 0 auto;
+  padding: 8px 16px;
+}
+.to-back { flex: none; font-weight: 600; text-decoration: none; }
+.to-back:hover { text-decoration: underline; }
+.to-section-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--to-muted);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#to-section { color: var(--to-text); font-weight: 600; }
+
+/* Estimated read-time badge */
+.to-badge {
+  flex: none;
+  padding: 3px 12px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 999px;
+  background: var(--to-sky-soft);
+  color: var(--to-glacier);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.to-finished .to-badge { border-color: rgba(52, 211, 153, 0.6); background: rgba(52, 211, 153, 0.14); color: #a7f3d0; }
+
+/* The bar: a lagoon to glacier gradient that fills left to right */
+.to-bar {
+  --to-progress: 0;
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+.to-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0ea5e9, var(--to-sky) 45%, var(--to-glacier));
+  transform: scaleX(var(--to-progress));
+  transform-origin: left center;
+  transition: transform 0.15s linear, background 0.4s ease;
+}
+.to-finished .to-fill { background: linear-gradient(90deg, var(--to-sky), var(--to-green)); }
+
+.to-main {
+  display: grid;
+  gap: 28px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 16px 72px;
+}
+
+/* Estimate card */
+.to-tools {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--to-line);
+  border-radius: 14px;
+  background: var(--to-card);
+}
+.to-tools-title {
+  margin: 0;
+  color: var(--to-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.to-summary { margin: 0; color: var(--to-text); font-size: 1rem; }
+.to-pace { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.to-pace legend { margin-bottom: 6px; padding: 0; color: var(--to-muted); font-size: 0.85rem; }
+.to-pace label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--to-line);
+  border-radius: 10px;
+  background: rgba(10, 17, 36, 0.6);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.to-pace label:has(input:checked) { border-color: var(--to-sky); background: var(--to-sky-soft); }
+.to-pace input { width: 16px; height: 16px; margin: 0; accent-color: var(--to-sky); }
+
+/* Article typography: quiet, readable line length */
+.to-article { max-width: 68ch; }
+.to-article h1 { margin: 6px 0 16px; font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.2; }
+.to-article h2 { margin: 36px 0 10px; font-size: 1.35rem; line-height: 1.3; }
+.to-article h3 { margin: 24px 0 6px; color: var(--to-glacier); font-size: 1.1rem; }
+.to-article p { margin: 0 0 16px; color: var(--to-body); }
+.to-article .to-eyebrow {
+  color: var(--to-sky);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.to-article .to-lede { color: var(--to-text); font-size: 1.1rem; }
+.to-end {
+  padding: 14px 16px;
+  border-left: 3px solid var(--to-green);
+  border-radius: 8px;
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.to-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Small phones: the section name drops to its own line so the badge keeps its room */
+@media (max-width: 480px) {
+  body { font-size: 16px; }
+  .to-pin-row { flex-wrap: wrap; row-gap: 2px; }
+  .to-back { order: 1; }
+  .to-badge { order: 2; margin-left: auto; }
+  .to-section-wrap { order: 3; flex-basis: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .to-fill { transition: none; }
+}

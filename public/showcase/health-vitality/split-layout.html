@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VitalityAI Split View</title>
+  <link rel="stylesheet" href="split-layout.css">
+</head>
+<body>
+  <main>
+    <a href="index.html">&larr; Back to VitalityAI</a>
+    <h1>Habit log split view</h1>
+    <p id="split-help">Write your habit log on one side and watch the weekly overview update on the other. Drag the bar between them, or focus it and use the arrow keys (Shift for bigger steps, Home and End for the limits, Enter to hide or show the log). Dragging snaps to 25, 33, 50, 66 and 75 percent; hold Shift to drag freely. Double click the bar to reset. The layout is remembered in this browser.</p>
+
+    <div class="toolbar">
+      <button type="button" id="orientation" class="switch" role="switch" aria-checked="false">
+        <span class="track" aria-hidden="true"></span> Stacked layout
+      </button>
+      <button type="button" id="collapse-first" data-name="habit log" aria-pressed="false" aria-controls="pane-log">Hide habit log</button>
+      <button type="button" id="collapse-second" data-name="weekly overview" aria-pressed="false" aria-controls="pane-overview">Hide weekly overview</button>
+      <button type="button" id="reset">Reset split</button>
+      <span class="readout" aria-hidden="true">Split <span id="readout">50 / 50</span></span>
+    </div>
+    <p id="narrow-note" class="note" hidden>Narrow screens always stack the panes. Side by side comes back on a wider window.</p>
+
+    <div id="split" class="split" data-orientation="horizontal" data-collapsed="none" style="--split-ratio: 50">
+      <section id="pane-log" class="pane pane-first" data-pane="first" aria-labelledby="log-title">
+        <header class="pane-head"><h2 id="log-title">Habit log</h2><span class="tag">editable</span></header>
+        <div class="pane-body">
+          <label for="habit-log">One day per line, like <code>Mon: sleep 7.5, steps 8200, water 6</code>. Write numbers without commas. Lines starting with # are skipped.</label>
+          <textarea id="habit-log" rows="11" spellcheck="false" autocomplete="off"># Sample week, made up for this demo. Replace it with your own.
+Mon: sleep 7.5, steps 8200, water 6
+Tue: sleep 6.75, steps 10400, water 7
+Wed: sleep 8, steps 5600, water 5
+Thu: sleep 7, steps 9100
+Fri: sleep 6.5, steps 12000, water 8
+Sat: steps 14300, water 6
+Sun: sleep 9, water 4</textarea>
+        </div>
+      </section>
+
+      <div id="gutter" class="gutter" role="separator" tabindex="0" aria-label="Resize habit log and weekly overview"
+           aria-controls="pane-log" aria-describedby="split-help" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+        <span class="grip" aria-hidden="true"></span>
+      </div>
+
+      <section id="pane-overview" class="pane pane-second" data-pane="second" aria-labelledby="overview-title">
+        <header class="pane-head"><h2 id="overview-title">Weekly overview</h2><span class="tag">live</span></header>
+        <div class="pane-body">
+          <p class="disclaimer">This only adds up the numbers in your log. It does not rate them and is not health advice.</p>
+          <dl class="stats">
+            <div><dt>Days logged</dt><dd id="stat-days">0</dd></div>
+            <div><dt>Average sleep</dt><dd id="avg-sleep">–</dd><dd class="sub" id="range-sleep"></dd></div>
+            <div><dt>Average steps</dt><dd id="avg-steps">–</dd><dd class="sub" id="range-steps"></dd></div>
+            <div><dt>Average water</dt><dd id="avg-water">–</dd><dd class="sub" id="range-water"></dd></div>
+          </dl>
+          <h3>Day by day</h3>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Day by day log">
+            <table>
+              <thead><tr><th scope="col">Day</th><th scope="col">Sleep (h)</th><th scope="col">Steps</th><th scope="col">Water (glasses)</th></tr></thead>
+              <tbody id="day-rows"></tbody>
+            </table>
+          </div>
+          <p id="empty-note" class="note" hidden>No lines could be read yet. Try <code>Mon: sleep 7, steps 6000</code>.</p>
+          <p id="skipped-note" class="note" hidden>Skipped line(s) <span id="skipped-lines"></span>: they need a day label, a colon and at least one of sleep, steps or water with a number.</p>
+        </div>
+      </section>
+    </div>
+
+    <p id="status" role="status"></p>
+  </main>
+  <script type="module" src="split-layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Streaming Cinema Hub — Merkle Tree Data Integrity &amp; Cryptographic Proof Verifier</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%8E%AC%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./merkle-verifier.css" />
+</head>
+<body class="cinema-merkle-theme">
+  <!-- Top Navigation -->
+  <header class="glass-nav">
+    <div class="nav-brand">
+      <span class="brand-icon">🎬</span>
+      <span class="brand-name">Streaming Cinema Hub</span>
+      <span class="brand-tag">Core Engine #4209</span>
+    </div>
+    <a href="./index.html" class="nav-back-link">← Back to Cinema Showcase</a>
+  </header>
+
+  <main class="merkle-container">
+    <!-- Hero / Telemetry Header -->
+    <header class="merkle-hero">
+      <div class="hero-badge-wrap">
+        <span class="hero-badge">🔐 Cryptographic Data Integrity Engine</span>
+        <span class="tier-badge">NSoC '26 Tier 3</span>
+      </div>
+      <h1 class="hero-title">Merkle Tree Proof Verification Engine</h1>
+      <p class="hero-desc">
+        Computes SHA-256 leaf hashes for high-bitrate video stream chunks, constructs balanced binary Merkle trees,
+        generates cryptographic audit paths, and verifies chunk inclusion proofs in sub-millisecond execution time.
+      </p>
+
+      <!-- Status Pills Telemetry -->
+      <div class="telemetry-pills-bar" aria-label="Merkle root status telemetry">
+        <div class="status-pill">
+          <span class="pill-label">Anchored Root</span>
+          <code id="root-hash-pill" class="pill-code">—</code>
+        </div>
+        <div id="root-status-pill" class="status-pill is-verified">Integrity Verified</div>
+        <div id="depth-pill" class="status-pill">Depth 0 levels</div>
+        <div id="leaf-count-pill" class="status-pill">0 chunks</div>
+        <div id="latency-pill" class="status-pill">0.000 ms verify</div>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="merkle-workspace-grid">
+      <!-- Dataset Input Section -->
+      <section class="card panel-dataset" aria-labelledby="heading-dataset">
+        <div class="card-header">
+          <div>
+            <h2 id="heading-dataset" class="card-title">📥 Video Chunk Dataset Input</h2>
+            <p class="card-subtitle">Enter one streaming chunk or metadata payload per line to build the tree.</p>
+          </div>
+          <div class="preset-btn-group" aria-label="Preset stream datasets">
+            <button type="button" class="btn btn-ghost" data-preset="compact4">4K Stream (4)</button>
+            <button type="button" class="btn btn-ghost" data-preset="odd5">Odd Stream (5)</button>
+            <button type="button" class="btn btn-ghost" data-preset="cinema8">IMAX 8-Chunk</button>
+          </div>
+        </div>
+
+        <div class="input-container">
+          <label for="dataset-input" class="sr-only">Video Chunk Payloads</label>
+          <textarea id="dataset-input" class="dataset-textarea" spellcheck="false" placeholder="Enter chunk data (one per line)..."></textarea>
+        </div>
+
+        <div class="card-actions">
+          <span id="dataset-error" class="error-text" role="alert"></span>
+          <button type="button" id="build-tree-btn" class="btn btn-primary">
+            <span>⚡ Rebuild Merkle Tree</span>
+          </button>
+        </div>
+
+        <div class="leaf-selector-section">
+          <h3 class="selector-heading">Select Chunk Leaf to Audit</h3>
+          <div id="leaf-list" class="leaf-chips-wrap" role="list" aria-label="Video chunk list"></div>
+        </div>
+      </section>
+
+      <!-- Proof Verification Status Card -->
+      <section class="card panel-proof" aria-labelledby="heading-proof">
+        <div class="card-header">
+          <div>
+            <h2 id="heading-proof" class="card-title">🛡️ Proof Verification Status Card</h2>
+            <p class="card-subtitle">Real-time cryptographic audit trail against anchored root hash.</p>
+          </div>
+        </div>
+
+        <!-- Verification Status Card -->
+        <article id="verification-card" class="verification-card state-verified" aria-live="polite">
+          <div class="verification-top">
+            <span id="verification-badge" class="verification-badge badge-verified">CRYPTOGRAPHIC PROOF VERIFIED</span>
+          </div>
+          <h3 id="verification-title" class="verification-heading">Chunk Inclusion Confirmed</h3>
+          <p id="verification-summary" class="verification-desc"></p>
+
+          <!-- Hash Readout Comparison -->
+          <div class="hash-readout-grid">
+            <div class="hash-item">
+              <span class="hash-label">Leaf Payload SHA-256</span>
+              <code id="leaf-hash-value" class="hash-code">—</code>
+            </div>
+            <div class="hash-item">
+              <span class="hash-label">Computed Merkle Root</span>
+              <code id="computed-root-value" class="hash-code hash-match">—</code>
+            </div>
+            <div class="hash-item">
+              <span class="hash-label">Anchored Trust Root</span>
+              <code id="anchored-root-value" class="hash-code">—</code>
+            </div>
+          </div>
+        </article>
+
+        <!-- Tamper Simulation Controls -->
+        <div class="tamper-control-panel">
+          <div class="field-wrap">
+            <label for="claimed-leaf-input" class="field-label">Active Chunk Payload (Edit or Tamper to Test Violations)</label>
+            <input id="claimed-leaf-input" class="field-input" type="text" spellcheck="false" />
+          </div>
+
+          <div class="tamper-actions">
+            <button type="button" id="tamper-btn" class="btn btn-tamper">
+              <span>⚠️ Simulate Chunk Tamper</span>
+            </button>
+            <button type="button" id="restore-btn" class="btn btn-ghost">
+              <span>↺ Restore Authentic Chunk</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Audit Path Steps -->
+        <div class="audit-path-section">
+          <h3 class="audit-path-heading">Cryptographic Audit Path (Sibling Hashes)</h3>
+          <ol id="proof-steps" class="proof-step-list" aria-label="Merkle audit proof siblings"></ol>
+        </div>
+      </section>
+    </div>
+
+    <!-- Tree Depth Visualizer Section -->
+    <section class="card panel-visualizer" aria-labelledby="heading-visualizer">
+      <div class="card-header">
+        <div>
+          <h2 id="heading-visualizer" class="card-title">🌳 Tree Depth Visualizer</h2>
+          <p class="card-subtitle">Hierarchical binary tree layout with node connector indicators and verified audit paths.</p>
+        </div>
+        <div class="tree-legend" aria-label="Tree visualizer legend">
+          <span class="legend-item"><span class="legend-swatch swatch-verified"></span>Active / Verified Path</span>
+          <span class="legend-item"><span class="legend-swatch swatch-sibling"></span>Proof Sibling</span>
+          <span class="legend-item"><span class="legend-swatch swatch-tampered"></span>Tamper Mismatch</span>
+        </div>
+      </div>
+
+      <div class="tree-canvas-container">
+        <svg id="tree-connectors" class="tree-connectors-svg" aria-hidden="true"></svg>
+        <div id="tree-visualizer" class="tree-nodes-hierarchy"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./merkle-verifier.js"></script>
+</body>
+</html>

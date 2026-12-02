@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aerospace Orbiter - HyperLogLog Distinct Cardinality Estimator</title>
+  <link rel="stylesheet" href="./hyperloglog.css">
+</head>
+<body class="hll-body">
+  <main class="hll-shell" data-hyperloglog-engine>
+    <header class="hll-header">
+      <div>
+        <a href="index.html" class="back-link">&larr; Back to Aerospace Orbiter</a>
+        <h1 class="hll-title">HyperLogLog Telemetry Cardinality Estimator</h1>
+        <p class="hll-subtitle">
+          In-memory 64-bit probabilistic distinct element counter using 64 register buckets (p = 6), harmonic-mean estimation, and lossless distributed register merging.
+        </p>
+      </div>
+
+      <div class="header-badges">
+        <div class="comparison-badge" id="comparison-badge" aria-live="polite">
+          <span>Est: <strong id="badge-est-val">0</strong></span>
+          <span class="divider">vs</span>
+          <span>Exact: <strong id="badge-exact-val">0</strong></span>
+        </div>
+        <span class="status-pill is-nominal" id="error-status-pill">Error Margin: 0.00% (Bound &plusmn;13.00%)</span>
+      </div>
+    </header>
+
+    <section class="stats-grid" aria-label="Cardinality estimation metrics">
+      <article class="stat-card is-primary">
+        <span class="stat-label">Estimated Cardinality</span>
+        <span class="stat-value" id="est-cardinality-val">0</span>
+        <span class="stat-sub" id="non-zero-sub">Active buckets: 0 / 64</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Exact Distinct Count</span>
+        <span class="stat-value" id="exact-cardinality-val">0</span>
+        <span class="stat-sub" id="total-events-sub">Total stream events: 0</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Relative Error Margin</span>
+        <span class="stat-value" id="error-margin-val">0.00%</span>
+        <span class="stat-sub" id="theoretical-bound-sub">Theoretical std error: &plusmn;13.00%</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Register Memory</span>
+        <span class="stat-value" id="memory-footprint-val">64 B</span>
+        <span class="stat-sub" id="max-rho-sub">Max leading-zero rank (&rho;): 0</span>
+      </article>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="glass-panel" aria-label="Telemetry stream ingestion controls">
+        <div class="panel-header">
+          <h2>Telemetry Stream Ingestion</h2>
+          <span class="status-pill" id="precision-pill">p = 6 &middot; m = 64</span>
+        </div>
+
+        <form id="single-ingest-form" class="control-group">
+          <label class="field-label" for="stream-item-input">Single Telemetry Identifier / Event Key</label>
+          <div class="input-row">
+            <input
+              id="stream-item-input"
+              class="text-input"
+              type="text"
+              placeholder="e.g. SAT-ORB-4092"
+              value="SAT-ORB-4092"
+              required
+            >
+            <button type="submit" class="btn btn-primary">Ingest</button>
+          </div>
+        </form>
+
+        <div class="control-group">
+          <label class="field-label" for="batch-stream-input">Batch Stream Input (comma or newline separated)</label>
+          <textarea
+            id="batch-stream-input"
+            class="textarea-input"
+            placeholder="ORBIT-LEO-01, ORBIT-LEO-02, ORBIT-LEO-01, DSN-FRAME-88"
+          >ORBIT-LEO-01, ORBIT-LEO-02, ORBIT-LEO-01, DSN-FRAME-88, RCS-VALVE-04, DSN-FRAME-88</textarea>
+          <div class="btn-grid">
+            <button type="button" class="btn btn-indigo" id="ingest-batch-btn">Ingest Batch Stream</button>
+            <button type="button" class="btn btn-secondary" id="burst-unique-btn">+100 Unique</button>
+            <button type="button" class="btn btn-secondary" id="burst-mixed-btn">+1,000 Mixed (60% Dup)</button>
+            <button type="button" class="btn btn-danger" id="reset-hll-btn">Reset Registers</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="field-label">Last Hash &amp; Register Transition Trace</span>
+          <pre class="trace-box" id="hash-trace-box">[Idle] Ingest a telemetry identifier to inspect 64-bit hash, bucket index, and &rho;(w).</pre>
+        </div>
+
+        <div class="control-group">
+          <div class="panel-header">
+            <span class="field-label">Distributed Relay Merge (mergeRegisters)</span>
+            <button type="button" class="btn btn-indigo" id="merge-relay-btn">Generate Relay &amp; Merge</button>
+          </div>
+          <div class="merge-grid">
+            <div class="merge-node-box">
+              <span class="merge-node-title">Relay Node B (Isolated)</span>
+              <span class="merge-node-metric" id="relay-status-val">0 events &middot; Est: 0</span>
+            </div>
+            <div class="merge-node-box">
+              <span class="merge-node-title">Last Merge Result</span>
+              <span class="merge-node-metric" id="merge-status-val">Awaiting relay merge</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass-panel" aria-label="64-register bucket heatmap grid">
+        <div class="panel-header">
+          <h2>64-Register Bucket Heatmap Matrix</h2>
+          <span class="status-pill" id="avg-rho-pill">Avg &rho;: 0.00</span>
+        </div>
+
+        <div class="matrix-legend">
+          <span>Cell value = max leading-zero rank &rho;(w) per bucket (R00&ndash;R63)</span>
+          <div class="ramp-swatches" aria-label="Leading-zeros intensity color ramp">
+            <span>0</span>
+            <span class="swatch hll-lvl-0" title="0"></span>
+            <span class="swatch hll-lvl-1" title="1"></span>
+            <span class="swatch hll-lvl-2" title="2"></span>
+            <span class="swatch hll-lvl-3" title="3"></span>
+            <span class="swatch hll-lvl-4" title="4"></span>
+            <span class="swatch hll-lvl-5" title="5"></span>
+            <span class="swatch hll-lvl-6" title="6"></span>
+            <span class="swatch hll-lvl-7" title="7"></span>
+            <span class="swatch hll-lvl-8" title="8+"></span>
+            <span>8+</span>
+          </div>
+        </div>
+
+        <div class="register-matrix" id="register-matrix" role="grid" aria-label="64 HyperLogLog register cells"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { AerospaceOrbiterHyperLogLog } from './hyperloglog.js';
+
+    const hll = new AerospaceOrbiterHyperLogLog(6);
+    const exactSet = new Set();
+    let syntheticCounter = 0;
+    let relayCounter = 0;
+
+    const el = {
+      badgeEst: document.getElementById('badge-est-val'),
+      badgeExact: document.getElementById('badge-exact-val'),
+      errorPill: document.getElementById('error-status-pill'),
+      estCard: document.getElementById('est-cardinality-val'),
+      nonZeroSub: document.getElementById('non-zero-sub'),
+      exactCard: document.getElementById('exact-cardinality-val'),
+      totalEventsSub: document.getElementById('total-events-sub'),
+      errorCard: document.getElementById('error-margin-val'),
+      theoreticalSub: document.getElementById('theoretical-bound-sub'),
+      memoryCard: document.getElementById('memory-footprint-val'),
+      maxRhoSub: document.getElementById('max-rho-sub'),
+      avgRhoPill: document.getElementById('avg-rho-pill'),
+      traceBox: document.getElementById('hash-trace-box'),
+      matrix: document.getElementById('register-matrix'),
+      singleForm: document.getElementById('single-ingest-form'),
+      singleInput: document.getElementById('stream-item-input'),
+      batchInput: document.getElementById('batch-stream-input'),
+      ingestBatchBtn: document.getElementById('ingest-batch-btn'),
+      burstUniqueBtn: document.getElementById('burst-unique-btn'),
+      burstMixedBtn: document.getElementById('burst-mixed-btn'),
+      resetBtn: document.getElementById('reset-hll-btn'),
+      mergeRelayBtn: document.getElementById('merge-relay-btn'),
+      relayStatus: document.getElementById('relay-status-val'),
+      mergeStatus: document.getElementById('merge-status-val')
+    };
+
+    const registerCells = [];
+    for (let i = 0; i < hll.registerCount; i += 1) {
+      const cell = document.createElement('div');
+      cell.className = 'register-cell hll-lvl-0';
+      cell.setAttribute('role', 'gridcell');
+      cell.dataset.index = String(i);
+
+      const idxLabel = document.createElement('span');
+      idxLabel.className = 'reg-idx';
+      idxLabel.textContent = `R${String(i).padStart(2, '0')}`;
+
+      const valLabel = document.createElement('span');
+      valLabel.className = 'reg-val';
+      valLabel.textContent = '0';
+
+      cell.append(idxLabel, valLabel);
+      el.matrix.appendChild(cell);
+      registerCells.push({ cell, valLabel });
+    }
+
+    function getLevelClass(val) {
+      return `hll-lvl-${Math.min(8, Math.max(0, val))}`;
+    }
+
+    function render(highlightIndex = -1) {
+      const exactCount = exactSet.size;
+      const metrics = hll.getMetrics(exactCount);
+      const registers = hll.getRegisters();
+
+      el.badgeEst.textContent = metrics.estimatedCardinality.toLocaleString();
+      el.badgeExact.textContent = exactCount.toLocaleString();
+
+      el.estCard.textContent = metrics.estimatedCardinality.toLocaleString();
+      el.nonZeroSub.textContent = `Active buckets: ${metrics.nonZeroRegisters} / ${metrics.registerCount}`;
+
+      el.exactCard.textContent = exactCount.toLocaleString();
+      el.totalEventsSub.textContent = `Total stream events: ${metrics.totalAdditions.toLocaleString()}`;
+
+      const errPct = metrics.actualErrorPct ?? 0;
+      el.errorCard.textContent = `${errPct.toFixed(2)}%`;
+      el.theoreticalSub.textContent = `Theoretical std error: ±${metrics.theoreticalErrorPct.toFixed(2)}%`;
+
+      el.errorPill.textContent = `Error Margin: ${errPct.toFixed(2)}% (Bound ±${metrics.theoreticalErrorPct.toFixed(2)}%)`;
+      el.errorPill.classList.remove('is-nominal', 'is-elevated', 'is-alert');
+      if (errPct <= metrics.theoreticalErrorPct) {
+        el.errorPill.classList.add('is-nominal');
+      } else if (errPct <= metrics.theoreticalErrorPct * 2) {
+        el.errorPill.classList.add('is-elevated');
+      } else {
+        el.errorPill.classList.add('is-alert');
+      }
+
+      el.memoryCard.textContent = `${metrics.memoryBytes} B`;
+      el.maxRhoSub.textContent = `Max leading-zero rank (ρ): ${metrics.maxLeadingZeros}`;
+      el.avgRhoPill.textContent = `Avg ρ: ${metrics.avgLeadingZeros.toFixed(2)}`;
+
+      for (let i = 0; i < registers.length; i += 1) {
+        const val = registers[i];
+        const { cell, valLabel } = registerCells[i];
+        valLabel.textContent = String(val);
+        cell.className = `register-cell ${getLevelClass(val)}`;
+        cell.title = `Bucket R${String(i).padStart(2, '0')} | Max Rank ρ=${val}`;
+        if (i === highlightIndex) {
+          cell.classList.add('is-updated');
+        }
+      }
+
+      if (metrics.lastUpdate) {
+        const u = metrics.lastUpdate;
+        el.traceBox.textContent =
+          `item="${u.item}" | hash64=0x${u.hashHex} | bucket=R${String(u.bucketIndex).padStart(2, '0')} | rho=${u.rho} | reg=${u.registerValue} (${u.updated ? 'MAX UPDATED' : 'PRESERVED'})`;
+      } else {
+        el.traceBox.textContent =
+          '[Idle] Ingest a telemetry identifier to inspect 64-bit hash, bucket index, and ρ(w).';
+      }
+    }
+
+    function ingestItems(items) {
+      let lastBucket = -1;
+      for (const raw of items) {
+        const token = String(raw).trim();
+        if (!token) continue;
+        exactSet.add(token);
+        const res = hll.add(token);
+        lastBucket = res.bucketIndex;
+      }
+      render(lastBucket);
+    }
+
+    el.singleForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const val = el.singleInput.value.trim();
+      if (!val) return;
+      ingestItems([val]);
+      el.singleInput.select();
+    });
+
+    el.ingestBatchBtn.addEventListener('click', () => {
+      const tokens = el.batchInput.value.split(/[\n,]+/);
+      ingestItems(tokens);
+    });
+
+    el.burstUniqueBtn.addEventListener('click', () => {
+      const batch = [];
+      for (let i = 0; i < 100; i += 1) {
+        syntheticCounter += 1;
+        batch.push(`ORB-PKT-${syntheticCounter}`);
+      }
+      ingestItems(batch);
+    });
+
+    el.burstMixedBtn.addEventListener('click', () => {
+      const batch = [];
+      const uniqueSlice = 400;
+      const base = syntheticCounter;
+      for (let i = 0; i < uniqueSlice; i += 1) {
+        syntheticCounter += 1;
+        batch.push(`ORB-MIX-${syntheticCounter}`);
+      }
+      for (let i = 0; i < 600; i += 1) {
+        const dupId = base + 1 + (i % uniqueSlice);
+        batch.push(`ORB-MIX-${dupId}`);
+      }
+      ingestItems(batch);
+    });
+
+    el.mergeRelayBtn.addEventListener('click', () => {
+      const relayHLL = new AerospaceOrbiterHyperLogLog(6);
+      const relayBatchSize = 250;
+      relayCounter += 1;
+      for (let i = 0; i < relayBatchSize; i += 1) {
+        const id = `RELAY-${relayCounter}-SAT-${i}`;
+        exactSet.add(id);
+        relayHLL.add(id);
+      }
+      const relayEst = relayHLL.estimateCardinality();
+      el.relayStatus.textContent = `${relayBatchSize} events · Est: ${relayEst.toLocaleString()}`;
+
+      hll.mergeRegisters(relayHLL);
+      render();
+      el.mergeStatus.textContent = `Merged +${relayBatchSize} relay events → Est: ${hll.estimateCardinality().toLocaleString()}`;
+    });
+
+    el.resetBtn.addEventListener('click', () => {
+      hll.reset();
+      exactSet.clear();
+      syntheticCounter = 0;
+      el.relayStatus.textContent = '0 events · Est: 0';
+      el.mergeStatus.textContent = 'Awaiting relay merge';
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

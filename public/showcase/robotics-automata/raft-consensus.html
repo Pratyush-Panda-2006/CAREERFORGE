@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Robotics Automata - Distributed Raft Consensus Cluster</title>
+  <link rel="stylesheet" href="./raft-consensus.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="raft-app">
+    <header class="raft-header">
+      <h1>🌀 Distributed Raft Consensus Cluster</h1>
+      <p>Leader election & log replication state machine simulation</p>
+    </header>
+
+    <main class="raft-controls">
+      <div class="raft-panel">
+        <h3>Cluster Configuration</h3>
+        <div class="node-grid">
+          <!-- Nodes will be rendered by JS -->
+        </div>
+      </div>
+
+      <div class="raft-panel">
+        <h3>Controls</h3>
+        <button id="start-btn" class="btn btn-primary">Start Cluster</button>
+        <button id="kill-btn" class="btn btn-danger">Kill Node</button>
+        <button id="partition-btn" class="btn">Toggle Partition</button>
+        <button id="reset-btn" class="btn">Reset</button>
+      </div>
+    </main>
+
+    <div class="raft-stats">
+      <div class="stat-item">
+        <span class="stat-label">Current Term</span>
+        <span class="stat-value" id="term-counter">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Voted For</span>
+        <span class="stat-value" id="voted-for">—</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Leader</span>
+        <span class="stat-value" id="leader-id">—</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { RoboticsAutomataRaftCluster } from './raft-consensus.js';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const cluster = new RoboticsAutomataRaftCluster({
+        nodeCount: 3,
+        nodeIds: ['node-1', 'node-2', 'node-3']
+      });
+
+      // Render initial UI
+      cluster.render(document.getElementById('fsm-app-container') || document.body);
+
+      // Event listeners
+      document.getElementById('start-btn').addEventListener('click', () => cluster.startCluster());
+      document.getElementById('kill-btn').addEventListener('click', () => cluster.handleNodeFailure('node-2'));
+      document.getElementById('partition-btn').addEventListener('click', () => cluster.togglePartition());
+      document.getElementById('reset-btn').addEventListener('click', () => cluster.resetCluster());
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #060913;
+  --card: rgba(15, 23, 42, .8);
+  --line: rgba(255, 255, 255, .12);
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --profit: #22c55e;
+  --gold: #fbbf24;
+}
+body { min-height: 100vh; font: 15px/1.6 Inter, system-ui, sans-serif; background: var(--bg); color: var(--text); }
+main { max-width: 680px; margin: 0 auto; padding: 32px 16px 56px; display: grid; gap: 18px; }
+a { color: #92dbfb; }
+h1 { font-size: 1.7rem; line-height: 1.25; }
+h2 { font-size: 1.15rem; }
+.lead, .muted { color: var(--muted); }
+.muted { font-size: .88rem; }
+:focus-visible { outline: 2px solid #92dbfb; outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Full-viewport overlay. Clicks pass through so the page stays usable while it plays. */
+.confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 10; }
+
+.note { padding: 10px 14px; color: #fde68a; background: rgba(251, 191, 36, .1); border: 1px solid rgba(251, 191, 36, .4); border-radius: 10px; }
+.card { display: grid; gap: 14px; padding: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+.field { display: grid; gap: 6px; }
+label { font-weight: 600; font-size: .92rem; }
+.range-row { display: flex; align-items: center; gap: 12px; }
+input[type="range"] { flex: 1; min-width: 0; min-height: 44px; accent-color: var(--accent); }
+.range-value { min-width: 9ch; font: .9rem ui-monospace, monospace; color: var(--muted); }
+select { width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; color: inherit; background: #0b1222; border: 1px solid #334155; border-radius: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { min-height: 44px; padding: 10px 18px; font: inherit; color: inherit; cursor: pointer; background: transparent; border: 1px solid #475569; border-radius: 8px; }
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { font-weight: 600; background: #0c4a6e; border-color: var(--accent); }
+.btn.primary:hover:not(:disabled) { background: #075985; }
+
+/* Volume progress and tier list */
+progress { width: 100%; height: 12px; appearance: none; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+progress::-webkit-progress-bar { background: rgba(255, 255, 255, .08); border-radius: 999px; }
+progress::-webkit-progress-value { background: linear-gradient(90deg, var(--accent), var(--profit)); border-radius: 999px; transition: width .3s ease; }
+progress::-moz-progress-bar { background: linear-gradient(90deg, var(--accent), var(--profit)); border-radius: 999px; }
+.volume-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font: .9rem ui-monospace, monospace; }
+.tiers { list-style: none; display: grid; gap: 8px; }
+.tiers li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; font-size: .9rem; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; }
+.tiers li.reached { color: var(--text); border-color: rgba(34, 197, 94, .5); background: rgba(34, 197, 94, .07); }
+.badge { display: inline-block; padding: 2px 10px; font: 700 .78rem ui-monospace, monospace; color: var(--muted); border: 1px solid currentColor; border-radius: 999px; }
+.tiers li.reached .badge { color: #052e16; background: var(--profit); border-color: var(--profit); animation: pulse 1.8s ease-out 2; }
+.status { min-height: 1.6em; color: #bae6fd; }
+
+/* Celebration modal */
+.celebration { width: min(420px, calc(100vw - 32px)); margin: auto; padding: 28px 24px; text-align: center; color: var(--text); background: linear-gradient(160deg, #0f2a3d, #0b1222 60%); border: 1px solid rgba(251, 191, 36, .55); border-radius: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+.celebration[open] { display: grid; gap: 12px; justify-items: center; animation: pop-in .35s ease-out; }
+.celebration::backdrop { background: rgba(2, 6, 23, .65); }
+.celebration h2 { font-size: 1.35rem; }
+.celebration .badge { padding: 6px 18px; font-size: 1.1rem; color: #422006; background: var(--gold); border-color: var(--gold); }
+.badge.pulse { animation: pulse 1.6s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, .55); } 100% { box-shadow: 0 0 0 14px rgba(251, 191, 36, 0); } }
+/* Opacity only: a transform on the dialog would make it the containing block of the canvas it holds. */
+@keyframes pop-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (max-width: 420px) {
+  .card { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge.pulse, .tiers li.reached .badge, .celebration[open] { animation: none; }
+  progress::-webkit-progress-value { transition: none; }
+}

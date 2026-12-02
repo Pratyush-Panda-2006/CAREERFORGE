@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vortex Arena Reading Progress</title>
+  <link rel="stylesheet" href="reading-progress.css">
+</head>
+<body>
+  <header class="read-header">
+    <div class="read-progress" id="read-progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span class="read-fill" id="read-fill"></span>
+    </div>
+    <div class="read-bar">
+      <a href="index.html" class="back-link">&larr; Vortex Arena</a>
+      <p class="read-badge">
+        <span id="read-total">- min read</span>
+        <span class="sep" aria-hidden="true">|</span>
+        <span id="read-left">- min left</span>
+      </p>
+    </div>
+  </header>
+
+  <main>
+    <article>
+      <header class="article-head">
+        <p class="eyebrow">Tactical Lab guide</p>
+        <h1 id="top" tabindex="-1">Inside the Tactical Lab: how Aurora vs Umbra plays out</h1>
+        <div class="article-meta">
+          <p id="read-words">Counting words</p>
+          <label for="read-speed">Reading speed</label>
+          <select id="read-speed">
+            <option value="180">Relaxed (180 wpm)</option>
+            <option value="230" selected>Average (230 wpm)</option>
+            <option value="300">Quick (300 wpm)</option>
+          </select>
+        </div>
+      </header>
+
+      <div id="article-body" class="article-body">
+        <p class="lede">The Tactical Lab on the Vortex Arena page runs a fictional five-a-side match between Aurora and Umbra. Nothing is scripted round by round. Every kill, plant and buy comes from a handful of rules and one number, the replay seed. This guide walks through those rules so the event feed makes sense while you watch it.</p>
+
+        <h2>One seed, one match</h2>
+        <p>The simulator never calls <code>Math.random</code>. It builds its own small random number generator from the seed you type in, so the same seed with the same ratings and format always replays the exact same match, down to who wins each duel. Change any of the three and you get a different game. That is what makes the lab easy to share: send a friend seed 42 at 1600 against 1600, first to 7, and they will see the same comeback you did.</p>
+        <p>Seeds can be any whole number from 0 to 4,294,967,295. Ratings run from 800 to 2400, and the format is either first to 7 or first to 13 rounds. A match can never run forever: first to 7 is always decided within 13 rounds, and first to 13 within 25.</p>
+
+        <h2>Spending the budget</h2>
+        <p>Both teams start with 800 budget units. At the start of every round each team takes the best buy it can afford:</p>
+        <ul>
+          <li><strong>Full buy</strong> at 4,200 units or more. It costs 4,200 and plays at full strength.</li>
+          <li><strong>Force buy</strong> at 2,200 or more. It costs 2,200 and plays at 65% strength.</li>
+          <li><strong>Eco</strong> below that. It spends at most 500 and plays at 30% strength.</li>
+        </ul>
+        <p>The gap in strength feeds into every duel that round, so a team on an eco is not doomed, it is just pushing uphill.</p>
+
+        <h2>How a duel is decided</h2>
+        <p>A round is a chain of one-on-one duels. Each duel picks a random living player from each side. The base chance for Aurora comes from the classic Elo formula: with equal ratings it is 50%, and a 200 point rating edge turns it into roughly 76%. On top of that the simulator adds three things:</p>
+        <ul>
+          <li>15% of the gap in buy strength, so a full buy against an eco is worth about 10 extra points.</li>
+          <li>The difference between the two players' momentum.</li>
+          <li>A 4 point swing towards the attackers once the objective is planted.</li>
+        </ul>
+        <p>The final chance is clamped between 8% and 92%, so even the strongest team can lose a duel and the underdog always has a shot. The loser of a duel sits out the rest of the round, and the round ends when one side has nobody left standing.</p>
+
+        <h2>Momentum and clutches</h2>
+        <p>Every player carries a momentum value between minus 12 and plus 12 points. Winning a duel adds 2 points and losing one takes 2.5 away, and the value carries over from round to round. A player on a hot streak keeps winning a little more often, but the cap stops one player from taking over the whole match.</p>
+        <p>When one side is down to its last player against two or more, the feed logs a clutch with the estimated chance for that single duel. That number covers the next duel only. Winning the round from there needs several duels in a row, so the real odds of the clutch are much lower than the number suggests.</p>
+
+        <h2>The objective</h2>
+        <p>The attacking side switches every round. In about 45% of rounds the attackers plant the demo objective, which shows up in the feed 12 seconds into the round. From then on the attackers get the 4 point duel bonus, and they collect an extra 300 units whether or not they go on to win. If the defenders take a round where the objective was planted, the feed logs a defuse.</p>
+
+        <h2>The loss bonus</h2>
+        <p>Winning a round pays 3,250 units. Losing pays 1,400, plus 500 for every extra loss in a row, up to 3,400 after five straight losses. Every elimination adds 60 on top, and budgets are capped at 16,000.</p>
+        <p>This is what creates the swings on the economy chart. In the first rounds both teams are stuck on eco or force buys, so early duels lean on ratings and momentum. A team that wins two in a row gets to a full buy first, while a team on a losing streak climbs back through the growing loss bonus. Watching the two lines cross is often the best hint that a comeback is on its way.</p>
+
+        <h2>Reading the event feed</h2>
+        <p>Each line in the feed starts with the round number and the simulated time in seconds. Buy lines show what both teams spent, kill lines name the players involved, and a round end line gives the new score. The table under the chart keeps each team's budget after every round, so you can check any swing against the rules above.</p>
+        <p>All of this is a fictional model. It is there to make the event feed readable, not to predict real matches or copy the rules of any real game.</p>
+      </div>
+
+      <footer class="article-foot">
+        <a href="index.html#tactical-simulator">Open the Tactical Lab</a>
+        <a href="#top">Back to top</a>
+      </footer>
+    </article>
+    <p id="read-status" class="sr-only" role="status"></p>
+  </main>
+  <script type="module" src="reading-progress.js"></script>
+</body>
+</html>

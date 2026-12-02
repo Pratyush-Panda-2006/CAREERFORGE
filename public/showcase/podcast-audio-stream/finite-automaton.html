@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Podcast Audio Stream — Regex to NFA/DFA State Machine Compiler</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="finite-automaton.css" />
+</head>
+<body>
+  <main class="fa-shell" data-podcast-audio-stream-automaton>
+    <header class="fa-header">
+      <div class="header-top-row">
+        <a class="back-link" href="index.html">← Back to Podcast Audio Stream</a>
+        <span class="engine-badge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          WAVEFORM ENGINE // THOMPSON NFA → SUBSET DFA
+        </span>
+      </div>
+      <h1>Podcast Audio Stream — Regex to NFA / DFA State Machine</h1>
+      <p class="subtitle">
+        Compile formal regular expressions (concatenation, union <code>|</code>, Kleene star <code>*</code>,
+        <code>+</code>, <code>?</code>, character classes <code>[a-z]</code>, grouping) using Thompson's
+        construction and powerset subset construction, then step character-by-character to validate or reject
+        podcast stream identifiers, episode tags, and codec frames.
+      </p>
+
+      <div class="telemetry-strip" aria-label="Automaton telemetry">
+        <div class="telemetry-pill">
+          <span class="pill-label">ACTIVE STATE</span>
+          <strong class="pill-value state-val" id="active-state-badge">D0</strong>
+        </div>
+        <div class="telemetry-pill">
+          <span class="pill-label">STEP PROGRESS</span>
+          <strong class="pill-value step-val" id="step-counter-badge">0 / 0</strong>
+        </div>
+        <div class="telemetry-pill">
+          <span class="pill-label">STATES (DFA / NFA)</span>
+          <strong class="pill-value count-val" id="state-count-badge">—</strong>
+        </div>
+        <div class="telemetry-pill">
+          <span class="pill-label">ALPHABET Σ</span>
+          <strong class="pill-value alpha-val" id="alphabet-badge">—</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="compiler-panel" aria-label="Regex compiler and debugger controls">
+      <div class="inputs-grid">
+        <div class="field-group">
+          <label for="regex-input">Regular Expression Pattern</label>
+          <div class="input-row">
+            <input
+              type="text"
+              id="regex-input"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="e.g. (EP|LIVE)-[0-9]+"
+            />
+            <button type="button" id="btn-compile" class="btn-control btn-accent">Compile Regex</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="test-string-input">Candidate Test String</label>
+          <div class="input-row">
+            <input
+              type="text"
+              id="test-string-input"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="e.g. EP-142"
+            />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="preset-select">Stream Pattern Presets</label>
+          <select id="preset-select" class="preset-select" aria-label="Select preset regex"></select>
+        </div>
+      </div>
+
+      <div class="debugger-bar">
+        <div class="control-group">
+          <button type="button" id="btn-step" class="btn-control btn-cyan">Step Char →</button>
+          <button type="button" id="btn-auto-step" class="btn-control">Auto-Step</button>
+          <button type="button" id="btn-simulate" class="btn-control btn-emerald">Simulate Full</button>
+          <button type="button" id="btn-reset" class="btn-control">Reset Cursor</button>
+        </div>
+        <div class="control-group view-toggle" role="group" aria-label="Automaton representation">
+          <button type="button" id="btn-view-dfa" class="btn-control active" aria-pressed="true">DFA (Subset)</button>
+          <button type="button" id="btn-view-nfa" class="btn-control" aria-pressed="false">NFA (Thompson ε)</button>
+        </div>
+      </div>
+
+      <div class="tape-wrapper" aria-label="Candidate string tape">
+        <span class="tape-label">INPUT TAPE</span>
+        <div id="character-tape" class="character-tape"></div>
+      </div>
+
+      <div id="outcome-banner" class="outcome-banner outcome-banner--idle" role="status" aria-live="polite"></div>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="diagram-panel" aria-labelledby="diagram-title">
+        <div class="panel-heading">
+          <h2 id="diagram-title">Interactive State Transition Diagram</h2>
+          <div class="legend-inline">
+            <span class="legend-item"><span class="dot dot-start"></span>Start</span>
+            <span class="dot-spacer">·</span>
+            <span class="legend-item"><span class="dot dot-accept"></span>Accept (◎)</span>
+            <span class="dot-spacer">·</span>
+            <span class="legend-item"><span class="dot dot-active"></span>Active</span>
+            <span class="dot-spacer">·</span>
+            <span class="legend-item"><span class="dot dot-epsilon"></span>ε-Transition</span>
+          </div>
+        </div>
+        <div class="diagram-stage">
+          <svg id="automaton-svg" viewBox="0 0 760 360" role="img" aria-label="Finite state automaton graph"></svg>
+        </div>
+      </section>
+
+      <aside class="side-panel" aria-labelledby="table-title">
+        <div class="panel-heading">
+          <h2 id="table-title">Transition Table (δ)</h2>
+          <span class="panel-hint">→ Start · ◎ Accept · ∅ Trap</span>
+        </div>
+        <div class="table-wrap">
+          <table class="transition-table">
+            <thead id="transition-table-head"></thead>
+            <tbody id="transition-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="trace-box">
+          <h3 class="trace-heading">Step-by-Step Transition Trace</h3>
+          <ul id="trace-log" class="trace-log"></ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module" src="finite-automaton.js"></script>
+</body>
+</html>

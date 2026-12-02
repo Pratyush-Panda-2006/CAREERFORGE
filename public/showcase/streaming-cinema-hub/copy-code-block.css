@@ -1,0 +1,222 @@
+:root {
+  color-scheme: dark;
+  --cc-bg: #090a0f;
+  --cc-card: rgba(255, 255, 255, 0.04);
+  --cc-border: rgba(255, 255, 255, 0.12);
+  --cc-rose: #f43f5e;
+  --cc-rose-text: #fda4af;
+  --cc-rose-soft: rgba(244, 63, 94, 0.16);
+  --cc-ok: #4ade80;
+  --cc-warn: #fbbf24;
+  --cc-text: #f8fafc;
+  --cc-muted: #a3acbd;
+  --cc-code-bg: #0d0f17;
+  --cc-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--cc-bg);
+  background-image: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(56, 189, 248, 0.14), transparent);
+  color: var(--cc-text);
+  font: 15px/1.6 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+h1, h2, p, figure { margin: 0; }
+a { color: var(--cc-rose-text); }
+a:focus-visible, button:focus-visible, .cc-code:focus-visible {
+  outline: 3px solid var(--cc-rose-text);
+  outline-offset: 3px;
+}
+
+.cc-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 16px 56px;
+}
+.cc-back { justify-self: start; }
+
+.cc-header { display: grid; gap: 8px; }
+.cc-header h1 { font-size: 1.8rem; line-height: 1.2; }
+.cc-header p:last-child { color: #cbd5e1; }
+.cc-eyebrow {
+  color: var(--cc-rose-text);
+  font: 600 0.75rem/1.4 var(--cc-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cc-list { display: grid; gap: 20px; min-width: 0; }
+
+.cc-card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--cc-border);
+  border-radius: 14px;
+  background: var(--cc-card);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.cc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cc-head h2 { flex: 1 1 auto; min-width: 0; font-size: 1.1rem; line-height: 1.3; }
+
+/* Language indicator pill */
+.cc-pill {
+  padding: 2px 10px;
+  border: 1px solid rgba(244, 63, 94, 0.5);
+  border-radius: 999px;
+  background: var(--cc-rose-soft);
+  color: var(--cc-rose-text);
+  font: 600 0.72rem/1.6 var(--cc-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cc-copy-wrap { position: relative; display: inline-flex; }
+.cc-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid rgba(244, 63, 94, 0.7);
+  border-radius: 8px;
+  background: var(--cc-rose-soft);
+  color: var(--cc-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.cc-copy:hover { background: rgba(244, 63, 94, 0.3); }
+.cc-icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cc-icon-done { display: none; stroke-width: 2.6; }
+
+[data-copy-state='copied'] .cc-copy { border-color: var(--cc-ok); background: rgba(74, 222, 128, 0.14); }
+[data-copy-state='copied'] .cc-icon-copy { display: none; }
+[data-copy-state='copied'] .cc-icon-done { display: inline; color: var(--cc-ok); }
+[data-copy-state='failed'] .cc-copy { border-color: var(--cc-warn); background: rgba(251, 191, 36, 0.14); }
+
+/* "Copied!" tooltip above the button. The live region does the talking for screen readers. */
+.cc-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--cc-text);
+  color: var(--cc-bg);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.cc-tip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 18px;
+  border: 5px solid transparent;
+  border-top-color: var(--cc-text);
+}
+[data-copy-state='copied'] .cc-tip,
+[data-copy-state='failed'] .cc-tip { opacity: 1; transform: translateY(0); }
+[data-copy-state='failed'] .cc-tip { background: var(--cc-warn); }
+[data-copy-state='failed'] .cc-tip::after { border-top-color: var(--cc-warn); }
+
+/* Code area: long lines scroll inside the card, never the page */
+.cc-code {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 12px 0;
+  border: 1px solid var(--cc-border);
+  border-radius: 10px;
+  background: var(--cc-code-bg);
+  font: 0.85rem/1.65 var(--cc-mono);
+  tab-size: 2;
+}
+.cc-code code { display: block; min-width: max-content; font: inherit; white-space: pre; }
+.cc-row { display: flex; }
+/* The gutter sticks to the left edge while long lines scroll under it */
+.cc-num {
+  position: sticky;
+  left: 0;
+  flex: none;
+  background: var(--cc-code-bg);
+  width: calc(var(--cc-digits, 2) * 1ch + 24px);
+  padding: 0 12px;
+  margin-right: 12px;
+  border-right: 1px solid var(--cc-border);
+  color: #6b7280;
+  text-align: right;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cc-line { padding-right: 16px; }
+
+/* Token colours */
+.tok-comment { color: #8b95a7; font-style: italic; }
+.tok-keyword { color: #fb7185; }
+.tok-string { color: #86efac; }
+.tok-number { color: #fcd34d; }
+.tok-literal { color: #c4b5fd; }
+.tok-function { color: #7dd3fc; }
+.tok-tag { color: #fda4af; font-weight: 600; }
+.tok-attr { color: #93c5fd; }
+.tok-uri { color: #5eead4; }
+.tok-operator { color: #f0abfc; }
+
+.cc-card figcaption { color: var(--cc-muted); font-size: 0.9rem; }
+figcaption code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  font: 0.85em var(--cc-mono);
+}
+
+.cc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.cc-offscreen { position: fixed; top: 0; left: -9999px; opacity: 0; }
+
+@media (max-width: 420px) {
+  .cc-header h1 { font-size: 1.5rem; }
+  .cc-card { padding: 14px; }
+  .cc-code { font-size: 0.8rem; }
+  /* The button often wraps under the title here, so the tooltip drops below it instead */
+  .cc-tip { top: calc(100% + 8px); bottom: auto; transform: translateY(-4px); }
+  .cc-tip::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--cc-text); }
+  [data-copy-state='failed'] .cc-tip::after { border-top-color: transparent; border-bottom-color: var(--cc-warn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-copy, .cc-tip { transition: none; }
+  .cc-tip { transform: none; }
+}

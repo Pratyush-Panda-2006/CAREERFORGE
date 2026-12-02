@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATLAS-METEO // Radar Scan &amp; Storm Advisory Wizard — CAREERFORGE Showcase</title>
+  <link rel="stylesheet" href="stepper-wizard.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="wizard-page">
+    <header class="top-bar">
+      <a href="index.html" class="back-link">&larr; Back to ATLAS-METEO</a>
+      <span class="badge">DOPPLER WORKFLOW WIZARD</span>
+    </header>
+
+    <section class="wizard-header">
+      <p class="eyebrow">ATLAS-METEO // NEXRAD TASKING</p>
+      <h1>Doppler Scan &amp; Storm Advisory Wizard</h1>
+      <p>
+        Configure a radar volume scan and severe weather alert profile across four validated stages.
+        Each step enforces meteorological range, tilt, and advisory thresholds before generating an
+        aggregated mission review card and tasking spec.
+      </p>
+    </section>
+
+    <nav class="wizard-steps" aria-label="Wizard progress steps">
+      <div
+        id="progressBar"
+        class="progress-track"
+        role="progressbar"
+        aria-label="Wizard completion progress"
+        aria-valuemin="1"
+        aria-valuemax="4"
+        aria-valuenow="1"
+        aria-valuetext="Step 1 of 4: Station & VCP"
+      >
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <ol class="step-list">
+        <li>
+          <button type="button" class="step-pill" data-step="0" data-state="current" aria-current="step">
+            <span class="step-dot" aria-hidden="true"><span class="step-num">1</span></span>
+            <span class="step-label">Station &amp; VCP</span>
+            <span class="step-state sr-only">, current step</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="1" data-state="todo" disabled>
+            <span class="step-dot" aria-hidden="true"><span class="step-num">2</span></span>
+            <span class="step-label">Beam &amp; Sector</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="2" data-state="todo" disabled>
+            <span class="step-dot" aria-hidden="true"><span class="step-num">3</span></span>
+            <span class="step-label">Alerts &amp; Telemetry</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="step-pill" data-step="3" data-state="todo" disabled>
+            <span class="step-dot" aria-hidden="true"><span class="step-num">4</span></span>
+            <span class="step-label">Review &amp; Dispatch</span>
+            <span class="step-state sr-only"></span>
+          </button>
+        </li>
+      </ol>
+    </nav>
+
+    <form id="radarWizardForm" class="wizard-card" data-stepper-wizard novalidate>
+      <div id="errorBanner" class="error-banner" role="alert" hidden>
+        <p class="banner-title"><strong>Validation Gate Blocked — Fix the highlighted fields:</strong></p>
+        <ul id="errorList"></ul>
+      </div>
+
+      <!-- Step 1: Station & VCP -->
+      <section class="wizard-panel" data-panel-step="0" aria-labelledby="stepStationTitle">
+        <div class="panel-head">
+          <span class="step-kicker">Step 1 of 4</span>
+          <h2 id="stepStationTitle" tabindex="-1">Station &amp; VCP Selection</h2>
+          <p class="panel-desc">Identify the target NEXRAD site and choose the Volume Coverage Pattern (VCP) scan cadence.</p>
+        </div>
+
+        <div class="field">
+          <label for="stationId">Radar Station / Mission ID</label>
+          <input
+            id="stationId"
+            name="stationId"
+            type="text"
+            maxlength="40"
+            autocomplete="off"
+            placeholder="e.g. KTLX-Supercell-01"
+            required
+            aria-describedby="stationIdHint stationIdError"
+          />
+          <p id="stationIdHint" class="hint">3 to 40 characters. Start with a letter or digit (letters, numbers, spaces, dashes, underscores).</p>
+          <p id="stationIdError" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="scanMode">Volume Coverage Pattern (VCP)</label>
+          <select id="scanMode" name="scanMode" required aria-describedby="scanModeHint scanModeError">
+            <option value="">Choose a VCP scan mode</option>
+            <option value="vcp12">VCP-12 — Rapid Severe Convection (4.5 min, up to 230 km)</option>
+            <option value="vcp212">VCP-212 — Mesocyclone &amp; Precip (5.0 min, up to 300 km)</option>
+            <option value="vcp35">VCP-35 — Boundary Surveillance (7.0 min, up to 350 km)</option>
+            <option value="vcp31">VCP-31 — Long-Pulse Clear Air (10.0 min, up to 460 km)</option>
+          </select>
+          <p id="scanModeHint" class="hint">VCP selection caps maximum effective Doppler range and determines eligible severe alert tiers.</p>
+          <p id="scanModeError" class="field-error" hidden></p>
+        </div>
+
+        <fieldset class="field" aria-describedby="sectorModeHint sectorModeError">
+          <legend>Sweep Coverage Profile</legend>
+          <div class="radio-grid">
+            <label class="radio-option">
+              <input id="sectorFull" type="radio" name="sectorMode" value="full" />
+              <span>
+                <strong>Full 360° Surveillance</strong>
+                <span class="hint">Continuous full-horizon azimuthal sweep (360° fixed)</span>
+              </span>
+            </label>
+            <label class="radio-option">
+              <input id="sectorFocused" type="radio" name="sectorMode" value="sector" />
+              <span>
+                <strong>Focused Storm Sector</strong>
+                <span class="hint">High-cadence targeted sector (30° to 180° azimuth)</span>
+              </span>
+            </label>
+          </div>
+          <p id="sectorModeHint" class="hint">Focused sectors reduce revisit latency over active supercells.</p>
+          <p id="sectorModeError" class="field-error" hidden></p>
+        </fieldset>
+      </section>
+
+      <!-- Step 2: Beam & Sector -->
+      <section class="wizard-panel" data-panel-step="1" aria-labelledby="stepRadarTitle" hidden>
+        <div class="panel-head">
+          <span class="step-kicker">Step 2 of 4</span>
+          <h2 id="stepRadarTitle" tabindex="-1">Beam Geometry &amp; Range</h2>
+          <p class="panel-desc">Calibrate Doppler range radius, azimuth sweep arc, and base elevation tilt.</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="rangeKm">Doppler Range Radius (km)</label>
+            <input
+              id="rangeKm"
+              name="rangeKm"
+              type="number"
+              inputmode="numeric"
+              min="50"
+              max="460"
+              step="1"
+              value="200"
+              required
+              aria-describedby="rangeKmHint rangeKmError"
+            />
+            <p id="rangeKmHint" class="hint"><span id="rangeCapHint">50 to 460 km, bounded by the selected VCP ceiling.</span></p>
+            <p id="rangeKmError" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="azimuthSpanDeg">Azimuth Sweep Span (&deg;)</label>
+            <input
+              id="azimuthSpanDeg"
+              name="azimuthSpanDeg"
+              type="number"
+              inputmode="numeric"
+              min="30"
+              max="360"
+              step="1"
+              value="360"
+              required
+              aria-describedby="azimuthSpanDegHint azimuthSpanDegError"
+            />
+            <p id="azimuthSpanDegHint" class="hint">360&deg; for Full Surveillance; 30&deg;&ndash;180&deg; for Focused Sector.</p>
+            <p id="azimuthSpanDegError" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="elevationTiltDeg">Base Elevation Tilt (&deg;)</label>
+          <input
+            id="elevationTiltDeg"
+            name="elevationTiltDeg"
+            type="number"
+            inputmode="decimal"
+            min="0.5"
+            max="19.5"
+            step="0.1"
+            value="0.5"
+            required
+            aria-describedby="elevationTiltDegHint elevationTiltDegError"
+          />
+          <p id="elevationTiltDegHint" class="hint">0.5&deg; to 19.5&deg; (VCP-31 Clear Air caps base tilt at 4.5&deg;).</p>
+          <p id="elevationTiltDegError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <!-- Step 3: Alerts & Telemetry -->
+      <section class="wizard-panel" data-panel-step="2" aria-labelledby="stepAlertsTitle" hidden>
+        <div class="panel-head">
+          <span class="step-kicker">Step 3 of 4</span>
+          <h2 id="stepAlertsTitle" tabindex="-1">Alerts &amp; Telemetry Routing</h2>
+          <p class="panel-desc">Set reflectivity triggers, advisory escalation tier, and live dispatch stream.</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="reflectivityDbz">Trigger Reflectivity (dBZ)</label>
+            <input
+              id="reflectivityDbz"
+              name="reflectivityDbz"
+              type="number"
+              inputmode="numeric"
+              min="10"
+              max="75"
+              step="1"
+              value="45"
+              required
+              aria-describedby="reflectivityDbzHint reflectivityDbzError"
+            />
+            <p id="reflectivityDbzHint" class="hint">10 to 75 dBZ (Warnings require &ge; 40 dBZ; Emergency &ge; 50 dBZ).</p>
+            <p id="reflectivityDbzError" class="field-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="advisoryTier">Storm Advisory Tier</label>
+            <select id="advisoryTier" name="advisoryTier" required aria-describedby="advisoryTierHint advisoryTierError">
+              <option value="monitor">Routine Telemetry Monitor</option>
+              <option value="watch">Severe Thunderstorm Watch</option>
+              <option value="warning" selected>Tornado / Mesocyclone Warning</option>
+              <option value="emergency">Tornado Emergency Broadcast</option>
+            </select>
+            <p id="advisoryTierHint" class="hint">Warning and Emergency tiers require an active convective VCP (not VCP-31).</p>
+            <p id="advisoryTierError" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="dispatchChannel">Telemetry Dispatch Route</label>
+          <select id="dispatchChannel" name="dispatchChannel" required aria-describedby="dispatchChannelError">
+            <option value="websocket" selected>Live Atlas WebSocket Stream</option>
+            <option value="webhook">NWS Common Alerting Protocol (CAP) Webhook</option>
+            <option value="multicast">NOAA Weather Radio + Atlas CDN Multicast</option>
+          </select>
+          <p id="dispatchChannelError" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="forecasterNotes">Duty Meteorologist Notes <span class="optional">(optional)</span></label>
+          <textarea
+            id="forecasterNotes"
+            name="forecasterNotes"
+            rows="3"
+            maxlength="160"
+            placeholder="e.g. Track hook echo velocity couplet along I-44 corridor..."
+            aria-describedby="forecasterNotesHint forecasterNotesError"
+          ></textarea>
+          <p id="forecasterNotesHint" class="hint">Up to 160 characters attached to the tasking payload.</p>
+          <p id="forecasterNotesError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <!-- Step 4: Review & Summary -->
+      <section class="wizard-panel" data-panel-step="3" aria-labelledby="stepReviewTitle" hidden>
+        <div class="panel-head">
+          <span class="step-kicker">Step 4 of 4</span>
+          <h2 id="stepReviewTitle" tabindex="-1">Aggregated Mission Review</h2>
+          <p class="panel-desc">Verify all radar parameters below. Use Edit to jump directly to any completed stage.</p>
+        </div>
+
+        <div id="beamTelemetryCard" class="telemetry-preview" aria-live="polite"></div>
+        <div id="reviewList" class="review-list"></div>
+      </section>
+
+      <div class="wizard-nav">
+        <button type="button" id="backBtn" class="btn btn-secondary" disabled>&larr; Back</button>
+        <button type="submit" id="nextBtn" class="btn btn-primary">Next Step &rarr;</button>
+      </div>
+    </form>
+
+    <section id="dispatchResult" class="wizard-card result-card" aria-labelledby="resultTitle" hidden>
+      <div class="result-head">
+        <div>
+          <p class="eyebrow">MISSION VERIFIED</p>
+          <h2 id="resultTitle" tabindex="-1">Radar Tasking Spec Ready</h2>
+        </div>
+        <span class="status-pill">READY TO DISPATCH</span>
+      </div>
+      <p class="hint">Generated locally in the browser from your validated wizard inputs.</p>
+
+      <h3>METAR / NEXRAD Tasking Brief</h3>
+      <pre id="briefOutput" class="code-output" tabindex="0" aria-label="Radar tasking brief"></pre>
+
+      <h3>Structured Mission JSON</h3>
+      <pre id="specOutput" class="code-output" tabindex="0" aria-label="Mission JSON specification"></pre>
+
+      <div class="wizard-nav">
+        <div class="nav-group">
+          <button type="button" id="copyBriefBtn" class="btn btn-secondary">Copy Brief</button>
+          <button type="button" id="copySpecBtn" class="btn btn-secondary">Copy JSON</button>
+        </div>
+        <button type="button" id="restartBtn" class="btn btn-primary">Configure New Scan</button>
+      </div>
+      <p id="copyStatus" class="hint" role="status"></p>
+    </section>
+  </div>
+
+  <script type="module" src="stepper-wizard.js"></script>
+</body>
+</html>

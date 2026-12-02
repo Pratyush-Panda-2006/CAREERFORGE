@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Docs Portal - API Key Request Wizard</title>
+  <link rel="stylesheet" href="stepper-wizard.css">
+</head>
+<body>
+  <div class="wizard-page">
+    <a href="index.html" class="back-link">&larr; Back to Prisma API docs</a>
+    <header class="wizard-header">
+      <h1>API key request wizard</h1>
+      <p>Put together a request for a new Prisma API key in four steps. Each step is checked before you can move on, and the last one builds the request as JSON in your browser. Nothing is sent and no key is created.</p>
+    </header>
+
+    <nav class="wizard-steps" aria-label="Wizard steps">
+      <div id="wizardProgress" class="progress-track" role="progressbar" aria-label="Wizard progress"
+        aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
+        <div id="wizardProgressFill" class="progress-fill"></div>
+      </div>
+      <ol class="step-list">
+        <li><button type="button" class="step-pill" data-step="0"><span class="step-dot" aria-hidden="true"><span class="step-num">1</span></span><span class="step-label">Project</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="1"><span class="step-dot" aria-hidden="true"><span class="step-num">2</span></span><span class="step-label">Access</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="2"><span class="step-dot" aria-hidden="true"><span class="step-num">3</span></span><span class="step-label">Webhook</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="3"><span class="step-dot" aria-hidden="true"><span class="step-num">4</span></span><span class="step-label">Review</span><span class="step-state sr-only"></span></button></li>
+      </ol>
+    </nav>
+
+    <form id="wizardForm" class="wizard-card" novalidate>
+      <div id="wizardBanner" class="wizard-banner" role="alert" hidden>
+        <p><strong>Fix these before moving on:</strong></p>
+        <ul id="wizardBannerList"></ul>
+      </div>
+
+      <section class="wizard-panel" aria-labelledby="panelProjectTitle">
+        <h2 id="panelProjectTitle" tabindex="-1">Project</h2>
+        <div class="field">
+          <label for="projectName">Project name</label>
+          <input id="projectName" name="projectName" type="text" maxlength="40" autocomplete="off" required
+            aria-describedby="projectNameHint projectNameError">
+          <p id="projectNameHint" class="hint">3 to 40 characters, e.g. Support triage bot.</p>
+          <p id="projectNameError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="environment">Environment</label>
+          <select id="environment" name="environment" required aria-describedby="environmentHint environmentError">
+            <option value="">Choose an environment</option>
+            <option value="development">Development</option>
+            <option value="staging">Staging</option>
+            <option value="production">Production</option>
+          </select>
+          <p id="environmentHint" class="hint">A key only works in the environment it was made for.</p>
+          <p id="environmentError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="ownerEmail">Owner email</label>
+          <input id="ownerEmail" name="ownerEmail" type="email" autocomplete="email" spellcheck="false" required
+            aria-describedby="ownerEmailHint ownerEmailError">
+          <p id="ownerEmailHint" class="hint">Who gets expiry and rotation reminders for this key.</p>
+          <p id="ownerEmailError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="panelAccessTitle" hidden>
+        <h2 id="panelAccessTitle" tabindex="-1">Access</h2>
+        <fieldset class="field" aria-describedby="scopesHint scopesError">
+          <legend>Scopes</legend>
+          <p id="scopesHint" class="hint">Only tick what the project needs. You can request more later.</p>
+          <div class="check-grid">
+            <label class="check-option"><input id="scopeDispatch" type="checkbox" name="scopes" value="agents:dispatch"> <span><code>agents:dispatch</code> Dispatch agent tasks</span></label>
+            <label class="check-option"><input id="scopeAgentsRead" type="checkbox" name="scopes" value="agents:read"> <span><code>agents:read</code> Read task status</span></label>
+            <label class="check-option"><input id="scopeStreams" type="checkbox" name="scopes" value="streams:read"> <span><code>streams:read</code> Subscribe to SSE streams</span></label>
+            <label class="check-option"><input id="scopeModels" type="checkbox" name="scopes" value="models:read"> <span><code>models:read</code> List models</span></label>
+            <label class="check-option"><input id="scopeEmbeddings" type="checkbox" name="scopes" value="embeddings:write"> <span><code>embeddings:write</code> Create embeddings</span></label>
+          </div>
+          <p id="scopesError" class="field-error" hidden></p>
+        </fieldset>
+        <div class="field">
+          <label for="expiresInDays">Key lifetime (days)</label>
+          <input id="expiresInDays" name="expiresInDays" type="number" inputmode="numeric" min="1" max="365" step="1" value="30" required
+            aria-describedby="expiresInDaysHint expiresInDaysError">
+          <p id="expiresInDaysHint" class="hint">1 to 365 days. Production keys are capped at 90.</p>
+          <p id="expiresInDaysError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="panelWebhookTitle" hidden>
+        <h2 id="panelWebhookTitle" tabindex="-1">Webhook</h2>
+        <p class="hint">Optional. Leave both empty if this key does not need task callbacks.</p>
+        <div class="field">
+          <label for="webhookUrl">Webhook URL</label>
+          <input id="webhookUrl" name="webhookUrl" type="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+            placeholder="https://example.com/hooks/prisma" aria-describedby="webhookUrlHint webhookUrlError">
+          <p id="webhookUrlHint" class="hint">Must be https. Plain http only works for localhost while testing.</p>
+          <p id="webhookUrlError" class="field-error" hidden></p>
+        </div>
+        <fieldset class="field" aria-describedby="webhookEventsError">
+          <legend>Events to send</legend>
+          <div class="check-grid">
+            <label class="check-option"><input id="eventQueued" type="checkbox" name="webhookEvents" value="task.queued"> <code>task.queued</code></label>
+            <label class="check-option"><input id="eventCompleted" type="checkbox" name="webhookEvents" value="task.completed"> <code>task.completed</code></label>
+            <label class="check-option"><input id="eventFailed" type="checkbox" name="webhookEvents" value="task.failed"> <code>task.failed</code></label>
+            <label class="check-option"><input id="eventQuota" type="checkbox" name="webhookEvents" value="quota.warning"> <code>quota.warning</code></label>
+          </div>
+          <p id="webhookEventsError" class="field-error" hidden></p>
+        </fieldset>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="panelReviewTitle" hidden>
+        <h2 id="panelReviewTitle" tabindex="-1">Review</h2>
+        <p class="hint">Check the details below. Use Edit to jump back to a step.</p>
+        <div id="reviewSummary" class="review-summary"></div>
+      </section>
+
+      <div class="wizard-nav">
+        <button type="button" id="wizardBack" class="btn btn-secondary">Back</button>
+        <button type="submit" id="wizardNext" class="btn btn-primary">Next</button>
+      </div>
+    </form>
+
+    <section id="wizardResult" class="wizard-card result-card" aria-labelledby="resultTitle" hidden>
+      <h2 id="resultTitle" tabindex="-1">Key request ready</h2>
+      <p class="hint">Built from your answers in this browser. Paste it into your organization console when you ask for the key.</p>
+      <pre id="requestOutput" class="request-output" tabindex="0" aria-label="Key request JSON"></pre>
+      <div class="wizard-nav">
+        <button type="button" id="copyRequest" class="btn btn-secondary">Copy JSON</button>
+        <button type="button" id="restartWizard" class="btn btn-primary">Start over</button>
+      </div>
+      <p id="copyStatus" class="hint" role="status"></p>
+    </section>
+  </div>
+
+  <script type="module" src="stepper-wizard.js"></script>
+</body>
+</html>

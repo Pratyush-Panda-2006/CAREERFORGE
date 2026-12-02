@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quantum Forge — HyperLogLog Cardinality Estimator</title>
+  <link rel="stylesheet" href="hyperloglog.css" />
+</head>
+
+<body>
+  <main class="hll-shell">
+    <header class="hll-header">
+      <div class="header-copy">
+        <p class="hll-eyebrow">Quantum Forge · Probabilistic Streaming Analytics</p>
+        <h1>HyperLogLog Distinct Cardinality Estimator</h1>
+        <p class="hll-subtitle">
+          32/64-bit avalanche hashing, 64-register bucket matrix, harmonic mean estimation, and CRDT register merging.
+        </p>
+      </div>
+      <div class="header-status">
+        <span id="comparison-badge" class="comparison-badge is-idle" role="status" aria-live="polite">
+          Awaiting Stream
+        </span>
+      </div>
+    </header>
+
+    <section class="stats-grid" aria-label="Cardinality telemetry">
+      <article class="stat-card">
+        <span class="stat-label">Estimated Cardinality</span>
+        <strong id="estimated-count" class="stat-value accent-cyan">0</strong>
+        <span class="stat-note">Harmonic mean + LinearCounting</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Exact Distinct Count</span>
+        <strong id="exact-count" class="stat-value accent-purple">0</strong>
+        <span class="stat-note">Ground-truth Set reference</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Observed Relative Error</span>
+        <strong id="error-readout" class="stat-value accent-gold">0.00%</strong>
+        <span id="theoretical-bound" class="stat-note">±13.00% (1.04 / √64)</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Stream Events Ingested</span>
+        <strong id="total-events" class="stat-value">0</strong>
+        <span class="stat-note">Duplicates do not inflate registers</span>
+      </article>
+    </section>
+
+    <section class="control-panel" aria-label="Stream ingestion controls">
+      <div class="input-row">
+        <label class="sr-only" for="stream-input">Stream tokens</label>
+        <input
+          id="stream-input"
+          type="text"
+          placeholder="Enter token(s), e.g. q5:T, q6:CNOT, q5:T"
+          aria-label="Stream ingestion tokens"
+        />
+        <button id="ingest-btn" class="btn btn-primary" type="button">Ingest Token(s)</button>
+        <button id="burst-btn" class="btn btn-secondary" type="button">Simulate +250 Burst</button>
+        <button id="merge-btn" class="btn btn-secondary" type="button">Merge Peer HLL</button>
+        <button id="reset-btn" class="btn btn-ghost" type="button">Reset</button>
+      </div>
+
+      <div class="config-row">
+        <label class="config-field" for="precision-select">
+          <span>Precision (p)</span>
+          <select id="precision-select">
+            <option value="6" selected>p = 6 (64 Registers)</option>
+            <option value="10">p = 10 (1,024 Registers)</option>
+            <option value="12">p = 12 (4,096 Registers)</option>
+          </select>
+        </label>
+
+        <label class="config-field" for="hash-select">
+          <span>Hash Width</span>
+          <select id="hash-select">
+            <option value="64" selected>64-bit FNV-1a + SplitMix64</option>
+            <option value="32">32-bit FNV-1a + Murmur3</option>
+          </select>
+        </label>
+
+        <div id="last-trace" class="trace-readout" aria-live="polite">
+          Ready to hash incoming stream tokens into register buckets.
+        </div>
+      </div>
+    </section>
+
+    <section class="heatmap-panel" aria-label="64-register bucket heatmap">
+      <div class="panel-heading">
+        <div>
+          <h2>64-Register Bucket Cell Matrix</h2>
+          <p>Each cell tracks max leading-zero rank ρ(w) = clz(w) + 1 across mapped hash buckets.</p>
+        </div>
+        <div class="ramp-legend" aria-label="Leading-zeros intensity scale">
+          <span>ρ = 0</span>
+          <span class="ramp-swatch lz-0"></span>
+          <span class="ramp-swatch lz-1"></span>
+          <span class="ramp-swatch lz-2"></span>
+          <span class="ramp-swatch lz-3"></span>
+          <span class="ramp-swatch lz-4"></span>
+          <span class="ramp-swatch lz-5"></span>
+          <span>ρ ≥ 10</span>
+        </div>
+      </div>
+
+      <div id="register-heatmap" class="register-heatmap"></div>
+    </section>
+  </main>
+
+  <script type="module" src="hyperloglog.js"></script>
+</body>
+
+</html>

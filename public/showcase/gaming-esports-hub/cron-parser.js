@@ -34,7 +34,11 @@ function parseField(text, field) {
       if (bounds.length > 2) throw new Error(`Invalid range in ${field.name}: "${range}"`);
       start = toNumber(bounds[0], field);
       // "5/10" means "from 5 to the end, every 10".
-      if (bounds.length === 2) end = toNumber(bounds[1], field);
+      if (bounds.length === 2) {
+        end = toNumber(bounds[1], field);
+        // "fri-sun" ends on Sunday, which a range has to count as 7.
+        if (field.max === 7 && bounds[1].toLowerCase() === 'sun' && start > 0) end = 7;
+      }
       else if (step === undefined) end = start;
       if (end < start) throw new Error(`Range runs backwards in ${field.name}: "${range}"`);
     }

@@ -15,6 +15,11 @@ test('expands lists, ranges, steps and names', () => {
   assert.deepEqual(cron.dayOfWeek, [0, 1]);
 });
 
+test('a weekday range may end on sun', () => {
+  assert.deepEqual(parser.parseExpression('0 18 * * fri-sun').dayOfWeek, [0, 5, 6]);
+  assert.deepEqual(parser.parseExpression('0 18 * * sun-tue').dayOfWeek, [0, 1, 2]);
+});
+
 test('rejects malformed expressions', () => {
   const bad = ['* * * *', '60 * * * *', '* 24 * * *', '5-1 * * * *', '*/0 * * * *', '1/2/3 * * * *', '- * * * *', '1, * * * *', 'a * * * *'];
   for (const expression of bad) {

@@ -1,0 +1,185 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b0f19;
+  --card: rgba(255, 255, 255, 0.035);
+  --border: rgba(255, 255, 255, 0.1);
+  --primary: #3b82f6;
+  --primary-soft: #93c5fd;
+  --cyan: #06b6d4;
+  --emerald: #10b981;
+  --text: #f3f4f6;
+  --text-muted: #9ca3af;
+  --code-bg: #0d1322;
+  --mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, var(--bg) 70%) no-repeat, var(--bg);
+  color: var(--text);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.docs { max-width: 50rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+a { color: var(--primary-soft); }
+a:focus-visible,
+button:focus-visible,
+pre:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+
+.pill {
+  display: block;
+  width: fit-content;
+  margin: 1.5rem 0 0.75rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+
+h1 { margin: 0 0 0.5rem; font-size: clamp(1.5rem, 5vw, 2.2rem); }
+.intro { margin: 0 0 1.75rem; color: var(--text-muted); }
+.inline { padding: 0.1rem 0.35rem; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font-family: var(--mono); font-size: 0.9em; }
+
+.code-block {
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--code-bg);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.55rem 0.75rem 0.55rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.file-name { margin: 0; font-family: var(--mono); font-size: 0.85rem; font-weight: 600; overflow-wrap: anywhere; }
+
+.lang-pill {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid rgba(6, 182, 212, 0.45);
+  border-radius: 999px;
+  background: rgba(6, 182, 212, 0.12);
+  color: #67e8f9;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.copy-wrap { position: relative; margin-left: auto; }
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  min-width: 6.5rem;
+  justify-content: center;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.copy-btn:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.15); }
+.copy-btn svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; }
+.copy-btn[data-state="copied"] { border-color: var(--emerald); background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+.copy-btn[data-state="failed"] { border-color: #f87171; color: #fca5a5; }
+
+/* Small bubble under the button. The live region does the announcing, so it is hidden from screen readers. */
+.copy-tip {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  z-index: 2;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  background: var(--emerald);
+  color: #022c22;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.copy-btn[data-state="copied"] + .copy-tip { opacity: 1; transform: translateY(0); }
+
+pre {
+  margin: 0;
+  padding: 0.9rem 0;
+  overflow-x: auto;
+  color: #e2e8f0;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+/* Gutter numbers are not selectable, so a manual select and copy gets only the code.
+   They stay pinned on the left when a long line scrolls sideways. */
+.ln {
+  position: sticky;
+  left: 0;
+  display: inline-block;
+  background: var(--code-bg);
+  width: 3.2em;
+  padding-right: 1em;
+  margin-right: 0.9em;
+  border-right: 1px solid var(--border);
+  color: #4b5563;
+  text-align: right;
+  user-select: none;
+}
+.lc { padding-right: 1rem; }
+
+.tok-comment { color: #6b7280; font-style: italic; }
+.tok-string { color: #86efac; }
+.tok-keyword { color: #c4b5fd; }
+.tok-literal { color: #fca5a5; }
+.tok-number { color: #fcd34d; }
+.tok-variable { color: #67e8f9; }
+.tok-flag { color: #93c5fd; }
+.tok-key { color: #93c5fd; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 480px) {
+  pre { font-size: 0.78rem; }
+  .ln { width: 2.6em; padding-right: 0.6em; margin-right: 0.6em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy-btn, .copy-tip { transition: none; }
+  .copy-tip { transform: none; }
+}

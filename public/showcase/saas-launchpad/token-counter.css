@@ -1,22 +1,229 @@
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { min-height: 100vh; font: 15px/1.6 Inter, system-ui, sans-serif; background: #0b0f19; color: #f8fafc; }
-main { max-width: 760px; margin: 0 auto; padding: 32px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-a { color: #3b82f6; }
-p { color: #94a3b8; }
-textarea, input { font: inherit; color: inherit; background: #1a1d27; border: 1px solid #475569; border-radius: 8px; padding: 10px; }
-textarea { width: 100%; resize: vertical; }
-input { width: 120px; margin-left: 8px; }
-:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
-.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.metrics div { padding: 14px; font-size: .75rem; color: #94a3b8; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; }
-.metrics div[data-level="near"] { border-color: #fbbf24; }
-.metrics div[data-level="over"] { border-color: #f87171; }
-output { display: block; font: 700 1.6rem ui-monospace, monospace; color: #f8fafc; }
-#warning { color: #fbbf24; }
-#warning:empty { display: none; }
-#pills { max-height: 260px; overflow: auto; font: .85rem/2 ui-monospace, monospace; }
-#pills span { display: inline-block; white-space: pre; margin: 0 2px 2px 0; padding: 0 4px; border-radius: 4px; background: #1a3460; }
-#pills span:nth-child(even) { background: #392b69; }
-#frequency { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
-#frequency li { padding: 4px 12px; border: 1px solid #334155; border-radius: 999px; font-family: ui-monospace, monospace; }
-@media (max-width: 560px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+:root {
+    --bg: #090d16;
+    --surface: #111827;
+    --surface-alt: #1a2335;
+    --border: #263248;
+    --indigo: #6366f1;
+    --indigo-soft: rgba(99, 102, 241, 0.16);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --safe: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top right, #1b1e3d, var(--bg) 58%);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    padding: 2rem 1.25rem;
+}
+
+.analyzer-shell {
+    max-width: 920px;
+    margin: 0 auto;
+    display: grid;
+    gap: 1.2rem;
+}
+
+.analyzer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1rem;
+}
+
+.eyebrow {
+    margin: 0 0 0.25rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #818cf8;
+    font-weight: 600;
+}
+
+h1 {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 700;
+}
+
+h2,
+.panel-label {
+    display: block;
+    margin: 0 0 0.7rem;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.limit-control {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+.limit-control select {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.84rem;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 0.85rem;
+}
+
+.metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.metric-label {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.metric-value {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 1.55rem;
+    font-weight: 700;
+}
+
+.metric-card.is-safe {
+    border-color: rgba(16, 185, 129, 0.45);
+}
+
+.metric-card.is-warning {
+    border-color: rgba(245, 158, 11, 0.6);
+    background: rgba(245, 158, 11, 0.08);
+}
+
+.metric-card.is-danger {
+    border-color: rgba(239, 68, 68, 0.7);
+    background: rgba(239, 68, 68, 0.12);
+}
+
+.threshold-banner {
+    padding: 0.65rem 0.95rem;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+}
+
+.threshold-banner.is-safe {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: #6ee7b7;
+}
+
+.threshold-banner.is-warning {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fcd34d;
+}
+
+.threshold-banner.is-danger {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+}
+
+.editor-panel,
+.pills-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+}
+
+textarea {
+    width: 100%;
+    resize: vertical;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 0.8rem;
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+textarea:focus {
+    outline: none;
+    border-color: var(--indigo);
+    box-shadow: 0 0 0 3px var(--indigo-soft);
+}
+
+.token-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.token-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+}
+
+.token-badge.alt-0 {
+    background: rgba(99, 102, 241, 0.22);
+    border-color: rgba(99, 102, 241, 0.45);
+    color: #c7d2fe;
+}
+
+.token-badge.alt-1 {
+    background: rgba(34, 211, 238, 0.18);
+    border-color: rgba(34, 211, 238, 0.4);
+    color: #a5f3fc;
+}
+
+.token-badge.alt-2 {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(16, 185, 129, 0.4);
+    color: #a7f3d0;
+}
+
+.token-badge.alt-3 {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(245, 158, 11, 0.4);
+    color: #fde68a;
+}
+
+.token-empty {
+    color: var(--muted);
+    font-size: 0.86rem;
+    font-style: italic;
+}

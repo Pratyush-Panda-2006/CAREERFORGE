@@ -1,0 +1,258 @@
+/* Fintech Vault - Split statement dock */
+:root {
+  color-scheme: dark;
+  --fv-bg: #090d16;
+  --fv-glass: rgba(15, 23, 42, 0.6);
+  --fv-border: rgba(148, 163, 184, 0.18);
+  --fv-text: #f8fafc;
+  --fv-muted: #94a3b8;
+  --fv-green: #10b981;
+  --fv-green-soft: rgba(16, 185, 129, 0.18);
+  --fv-rose: #fda4af;
+  --fv-gutter: 14px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% -10%, #0e1e3e 0%, var(--fv-bg) 65%) fixed, var(--fv-bg);
+  color: var(--fv-text);
+  font: 15px/1.6 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-x: hidden;
+}
+
+.dock-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 16px 40px;
+}
+
+.back-link { color: #6ee7b7; font-size: 0.9rem; }
+.back-link:hover { color: var(--fv-text); }
+
+.dock-header { margin: 16px 0 18px; }
+.dock-header h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; }
+.dock-header p { margin: 0; max-width: 80ch; color: var(--fv-muted); font-size: 0.92rem; }
+
+button, select { font: inherit; color: inherit; }
+
+.btn,
+.switch {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled),
+.switch:hover:not(:disabled) { border-color: #6ee7b7; }
+.btn[aria-pressed="true"] { border-color: var(--fv-green); background: var(--fv-green-soft); }
+.switch:disabled { opacity: 0.5; cursor: not-allowed; }
+:focus-visible { outline: 2px solid #6ee7b7; outline-offset: 2px; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.readout { margin-left: auto; color: var(--fv-muted); font: 0.85rem "JetBrains Mono", ui-monospace, monospace; }
+.note { margin: 0 0 12px; color: #fde68a; font-size: 0.9rem; }
+
+/* Orientation switch */
+.switch { display: inline-flex; align-items: center; gap: 10px; }
+
+.switch-track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: #334155;
+  transition: background 0.2s ease;
+}
+
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--fv-text);
+  transition: transform 0.2s ease;
+}
+
+.switch[aria-checked="true"] .switch-track { background: var(--fv-green); }
+.switch[aria-checked="true"] .switch-track::after { transform: translateX(16px); }
+
+/* Split container. The first pane gets --split-ratio percent of the space after the gutter. */
+.split {
+  display: flex;
+  height: clamp(420px, 64vh, 660px);
+  border: 1px solid var(--fv-border);
+  border-radius: 16px;
+  background: var(--fv-glass);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+}
+
+.split[data-orientation="vertical"] { flex-direction: column; height: clamp(600px, 88vh, 900px); }
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  transition: flex-basis 0.25s ease;
+}
+
+.pane-first { flex: 0 0 calc((100% - var(--fv-gutter)) * var(--split-ratio) / 100); }
+.pane-second { flex: 1 1 0; }
+
+.split[data-collapsed="first"] .pane-first,
+.split[data-collapsed="second"] .pane-second { overflow: hidden; }
+
+/* No easing while dragging, or the pane trails the pointer. */
+.split.is-dragging { user-select: none; }
+.split.is-dragging .pane { transition: none; }
+
+.pane-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--fv-border);
+  background: #0b111d;
+}
+
+.pane-head h2 { margin: 0; font-size: 1rem; }
+
+.sample-tag {
+  flex: none;
+  padding: 1px 9px;
+  border: 1px dashed #fbbf24;
+  border-radius: 999px;
+  color: #fbbf24;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.pane-body { display: grid; gap: 10px; padding: 14px 16px 18px; }
+.muted { margin: 0; color: var(--fv-muted); font-size: 0.85rem; }
+.pane-body label { font-weight: 600; font-size: 0.85rem; }
+
+select {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #0f172a;
+}
+
+/* Statement list */
+.tx-list { display: grid; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
+
+.tx-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tx-row:hover { border-color: #334155; }
+.tx-row[aria-pressed="true"] { border-color: var(--fv-green); background: var(--fv-green-soft); }
+.tx-name { font-weight: 600; overflow-wrap: anywhere; }
+.tx-meta { grid-row: 2; color: var(--fv-muted); font-size: 0.8rem; }
+.tx-amount { grid-row: 1 / span 2; grid-column: 2; align-self: center; font: 600 0.9rem "JetBrains Mono", ui-monospace, monospace; }
+.is-in { color: #6ee7b7; }
+.is-out { color: var(--fv-rose); }
+
+/* Details pane */
+.detail-title { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.section-title { margin: 10px 0 0; color: var(--fv-muted); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }
+
+.detail-grid,
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.detail-grid div,
+.totals div {
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--fv-border);
+  border-radius: 10px;
+}
+
+dt { color: var(--fv-muted); font-size: 0.78rem; }
+dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.category-bars { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.category-bars li {
+  display: grid;
+  grid-template-columns: minmax(70px, 7em) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+}
+
+.category-bars .empty { display: block; color: var(--fv-muted); }
+.bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.fill { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #10b981, #06b6d4); transition: width 0.25s ease; }
+.bar-value { font: 0.8rem "JetBrains Mono", ui-monospace, monospace; color: var(--fv-rose); }
+
+/* Gutter */
+.gutter {
+  flex: 0 0 var(--fv-gutter);
+  display: grid;
+  place-items: center;
+  border-inline: 1px solid var(--fv-border);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: col-resize;
+  touch-action: none;
+  transition: background 0.15s ease;
+}
+
+.split[data-orientation="vertical"] .gutter { border-inline: 0; border-block: 1px solid var(--fv-border); cursor: row-resize; }
+
+.grip { width: 4px; height: 40px; border-radius: 999px; background: #64748b; }
+.split[data-orientation="vertical"] .grip { width: 40px; height: 4px; }
+
+.gutter:hover,
+.gutter:focus-visible,
+.split.is-dragging .gutter { background: var(--fv-green-soft); }
+
+.gutter:hover .grip,
+.gutter:focus-visible .grip,
+.split.is-dragging .grip { background: var(--fv-green); box-shadow: 0 0 12px rgba(16, 185, 129, 0.6); }
+
+.gutter:focus-visible { outline-offset: -2px; }
+
+.status { min-height: 1.6em; margin: 12px 0 0; color: #86efac; font-size: 0.9rem; }
+
+@media (max-width: 720px) {
+  .readout { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pane, .switch-track, .switch-track::after, .gutter, .fill { transition: none; }
+}

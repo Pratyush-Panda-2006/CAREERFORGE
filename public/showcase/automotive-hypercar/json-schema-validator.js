@@ -41,6 +41,22 @@ export class AutomotiveHypercarSchemaValidator {
     if (Array.isArray(schema.enum) && !schema.enum.some((option) => sameJson(option, value))) {
       fail(`must be one of ${schema.enum.map((option) => JSON.stringify(option)).join(', ')}`);
     }
+    if (typeof value === 'string') {
+      if (typeof schema.minLength === 'number' && value.length < schema.minLength) {
+        fail(`string length ${value.length} is below minLength ${schema.minLength}`);
+      }
+      if (typeof schema.maxLength === 'number' && value.length > schema.maxLength) {
+        fail(`string length ${value.length} exceeds maxLength ${schema.maxLength}`);
+      }
+    }
+    if (typeof value === 'number') {
+      if (typeof schema.minimum === 'number' && value < schema.minimum) {
+        fail(`value ${value} is below minimum ${schema.minimum}`);
+      }
+      if (typeof schema.maximum === 'number' && value > schema.maximum) {
+        fail(`value ${value} exceeds maximum ${schema.maximum}`);
+      }
+    }
     if (typeOf(value) === 'object') {
       const properties = schema.properties ?? {};
       for (const key of Array.isArray(schema.required) ? schema.required : []) {
@@ -71,17 +87,28 @@ export class AutomotiveHypercarSchemaValidator {
       return { error: `${label} syntax error${found ? ` on line ${found}` : ''}: ${error.message}` };
     }
   }
+
+  /** Pretty-prints valid JSON strings; returns null when the input is malformed. */
+  formatJson(text, spaces = 2) {
+    const parsed = this.parseJson(text);
+    if (parsed.error) return null;
+    return JSON.stringify(parsed.value, null, spaces);
+  }
 }
 
 if (typeof document !== 'undefined') {
   const TEMPLATES = {
     'Build configuration': {
-      schema: { type: 'object', required: ['paint', 'wheels', 'batteryKwh'], additionalProperties: false, properties: { paint: { type: 'string' }, wheels: { enum: ['aero', 'forged', 'carbon'] }, batteryKwh: { type: 'number' }, options: { type: 'array', items: { type: 'string' } } } },
+      schema: { type: 'object', required: ['paint', 'wheels', 'batteryKwh'], additionalProperties: false, properties: { paint: { type: 'string', minLength: 2 }, wheels: { enum: ['aero', 'forged', 'carbon'] }, batteryKwh: { type: 'number', minimum: 60, maximum: 200 }, options: { type: 'array', items: { type: 'string' } } } },
       payload: { paint: 'Ion Silver', wheels: 'chrome', batteryKwh: 120 },
     },
     'Telemetry frame': {
-      schema: { type: 'object', required: ['lap', 'cellTemps'], properties: { lap: { type: 'integer' }, cellTemps: { type: 'array', items: { type: 'integer' } } } },
+      schema: { type: 'object', required: ['lap', 'cellTemps'], properties: { lap: { type: 'integer', minimum: 1 }, cellTemps: { type: 'array', items: { type: 'integer', maximum: 85 } } } },
       payload: { lap: 12, cellTemps: [38, 41, 'n/a'] },
+    },
+    'Active aero profile': {
+      schema: { type: 'object', required: ['mode', 'wingAngleDeg'], additionalProperties: false, properties: { mode: { enum: ['track', 'cruise', 'drag-reduce'] }, wingAngleDeg: { type: 'number', minimum: 0, maximum: 24 } } },
+      payload: { mode: 'track', wingAngleDeg: 18 },
     },
   };
   const $ = (id) => document.getElementById(id);
@@ -114,5 +141,12 @@ if (typeof document !== 'undefined') {
   $('template').addEventListener('change', (event) => load(event.target.value));
   $('schema').addEventListener('input', check);
   $('payload').addEventListener('input', check);
+  $('format-json')?.addEventListener('click', () => {
+    const formattedSchema = validator.formatJson($('schema').value);
+    const formattedPayload = validator.formatJson($('payload').value);
+    if (formattedSchema !== null) $('schema').value = formattedSchema;
+    if (formattedPayload !== null) $('payload').value = formattedPayload;
+    check();
+  });
   load($('template').value);
 }

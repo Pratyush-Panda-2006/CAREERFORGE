@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Health Vitality — Sequence CRDT Collaborative Buffer</title>
+  <link rel="stylesheet" href="crdt-buffer.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand">
+      <a href="index.html" class="back-link" aria-label="Back to Health Vitality">&larr; VitalityAI</a>
+      <span class="brand-divider" aria-hidden="true">/</span>
+      <span class="brand-title">SEQUENCE CRDT BUFFER</span>
+    </div>
+    <div class="nav-status">
+      <span class="convergence-badge state-converged" id="convergence-badge" role="status" aria-live="polite">
+        CONVERGED · IDENTICAL STATE
+      </span>
+      <button type="button" class="btn-secondary" id="toggle-drawer-btn" aria-expanded="false" aria-controls="op-drawer">
+        Inspect Op Log (<span id="op-log-count">0</span>)
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="eyebrow-pill">HEALTH VITALITY · LEVEL 3 CORE ENGINE</div>
+      <h1>Fractional-Index Sequence CRDT Collaborative Buffer</h1>
+      <p>
+        Simulate concurrent clinical biomarker note edits across two independent client replicas.
+        Using variable-precision fractional indexing and Lamport logical timestamps, Client A and Client B
+        converge deterministically without central arbitration—even under network partitions and out-of-order delivery.
+      </p>
+    </section>
+
+    <section class="toolbar-panel" aria-label="Network Simulation Controls">
+      <div class="toolbar-left">
+        <button type="button" class="btn-primary" id="sync-network-btn">
+          Sync Network (<span id="queue-count">0</span>)
+        </button>
+        <button type="button" class="btn-secondary" id="reverse-sync-btn" title="Deliver queued operations in reverse order to verify commutativity">
+          Deliver Out-of-Order
+        </button>
+        <button type="button" class="btn-accent" id="conflict-demo-btn">
+          Simulate Concurrent Conflict
+        </button>
+        <button type="button" class="btn-ghost" id="reset-btn">
+          Reset Buffers
+        </button>
+      </div>
+      <div class="toolbar-right">
+        <label class="toggle-control" for="auto-sync-toggle">
+          <input type="checkbox" id="auto-sync-toggle" />
+          <span>Auto-Sync Link</span>
+        </label>
+        <span class="tombstone-pill">Tombstones: <strong id="tombstone-count">0</strong></span>
+      </div>
+    </section>
+
+    <section class="editor-split-grid" aria-label="Dual Replica Collaborative Editors">
+      <!-- Client A -->
+      <article class="replica-card replica-a">
+        <div class="replica-header">
+          <div class="replica-title-group">
+            <span class="replica-dot dot-a"></span>
+            <h2>Client A · Clinician Console</h2>
+          </div>
+          <div class="replica-pills">
+            <span class="clock-pill" id="clock-a">Lamport: 0</span>
+            <span class="queue-pill" id="pending-a">0 queued</span>
+          </div>
+        </div>
+        <label class="sr-only" for="editor-a">Client A Collaborative Text Buffer</label>
+        <textarea
+          id="editor-a"
+          class="replica-textarea"
+          spellcheck="false"
+          placeholder="Type on Client A..."
+          rows="10"
+        ></textarea>
+        <div class="replica-footer">
+          <span class="replica-meta" id="meta-a">0 chars · 0 tombstones</span>
+          <span class="replica-id-tag">replicaId: Client-A</span>
+        </div>
+      </article>
+
+      <!-- Operation Packet Travel Channel -->
+      <div class="packet-channel" aria-label="Operation Packet Travel Indicator">
+        <div class="channel-label">P2P OP LINK</div>
+        <div class="packet-lane" id="packet-lane">
+          <div class="lane-wire"></div>
+        </div>
+        <div class="channel-legend">
+          <span>A ⇄ B</span>
+        </div>
+      </div>
+
+      <!-- Client B -->
+      <article class="replica-card replica-b">
+        <div class="replica-header">
+          <div class="replica-title-group">
+            <span class="replica-dot dot-b"></span>
+            <h2>Client B · Wearable Sync Node</h2>
+          </div>
+          <div class="replica-pills">
+            <span class="clock-pill" id="clock-b">Lamport: 0</span>
+            <span class="queue-pill" id="pending-b">0 queued</span>
+          </div>
+        </div>
+        <label class="sr-only" for="editor-b">Client B Collaborative Text Buffer</label>
+        <textarea
+          id="editor-b"
+          class="replica-textarea"
+          spellcheck="false"
+          placeholder="Type on Client B..."
+          rows="10"
+        ></textarea>
+        <div class="replica-footer">
+          <span class="replica-meta" id="meta-b">0 chars · 0 tombstones</span>
+          <span class="replica-id-tag">replicaId: Client-B</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Operation Log Inspect Drawer -->
+    <aside class="op-drawer" id="op-drawer" aria-label="Operation Log Inspector">
+      <div class="drawer-header">
+        <div>
+          <h3>CRDT Operation Log Inspector</h3>
+          <p>Inspect Lamport timestamps, fractional position paths, and packet delivery status.</p>
+        </div>
+        <button type="button" class="btn-ghost" id="close-drawer-btn" aria-label="Close Operation Log Drawer">
+          Close &times;
+        </button>
+      </div>
+      <div class="op-log-list" id="op-log-list"></div>
+    </aside>
+  </main>
+
+  <footer>
+    <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 · Health Vitality CRDT Engine</p>
+  </footer>
+
+  <script type="module" src="crdt-buffer.js"></script>
+</body>
+</html>

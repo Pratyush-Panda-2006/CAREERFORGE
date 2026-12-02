@@ -1,0 +1,463 @@
+/* Travel Odyssey - Expedition request wizard */
+
+:root {
+  color-scheme: dark;
+  --trip-night: #0b132b;
+  --trip-card: #141f38;
+  --trip-field: #0a1124;
+  --trip-line: #26375c;
+  --trip-sky: #38bdf8;
+  --trip-sky-soft: rgba(56, 189, 248, 0.16);
+  --trip-text: #f1f5f9;
+  --trip-muted: #94a3b8;
+  --trip-green: #34d399;
+  --trip-amber: #fbbf24;
+  --trip-rose: #fb7185;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at top, rgba(56, 189, 248, 0.12), transparent 55%) var(--trip-night);
+  color: var(--trip-text);
+  font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.trip-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.trip-back {
+  color: var(--trip-sky);
+  justify-self: start;
+}
+
+.trip-tag {
+  margin: 0 0 4px;
+  color: var(--trip-sky);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.trip-header h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.5rem, 4.5vw, 2rem);
+  line-height: 1.2;
+}
+
+.trip-header p:last-child {
+  margin: 0;
+  color: var(--trip-muted);
+}
+
+:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Breadcrumb pills on top of a progress bar */
+.trip-steps {
+  position: relative;
+}
+
+.trip-progress {
+  position: absolute;
+  top: 19px;
+  left: 12.5%;
+  right: 12.5%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--trip-line);
+  overflow: hidden;
+}
+
+.trip-progress-fill {
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--trip-green), var(--trip-sky));
+  transition: width 0.35s ease;
+}
+
+.trip-pill-list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.trip-pill {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--trip-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.trip-pill:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.trip-dot {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--trip-line);
+  border-radius: 50%;
+  background: var(--trip-card);
+  font-weight: 700;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.trip-pill[data-state='current'] {
+  color: var(--trip-text);
+  font-weight: 600;
+}
+
+.trip-pill[data-state='current'] .trip-dot {
+  border-color: var(--trip-sky);
+  color: var(--trip-sky);
+  box-shadow: 0 0 0 4px var(--trip-sky-soft);
+}
+
+.trip-pill[data-state='complete'] .trip-dot {
+  border-color: var(--trip-green);
+  background: var(--trip-green);
+  color: var(--trip-night);
+}
+
+.trip-pill[data-state='complete'] .trip-num {
+  display: none;
+}
+
+.trip-pill[data-state='complete'] .trip-dot::before {
+  content: '\2713';
+  font-size: 1.1rem;
+}
+
+.trip-pill:not(:disabled):hover .trip-dot {
+  border-color: var(--trip-sky);
+}
+
+/* Card and step panels */
+.trip-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--trip-line);
+  border-radius: 14px;
+  background: var(--trip-card);
+}
+
+.trip-panel h2,
+.trip-result h2 {
+  margin: 0 0 16px;
+  font-size: 1.3rem;
+}
+
+.enter-forward {
+  animation: trip-in-right 0.28s ease-out;
+}
+
+.enter-back {
+  animation: trip-in-left 0.28s ease-out;
+}
+
+@keyframes trip-in-right {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes trip-in-left {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: none; }
+}
+
+.trip-field {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.trip-field > label,
+.trip-field > legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.trip-optional {
+  color: var(--trip-muted);
+  font-weight: 400;
+}
+
+.trip-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0 16px;
+}
+
+input[type='text'],
+input[type='email'],
+input[type='number'],
+input[type='date'],
+select,
+textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--trip-line);
+  border-radius: 8px;
+  background: var(--trip-field);
+  color: var(--trip-text);
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+[aria-invalid='true'] {
+  border-color: var(--trip-rose);
+}
+
+.trip-options {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.trip-option {
+  min-height: 44px;
+  padding: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  border: 1px solid var(--trip-line);
+  border-radius: 8px;
+  background: var(--trip-field);
+  cursor: pointer;
+}
+
+.trip-option:has(input:checked) {
+  border-color: var(--trip-sky);
+  background: var(--trip-sky-soft);
+}
+
+.trip-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--trip-sky);
+}
+
+.trip-hint {
+  margin: 0;
+  color: var(--trip-muted);
+  font-size: 0.85rem;
+}
+
+.trip-hint:empty {
+  display: none;
+}
+
+.trip-error {
+  margin: 0;
+  color: var(--trip-rose);
+  font-size: 0.85rem;
+}
+
+/* Validation warning banner */
+.trip-banner {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--trip-amber);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: rgba(251, 191, 36, 0.1);
+}
+
+.trip-banner p {
+  margin: 0 0 6px;
+  color: var(--trip-amber);
+}
+
+.trip-banner ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.trip-banner a {
+  color: var(--trip-text);
+}
+
+/* Review card */
+.trip-summary {
+  margin-top: 12px;
+  display: grid;
+  gap: 12px;
+}
+
+.summary-group {
+  padding: 12px 14px;
+  border: 1px solid var(--trip-line);
+  border-radius: 10px;
+  background: var(--trip-field);
+}
+
+.summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.summary-head h3 {
+  margin: 0;
+  color: var(--trip-sky);
+  font-size: 1rem;
+}
+
+.summary-group dl {
+  margin: 8px 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 4px 12px;
+}
+
+.summary-group dt {
+  color: var(--trip-muted);
+}
+
+.summary-group dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Buttons */
+.trip-nav {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.trip-btn {
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trip-btn-primary {
+  border: 1px solid var(--trip-sky);
+  background: var(--trip-sky);
+  color: var(--trip-night);
+}
+
+.trip-btn-ghost {
+  border: 1px solid var(--trip-line);
+  background: transparent;
+  color: var(--trip-text);
+}
+
+.trip-btn-link {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--trip-sky);
+  text-decoration: underline;
+}
+
+.trip-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.trip-output {
+  max-height: 320px;
+  margin: 12px 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--trip-line);
+  border-radius: 8px;
+  background: var(--trip-field);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .trip-pill-label {
+    font-size: 0.72rem;
+  }
+
+  .trip-card {
+    padding: 16px;
+  }
+
+  .summary-group dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary-group dd {
+    margin-bottom: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter-forward,
+  .enter-back {
+    animation: none;
+  }
+
+  .trip-progress-fill,
+  .trip-dot {
+    transition: none;
+  }
+}

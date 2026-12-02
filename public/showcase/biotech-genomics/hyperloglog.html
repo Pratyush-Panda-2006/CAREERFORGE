@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biotech Genomics — HyperLogLog Distinct Element Cardinality Estimator</title>
+  <link rel="stylesheet" href="./hyperloglog.css">
+</head>
+<body>
+  <main class="hll-container" data-hll-lab>
+    <header class="hll-header">
+      <div class="header-top-row">
+        <span class="header-badge">GENOME-STREAM-HLL · 64-BIT</span>
+        <div id="comparison-badge" class="comparison-badge badge-idle" role="status" aria-live="polite">
+          <span class="badge-readout">EST 0 vs EXACT 0</span>
+          <span class="badge-status">AWAITING STREAM</span>
+        </div>
+      </div>
+
+      <h1>HyperLogLog Distinct Cardinality Estimator</h1>
+      <p class="subtitle">
+        Constant-memory probabilistic counting engine for high-throughput genomic k-mers,
+        sequencing read identifiers, and variant alleles using 64-bit avalanche hashing,
+        a 64-bucket leading-zero register matrix, and harmonic-mean estimation.
+      </p>
+
+      <section id="stats-cards" class="stats-cards" aria-label="Cardinality statistics">
+        <article class="stat-card card-estimated">
+          <span class="stat-label">Estimated Cardinality</span>
+          <strong id="estimated-count-val" class="stat-value">0</strong>
+          <span class="stat-sub">Harmonic Mean + Linear Counting</span>
+        </article>
+
+        <article class="stat-card card-exact">
+          <span class="stat-label">Exact Unique Count</span>
+          <strong id="exact-count-val" class="stat-value">0</strong>
+          <span class="stat-sub">Ground-Truth Reference Set</span>
+        </article>
+
+        <article class="stat-card card-error">
+          <span class="stat-label">Observed Error Margin</span>
+          <strong id="error-margin-val" class="stat-value">0.00%</strong>
+          <span id="theoretical-bound-val" class="stat-sub">σ = ±13.00% (m=64)</span>
+        </article>
+
+        <article class="stat-card card-memory">
+          <span class="stat-label">Register Memory</span>
+          <strong id="memory-saved-val" class="stat-value">64 B</strong>
+          <span id="processed-events-val" class="stat-sub">0 events</span>
+        </article>
+      </section>
+    </header>
+
+    <section class="ingestion-panel" aria-label="Stream ingestion controls">
+      <div class="panel-header">
+        <h2>Genomic Stream Ingestion</h2>
+        <span class="panel-hint">Enter a single marker or comma / whitespace-separated k-mers</span>
+      </div>
+
+      <div class="input-controls">
+        <label for="stream-input" class="sr-only">Genomic stream input</label>
+        <textarea
+          id="stream-input"
+          class="stream-input"
+          rows="2"
+          placeholder="e.g. BRCA1:c.68_69delAG, TP53:p.R175H, KMER-ATCGGCTA"
+        ></textarea>
+        <div class="primary-actions">
+          <button type="button" id="ingest-single-btn" class="btn btn-secondary">Ingest as Single Item</button>
+          <button type="button" id="ingest-batch-btn" class="btn btn-primary">Ingest Batch Stream</button>
+        </div>
+      </div>
+
+      <div class="simulation-toolbar">
+        <button type="button" id="sim-250-btn" class="btn btn-chip">Simulate 250 DNA k-mers</button>
+        <button type="button" id="sim-2500-btn" class="btn btn-chip">Simulate 2,500 RNA-Seq Reads</button>
+        <button type="button" id="merge-node-btn" class="btn btn-chip btn-merge">Merge Sequencer Node (+400)</button>
+        <button type="button" id="reset-btn" class="btn btn-chip btn-reset">Reset Registers</button>
+      </div>
+
+      <p id="status-line" class="status-line" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="heatmap-section" aria-label="64-register bucket heatmap">
+      <div class="section-header">
+        <div>
+          <h2>64-Register Bucket Cell Matrix (p = 6)</h2>
+          <p class="section-desc">
+            Each cell tracks the maximum observed leading-zero rank ρ = clz(w) + 1 across its hashed sub-stream.
+          </p>
+        </div>
+        <div class="heatmap-meta">
+          <span id="active-buckets-label" class="active-buckets-pill">0 / 64 active · max ρ=0</span>
+          <div class="color-legend" aria-label="Leading-zeros intensity scale">
+            <span class="legend-label">ρ=0</span>
+            <span class="legend-swatch tier-0"></span>
+            <span class="legend-swatch tier-1"></span>
+            <span class="legend-swatch tier-2"></span>
+            <span class="legend-swatch tier-3"></span>
+            <span class="legend-swatch tier-4"></span>
+            <span class="legend-swatch tier-5"></span>
+            <span class="legend-label">ρ≥10</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="register-grid" class="register-grid" role="grid" aria-label="64 HyperLogLog bucket registers"></div>
+    </section>
+
+    <section class="log-section" aria-label="Recent stream ingestion trace">
+      <div class="section-header">
+        <h2>Recent Stream Hashing &amp; Register Updates</h2>
+        <span class="panel-hint">Latest 14 ingested tokens (64-bit FNV-1a + SplitMix64)</span>
+      </div>
+
+      <div class="log-table-wrap">
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th>Stream Element</th>
+              <th>64-Bit Hash</th>
+              <th>Bucket</th>
+              <th>Rank (ρ)</th>
+              <th>Register State</th>
+            </tr>
+          </thead>
+          <tbody id="ingestion-log-body">
+            <tr>
+              <td colspan="5" class="empty-log-msg">No genomic stream elements ingested yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./hyperloglog.js"></script>
+</body>
+</html>

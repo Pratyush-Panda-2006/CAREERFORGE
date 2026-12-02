@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APEX DYNAMICS // Regex-to-NFA/DFA State Machine Compiler &amp; Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="finite-automaton.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <a href="index.html" class="back-link">&larr; APEX ZERO</a>
+      <span class="brand-divider" aria-hidden="true">/</span>
+      <span class="brand-title">FINITE AUTOMATON COMPILER</span>
+    </div>
+    <span class="header-badge">REGEX &rarr; NFA / DFA ENGINE</span>
+  </header>
+
+  <main class="automaton-shell">
+    <section class="hero-panel">
+      <div class="hero-copy">
+        <span class="eyebrow">ECU TELEMETRY PARSER // THOMPSON NFA &amp; POWERSET DFA</span>
+        <h1>Automotive Hypercar Regex State Machine</h1>
+        <p>
+          Compile formal regular expressions into an epsilon-NFA via Thompson's construction and a
+          deterministic finite automaton via powerset subset construction, stepping character-by-character
+          through live state transitions.
+        </p>
+      </div>
+
+      <div class="mode-toggle" role="group" aria-label="Automaton view mode">
+        <button type="button" class="mode-btn is-active" data-mode="dfa" aria-pressed="true">
+          DFA (Subset)
+        </button>
+        <button type="button" class="mode-btn" data-mode="nfa" aria-pressed="false">
+          NFA (Thompson)
+        </button>
+      </div>
+    </section>
+
+    <section class="telemetry-strip" aria-label="Compiled automaton telemetry">
+      <div class="metric-card">
+        <span class="metric-label">NFA States</span>
+        <strong id="metric-nfa-states" class="metric-value">&mdash;</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">DFA States</span>
+        <strong id="metric-dfa-states" class="metric-value">&mdash;</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Alphabet &Sigma;</span>
+        <strong id="metric-alphabet" class="metric-value">&mdash;</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Active State(s)</span>
+        <strong id="metric-active-state" class="metric-value accent">&mdash;</strong>
+      </div>
+    </section>
+
+    <section class="compiler-panel" aria-label="Regex compiler and debugger controls">
+      <div class="inputs-grid">
+        <div class="field-group">
+          <label for="regex-input">Regular Expression Pattern</label>
+          <div class="input-row">
+            <input
+              id="regex-input"
+              type="text"
+              value="(a|b)*abb"
+              placeholder="e.g. (a|b)*abb, APEX-[0-9]+, a+b*c?"
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <button id="compile-btn" class="btn primary-btn" type="button">Compile Regex</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="test-string-input">Candidate Test String</label>
+          <div class="input-row">
+            <input
+              id="test-string-input"
+              type="text"
+              value="aabb"
+              placeholder="Enter candidate input string..."
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <button id="simulate-btn" class="btn accent-btn" type="button">Simulate All</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="presets-row">
+        <span class="presets-label">Presets:</span>
+        <div id="preset-strip" class="preset-strip" role="group" aria-label="Regex presets"></div>
+      </div>
+
+      <div id="regex-error-banner" class="error-banner" role="alert" hidden></div>
+
+      <div class="debugger-toolbar">
+        <div class="debugger-actions">
+          <button id="step-btn" class="btn primary-btn" type="button">Step Char &rarr;</button>
+          <button id="step-back-btn" class="btn secondary-btn" type="button">&larr; Step Back</button>
+          <button id="auto-run-btn" class="btn secondary-btn" type="button">Auto Play</button>
+          <button id="reset-btn" class="btn ghost-btn" type="button">Reset</button>
+        </div>
+
+        <div class="tape-wrapper" aria-label="Candidate string input tape">
+          <span class="tape-label">Input Tape</span>
+          <div id="input-tape" class="input-tape"></div>
+        </div>
+      </div>
+
+      <div id="outcome-banner" class="outcome-banner status-stepping" role="status" aria-live="polite">
+        Ready to simulate.
+      </div>
+    </section>
+
+    <section class="workspace-grid" aria-label="Automaton state visualization and inspector">
+      <section class="diagram-panel" aria-label="Interactive state transition diagram">
+        <div class="panel-header">
+          <div>
+            <h2>State Transition Diagram</h2>
+            <span id="diagram-meta" class="panel-subtitle">DFA &middot; 0 states</span>
+          </div>
+          <div class="diagram-legend">
+            <span class="legend-chip"><i class="dot start"></i> Start</span>
+            <span class="legend-chip"><i class="dot accept"></i> Accept</span>
+            <span class="legend-chip"><i class="dot active"></i> Active</span>
+            <span class="legend-chip"><i class="line epsilon"></i> &epsilon;-Transition</span>
+          </div>
+        </div>
+        <div class="svg-viewport">
+          <svg id="automaton-svg" class="automaton-svg" role="img" aria-label="Finite automaton state graph"></svg>
+        </div>
+      </section>
+
+      <aside class="inspector-stack">
+        <section class="panel-card" aria-label="State transition table">
+          <div class="panel-header">
+            <h2>Transition Table</h2>
+            <span class="panel-subtitle">&delta;(q, &sigma;)</span>
+          </div>
+          <div class="table-scroll">
+            <table id="transition-table" class="transition-table"></table>
+          </div>
+        </section>
+
+        <section class="panel-card" aria-label="Step execution trace">
+          <div class="panel-header">
+            <h2>Execution Trace</h2>
+            <span class="panel-subtitle">Character transitions</span>
+          </div>
+          <ul id="step-trace-list" class="step-trace-list"></ul>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module" src="finite-automaton.js"></script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+:root {
+  color-scheme: dark;
+  --bg: #05040a;
+  --card: rgba(255, 255, 255, 0.04);
+  --border: rgba(168, 85, 247, 0.28);
+  --purple: #a855f7;
+  --purple-soft: #cfa2fb;
+  --cyan: #06b6d4;
+  --gold: #f59e0b;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  background-image: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(168, 85, 247, 0.18), transparent);
+  color: var(--text);
+  font: 15px/1.6 Inter, system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Full viewport overlay. It never takes clicks, so the page stays usable while confetti falls. */
+#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 50;
+}
+
+main {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 32px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+a { color: var(--purple-soft); justify-self: start; }
+h1, h2, p, ol { margin: 0; }
+h1 { font-size: 1.8rem; line-height: 1.2; }
+h2 { font-size: 1.1rem; }
+p { color: #cbd5e1; overflow-wrap: anywhere; }
+.muted { color: var(--muted); font-size: 0.9rem; }
+.note { color: #fde68a; }
+
+.card {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.value { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+
+button, select, input { font: inherit; color: inherit; }
+select {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #0f172a;
+}
+input[type="range"] { width: 100%; accent-color: var(--purple); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+button.primary { background: #331b4c; border-color: var(--purple); }
+button:hover:not(:disabled) { border-color: var(--purple-soft); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--purple-soft); outline-offset: 2px; }
+
+/* Scoreboard */
+.scoreboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.7);
+}
+.team { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.team-name { font-weight: 600; overflow-wrap: anywhere; }
+.home .team-name { color: var(--purple-soft); }
+.away .team-name { color: #67e8f9; }
+.score { font-size: 2.4rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.versus { color: var(--muted); text-transform: uppercase; letter-spacing: 0.15em; font-size: 0.8rem; }
+.format { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--muted); font-size: 0.9rem; }
+
+.maps { padding: 0; list-style: none; display: grid; gap: 6px; }
+.maps li {
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 3px solid #475569;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.maps li[data-result="home"] { border-left-color: var(--purple); color: var(--text); }
+.maps li[data-result="away"] { border-left-color: var(--cyan); color: var(--text); }
+
+/* Pulse badges */
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.15);
+  color: #fcd34d;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pulse { animation: pulse 1.6s ease-in-out infinite; }
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+  50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+}
+
+/* Celebration modal. The dialog itself is never transformed, so the canvas moved into it
+   stays positioned against the viewport and is not clipped. */
+.celebration {
+  width: min(420px, calc(100% - 32px));
+  padding: 0;
+  border: 1px solid var(--purple);
+  border-radius: 16px;
+  background: #0d0a18;
+  color: var(--text);
+  box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.25), 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+.celebration::backdrop { background: rgba(5, 4, 10, 0.7); }
+.celebration-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 20px;
+  text-align: center;
+  animation: card-in 0.35s ease-out;
+}
+.celebration-card .badge { font-size: 1.1rem; padding: 6px 16px; }
+.celebration-card .actions { justify-content: center; }
+
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+#status { min-height: 1.6em; color: #86efac; font-size: 0.9rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse, .celebration-card { animation: none; }
+}

@@ -1,0 +1,386 @@
+/**
+ * Smart IoT Nexus - Alert Digest Feedback
+ */
+
+:root {
+  --nx-bg: #090a0f;
+  --nx-card: #12141c;
+  --nx-border: rgba(255, 255, 255, 0.12);
+  --nx-amber: #f59e0b;
+  --nx-amber-soft: rgba(245, 158, 11, 0.14);
+  --nx-red: #f87171;
+  --nx-text: #f8fafc;
+  --nx-muted: #a3b1c6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--nx-bg);
+  background-image: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(56, 189, 248, 0.12), transparent);
+  color: var(--nx-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+.fb-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: grid;
+  gap: 20px;
+}
+
+.back-link {
+  color: var(--nx-amber);
+  justify-self: start;
+}
+
+.fb-header h1 {
+  margin: 0 0 6px;
+  font-size: clamp(1.5rem, 5vw, 2rem);
+}
+
+.fb-header p {
+  margin: 0;
+  color: var(--nx-muted);
+}
+
+a:focus-visible,
+button:focus-visible,
+textarea:focus-visible,
+.fb-thanks:focus-visible {
+  outline: 3px solid var(--nx-amber);
+  outline-offset: 3px;
+}
+
+/* Floating card */
+.fb-card {
+  background: var(--nx-card);
+  border: 1px solid var(--nx-border);
+  border-radius: 18px;
+  padding: 20px 18px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(245, 158, 11, 0.05);
+}
+
+.fb-form {
+  display: grid;
+  gap: 18px;
+}
+
+/* Emoji scale */
+.moods {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.moods legend {
+  padding: 0;
+  margin-bottom: 12px;
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.mood-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mood {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border: 1px solid var(--nx-border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+/* The real radio stays in the page for keyboard and screen readers, just not visible. */
+.mood input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mood-face {
+  font-size: 1.9rem;
+  line-height: 1.2;
+  transition: transform 0.18s ease;
+}
+
+.mood-text {
+  font-size: 0.8rem;
+  color: var(--nx-muted);
+  overflow-wrap: anywhere;
+}
+
+.mood:hover {
+  transform: translateY(-2px);
+  border-color: rgba(245, 158, 11, 0.6);
+}
+
+.mood:hover .mood-face {
+  transform: scale(1.18);
+}
+
+.mood:has(input:checked) {
+  border-color: var(--nx-amber);
+  background: var(--nx-amber-soft);
+  box-shadow: 0 0 0 1px var(--nx-amber), 0 0 18px rgba(245, 158, 11, 0.45);
+}
+
+.mood:has(input:checked) .mood-text {
+  color: var(--nx-text);
+  font-weight: 600;
+}
+
+.mood:has(input:focus-visible) {
+  outline: 3px solid var(--nx-amber);
+  outline-offset: 3px;
+}
+
+.moods.has-error .mood {
+  border-color: rgba(248, 113, 113, 0.6);
+}
+
+/* Comment */
+.fb-field {
+  display: grid;
+  gap: 6px;
+}
+
+.fb-field label {
+  font-weight: 600;
+}
+
+.fb-optional,
+.fb-hint,
+.fb-local,
+.fb-total,
+.fb-average-label {
+  color: var(--nx-muted);
+  font-weight: 400;
+}
+
+textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  font: inherit;
+  color: var(--nx-text);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--nx-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+textarea::placeholder {
+  color: #7c8799;
+}
+
+textarea[aria-invalid='true'] {
+  border-color: var(--nx-red);
+}
+
+.fb-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.fb-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--nx-muted);
+}
+
+.fb-count.is-over {
+  color: var(--nx-red);
+  font-weight: 700;
+}
+
+.fb-error {
+  margin: 8px 0 0;
+  color: var(--nx-red);
+  font-size: 0.9rem;
+}
+
+.fb-field .fb-error {
+  margin: 0;
+}
+
+.fb-local,
+.fb-status {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.fb-status:empty {
+  display: none;
+}
+
+/* Buttons */
+.fb-submit,
+.fb-btn {
+  font: inherit;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 10px 18px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.fb-submit {
+  justify-self: start;
+  color: var(--nx-bg);
+  background: var(--nx-amber);
+  border: 1px solid var(--nx-amber);
+}
+
+.fb-submit:hover {
+  transform: scale(1.03);
+}
+
+.fb-btn {
+  color: var(--nx-text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--nx-border);
+}
+
+.fb-btn:hover {
+  border-color: var(--nx-amber);
+}
+
+.fb-btn-quiet {
+  background: transparent;
+}
+
+/* Thank-you banner */
+.fb-thanks {
+  display: grid;
+  gap: 14px;
+  border-radius: 12px;
+}
+
+.fb-thanks h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: var(--nx-amber);
+}
+
+.fb-thanks p {
+  margin: 0;
+}
+
+.fb-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.fb-average #fbAverage {
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fb-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.fb-bars li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 2rem;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+
+.bar-name {
+  color: var(--nx-muted);
+}
+
+.bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--nx-amber);
+  border-radius: inherit;
+}
+
+.bar-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.fb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 420px) {
+  .fb-card {
+    padding: 16px 12px;
+  }
+
+  .mood-row {
+    gap: 5px;
+  }
+
+  .mood {
+    padding: 8px 2px;
+  }
+
+  .mood-face {
+    font-size: 1.5rem;
+  }
+
+  .mood-text {
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mood,
+  .mood-face,
+  .fb-submit,
+  .fb-btn {
+    transition: none;
+  }
+
+  .mood:hover,
+  .mood:hover .mood-face,
+  .fb-submit:hover {
+    transform: none;
+  }
+}

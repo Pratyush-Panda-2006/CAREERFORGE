@@ -56,3 +56,15 @@ test('parses JSON and names the input that is broken', () => {
   assert.deepEqual(validator.parseJson('[1]'), { value: [1] });
   assert.match(validator.parseJson('{\n"a": 1,\n}', 'Payload').error, /^Payload syntax error( on line 3)?:/);
 });
+
+test('ecommerce-store cart & SKU payload schema validation (#3531)', () => {
+  const validator = new EcommerceStoreSchemaValidator();
+  const validOrder = { sku: 'SKU-4092', stock: [10, 25, 0] };
+  const validRes = validator.validate(schema, validOrder);
+  assert.equal(validRes.valid, true);
+
+  const invalidOrder = { sku: 4092, stock: ['invalid'] };
+  const invalidRes = validator.validate(schema, invalidOrder);
+  assert.equal(invalidRes.valid, false);
+  assert.ok(invalidRes.errors.length >= 2);
+});

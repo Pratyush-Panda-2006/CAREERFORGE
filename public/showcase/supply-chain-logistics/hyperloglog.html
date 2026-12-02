@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FREIGHT-FLOW // HyperLogLog Cardinality Estimator</title>
+  <link rel="stylesheet" href="hyperloglog.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="nav-left">
+      <a class="back-link" href="index.html">&larr; FREIGHT-FLOW</a>
+      <span class="nav-divider" aria-hidden="true">/</span>
+      <span class="brand-title">HYPERLOGLOG CARDINALITY ENGINE</span>
+    </div>
+    <div class="nav-badge">SUPPLY CHAIN &amp; LOGISTICS</div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-top">
+        <span class="pill-tag">PROBABILISTIC STREAM TELEMETRY</span>
+        <span id="comparison-badge" class="comparison-badge badge-idle" role="status">
+          AWAITING STREAM
+        </span>
+      </div>
+      <h1>Distinct Cargo &amp; Manifest Cardinality Estimator</h1>
+      <p>
+        Sub-linear <code>O(m)</code> HyperLogLog engine hashing container IDs, RFID pings, and port
+        manifest SKUs with 32/64-bit uniform hashing and harmonic-mean register estimation.
+      </p>
+    </section>
+
+    <section class="stats-grid" aria-label="Cardinality Statistics">
+      <article class="stat-card stat-primary">
+        <span class="stat-label">Estimated Distinct Count</span>
+        <div class="stat-value" id="stat-estimated">0</div>
+        <span class="stat-sub">Harmonic mean + Linear Counting</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Exact Unique Count</span>
+        <div class="stat-value stat-neutral" id="stat-exact">0</div>
+        <span class="stat-sub">UI validation ground-truth Set</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Error Margin Readout</span>
+        <div class="stat-value stat-warn" id="stat-error-pct">0.00%</div>
+        <span class="stat-sub" id="stat-error-meta">Theory &plusmn;13.00% (1.04/&radic;64)</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Active Bucket Registers</span>
+        <div class="stat-value" id="stat-registers-active">0 / 64</div>
+        <span class="stat-sub" id="stat-memory">64 B buffer &middot; 0 events</span>
+      </article>
+    </section>
+
+    <section class="workspace-grid">
+      <section class="panel controls-panel" aria-label="Stream Ingestion Controls">
+        <div class="panel-header">
+          <h2>Stream Ingestion &amp; Engine Config</h2>
+          <span class="mono-tag">32 / 64-BIT HASH</span>
+        </div>
+
+        <div class="config-row">
+          <div class="field-group">
+            <label for="precision-select">Register Precision (p / m)</label>
+            <select id="precision-select">
+              <option value="6" selected>p = 6 (64 Registers &middot; 1:1 Matrix)</option>
+              <option value="10">p = 10 (1,024 Registers &middot; &sigma; 3.25%)</option>
+              <option value="12">p = 12 (4,096 Registers &middot; &sigma; 1.63%)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="hash-bits-select">Hash Width</label>
+            <select id="hash-bits-select">
+              <option value="64" selected>64-bit FNV-1a + fmix64</option>
+              <option value="32">32-bit FNV-1a + fmix32</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="single-item-input">Single Stream Element (Container / Waybill / RFID)</label>
+          <div class="input-row">
+            <input
+              type="text"
+              id="single-item-input"
+              placeholder="e.g. MSCU-904821-7 or PORT-SGP-GATE-4"
+            />
+            <button type="button" class="btn btn-primary" id="ingest-single-btn">Ingest Item</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="batch-stream-input">Batch Stream Input (newline or comma separated)</label>
+          <textarea
+            id="batch-stream-input"
+            rows="3"
+            placeholder="MAEU-104920-3, COSU-882910-1, MAEU-104920-3, WAYBILL-4491"
+          ></textarea>
+          <button type="button" class="btn btn-secondary" id="ingest-batch-btn">
+            Ingest Batch Stream
+          </button>
+        </div>
+
+        <div class="preset-section">
+          <span class="preset-label">Logistics Stream Benchmarks &amp; Distributed Merge</span>
+          <div class="preset-actions">
+            <button type="button" class="btn btn-ghost" id="sim-containers-btn">
+              +100 Unique Containers
+            </button>
+            <button type="button" class="btn btn-ghost" id="sim-manifest-btn">
+              +1,000 SKUs (~30% Dupes)
+            </button>
+            <button type="button" class="btn btn-ghost" id="sim-beacons-btn">
+              +10,000 IoT Beacons
+            </button>
+            <button type="button" class="btn btn-accent-outline" id="merge-hub-btn">
+              Merge Partner Hub HLL (+500)
+            </button>
+            <button type="button" class="btn btn-danger" id="reset-engine-btn">Reset</button>
+          </div>
+        </div>
+
+        <div class="inspector-box">
+          <div class="inspector-title">Hash &amp; Leading-Zeros Telemetry</div>
+          <pre id="hash-inspector">[Engine Ready] Ingest a container ID, shipment SKU, or run a stream preset to inspect 32/64-bit register hashing.</pre>
+        </div>
+      </section>
+
+      <section class="panel heatmap-panel" aria-label="64-Register Bucket Heatmap Grid">
+        <div class="panel-header">
+          <div>
+            <h2>64-Register Bucket Heatmap Matrix</h2>
+            <p class="panel-subtitle" id="heatmap-subtitle">
+              Direct 1:1 view of all 64 bucket registers (p = 6). Each cell displays max observed rank &rho;.
+            </p>
+          </div>
+        </div>
+
+        <div class="register-matrix" id="register-grid" role="grid" aria-label="HyperLogLog Register Matrix"></div>
+
+        <div class="intensity-legend" aria-label="Leading Zeros Intensity Legend">
+          <span class="legend-label">Rank &rho; (clz + 1):</span>
+          <span class="legend-item"><i class="swatch rho-0"></i>0</span>
+          <span class="legend-item"><i class="swatch rho-1"></i>1</span>
+          <span class="legend-item"><i class="swatch rho-2"></i>2</span>
+          <span class="legend-item"><i class="swatch rho-3"></i>3</span>
+          <span class="legend-item"><i class="swatch rho-4"></i>4</span>
+          <span class="legend-item"><i class="swatch rho-5"></i>5</span>
+          <span class="legend-item"><i class="swatch rho-6"></i>6+</span>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer>
+    <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 &middot; Supply Chain Logistics HyperLogLog</p>
+  </footer>
+
+  <script type="module" src="hyperloglog.js"></script>
+</body>
+</html>

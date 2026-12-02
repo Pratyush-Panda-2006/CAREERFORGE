@@ -1,0 +1,186 @@
+:root {
+  color-scheme: dark;
+  --bg: #090a0f;
+  --card: rgba(255, 255, 255, 0.04);
+  --border: rgba(255, 255, 255, 0.12);
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --accent-text: #7dd3fc;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  background-image: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(56, 189, 248, 0.15), transparent);
+  color: var(--text);
+  font: 15px/1.6 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Full window overlay for the particles. It never takes clicks. */
+#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+main {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+h1, h2, p { margin: 0; }
+h1 { font-size: 1.85rem; line-height: 1.2; }
+h2 { font-size: 1.1rem; }
+p { color: #cbd5e1; overflow-wrap: anywhere; }
+header { display: grid; gap: 6px; }
+
+.back { color: var(--accent-text); justify-self: start; }
+
+.eyebrow {
+  color: var(--accent-text);
+  font: 600 0.75rem/1.4 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.muted { color: var(--muted); font-size: 0.9rem; }
+
+.note {
+  padding: 10px 12px;
+  border: 1px solid #fbbf24;
+  border-radius: 8px;
+  color: #fde68a;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  backdrop-filter: blur(12px);
+}
+
+.field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+.field label { grid-column: 1 / -1; font-weight: 600; }
+.field select { grid-column: 1 / -1; }
+.value { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+input[type="range"] { width: 100%; min-width: 0; accent-color: var(--accent); }
+
+button, select { font: inherit; color: inherit; border-radius: 8px; }
+
+select {
+  min-height: 40px;
+  padding: 6px 10px;
+  background: #0f172a;
+  border: 1px solid #475569;
+}
+
+button {
+  min-height: 40px;
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid #475569;
+  cursor: pointer;
+}
+
+button.primary { background: #0c3049; border-color: var(--accent); }
+button:hover:not(:disabled) { border-color: var(--accent-text); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.progress-row { display: flex; align-items: center; gap: 12px; }
+progress { flex: 1; min-width: 0; height: 12px; accent-color: var(--accent); }
+#ascent-text { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
+
+.events { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+
+.events li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.events .time { font: 600 0.8rem/1.6 'JetBrains Mono', ui-monospace, monospace; min-width: 4.5em; }
+.events .name { flex: 1; min-width: 0; }
+.events li.reached { border-color: rgba(56, 189, 248, 0.5); color: var(--text); }
+.events li[aria-current] { background: var(--accent-soft); border-color: var(--accent); }
+
+.badge {
+  flex: none;
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font: 600 0.7rem/1.6 'JetBrains Mono', ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.events li.reached .badge { color: var(--accent-text); background: var(--accent-soft); animation: pulse 1.2s ease-out 2; }
+
+#status { min-height: 1.6em; color: var(--accent-text); font-size: 0.9rem; }
+
+/* Orbit card. It opens as a modal dialog with a light backdrop so the confetti stays visible behind it. */
+.celebration {
+  width: min(420px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 16px;
+  background: linear-gradient(150deg, #0c2236, #111827 70%);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.celebration[open] { animation: pop-in 0.35s ease-out; }
+.celebration::backdrop { background: rgba(2, 6, 23, 0.35); }
+.celebration form { display: grid; justify-items: start; gap: 10px; padding: 22px; }
+.celebration .badge { color: var(--accent-text); background: var(--accent-soft); }
+.badge.pulse { animation: pulse 1.6s ease-out infinite; }
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.6); }
+  100% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .events li.reached .badge,
+  .badge.pulse,
+  .celebration[open] { animation: none; }
+}

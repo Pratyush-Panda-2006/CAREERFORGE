@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FREIGHT-FLOW // Sequence CRDT Collaborative Buffer</title>
+  <link rel="stylesheet" href="crdt-buffer.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="index.html">&larr; FREIGHT-FLOW</a>
+      <span class="module-tag">SUPPLY CHAIN &amp; LOGISTICS // SEQUENCE CRDT</span>
+    </div>
+    <div class="topbar-right">
+      <span id="convergence-badge" class="convergence-badge is-converged" role="status" aria-live="polite">
+        CONVERGED // IDENTICAL STATE
+      </span>
+      <button
+        type="button"
+        id="drawer-toggle-btn"
+        class="btn btn-secondary"
+        aria-expanded="false"
+        aria-controls="op-log-drawer"
+      >
+        Inspect Operation Log (<span id="op-log-count">0</span>)
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="hero-header">
+      <h1>Collaborative Dispatch Manifest CRDT Buffer</h1>
+      <p>
+        Decentralized sequence CRDT using fractional indexing and Lamport logical clocks.
+        Edit both replicas independently, inject concurrent conflicts, and synchronize without central arbitration.
+      </p>
+    </section>
+
+    <section class="control-bar" aria-label="Network synchronization controls">
+      <div class="packet-channel">
+        <div id="packet-a-to-b" class="packet-indicator">
+          <span class="packet-route">Client A &rarr; Client B</span>
+          <span class="packet-track"><span class="packet-dot"></span></span>
+          <span id="queue-a-count" class="packet-count">0 pkt</span>
+        </div>
+
+        <button type="button" id="sync-btn" class="btn btn-primary" disabled>
+          Sync Network
+        </button>
+
+        <div id="packet-b-to-a" class="packet-indicator">
+          <span id="queue-b-count" class="packet-count">0 pkt</span>
+          <span class="packet-track"><span class="packet-dot reverse"></span></span>
+          <span class="packet-route">Client B &rarr; Client A</span>
+        </div>
+      </div>
+
+      <div class="control-options">
+        <button type="button" id="conflict-demo-btn" class="btn btn-ghost">
+          Simulate Concurrent Conflict
+        </button>
+        <label class="toggle-option">
+          <input type="checkbox" id="shuffle-order-toggle" checked />
+          <span>Out-of-Order Packet Delivery</span>
+        </label>
+        <label class="toggle-option">
+          <input type="checkbox" id="auto-sync-toggle" />
+          <span>Auto-Sync on Edit</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="editor-split" aria-label="Dual replica editors">
+      <article class="replica-card">
+        <header class="replica-header">
+          <div class="replica-identity">
+            <span class="replica-dot dot-a" aria-hidden="true"></span>
+            <div>
+              <h2>Client A &mdash; Port Terminal</h2>
+              <span class="replica-id">Replica ID: PORT-A</span>
+            </div>
+          </div>
+          <div class="replica-meta">
+            <span id="chars-a" class="char-count">0 chars</span>
+            <span id="clock-a" class="lamport-pill">L = 0</span>
+          </div>
+        </header>
+        <label class="sr-only" for="editor-a">Client A manifest buffer</label>
+        <textarea
+          id="editor-a"
+          class="replica-textarea"
+          spellcheck="false"
+          placeholder="Type dispatch updates for Client A..."
+        ></textarea>
+      </article>
+
+      <article class="replica-card">
+        <header class="replica-header">
+          <div class="replica-identity">
+            <span class="replica-dot dot-b" aria-hidden="true"></span>
+            <div>
+              <h2>Client B &mdash; Freight Hub</h2>
+              <span class="replica-id">Replica ID: HUB-B</span>
+            </div>
+          </div>
+          <div class="replica-meta">
+            <span id="chars-b" class="char-count">0 chars</span>
+            <span id="clock-b" class="lamport-pill">L = 0</span>
+          </div>
+        </header>
+        <label class="sr-only" for="editor-b">Client B manifest buffer</label>
+        <textarea
+          id="editor-b"
+          class="replica-textarea"
+          spellcheck="false"
+          placeholder="Type dispatch updates for Client B..."
+        ></textarea>
+      </article>
+    </section>
+  </main>
+
+  <aside id="op-log-drawer" class="op-drawer" aria-label="CRDT operation log" aria-hidden="true">
+    <header class="op-drawer-header">
+      <div>
+        <h2>CRDT Operation Log</h2>
+        <p>Fractional index paths &amp; Lamport timestamps</p>
+      </div>
+      <button type="button" id="drawer-close-btn" class="btn btn-secondary">Close</button>
+    </header>
+    <ul id="op-log-list" class="op-log-list"></ul>
+  </aside>
+
+  <script type="module" src="crdt-buffer.js"></script>
+</body>
+</html>

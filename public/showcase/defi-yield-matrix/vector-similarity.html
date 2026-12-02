@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YIELD MATRIX // In-Browser Vector Similarity Matcher</title>
+  <link rel="stylesheet" href="vector-similarity.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-left">
+      <a class="back-link" href="index.html">&larr; YIELD MATRIX</a>
+      <span class="brand-title">Vector Similarity Engine</span>
+    </div>
+    <div class="nav-badges">
+      <span class="meta-badge" id="corpus-count">0 vectors</span>
+      <span class="meta-badge" id="vector-dims">6D</span>
+      <span class="meta-badge accent" id="latency-badge">0.000 ms</span>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero-card">
+      <p class="eyebrow">DEFI YIELD MATRIX // IN-BROWSER VECTOR MATCHER</p>
+      <h1>High-Dimensional Liquidity &amp; Strategy Embedding Search</h1>
+      <p class="hero-copy">
+        Match target DeFi strategy vectors (APY Yield, TVL Depth, IL Safety, Slippage Guard, Utilization, Audit Trust)
+        against indexed liquidity pools using L2-normalized Cosine Similarity or Euclidean Distance in sub-millisecond loops.
+      </p>
+    </section>
+
+    <section class="control-panel" aria-label="Vector query controls">
+      <div class="panel-header">
+        <h2>Query Vector &amp; Ranking Parameters</h2>
+        <div class="metric-toggle" role="group" aria-label="Distance metric toggle">
+          <button type="button" class="toggle-btn" data-metric="cosine" aria-pressed="true">Cosine Similarity</button>
+          <button type="button" class="toggle-btn" data-metric="euclidean" aria-pressed="false">Euclidean Distance</button>
+        </div>
+      </div>
+
+      <div class="query-grid">
+        <div class="field-group query-input-wrap">
+          <label for="query-vector-input">Query Vector (6D comma-separated floats)</label>
+          <div class="input-action-row">
+            <input
+              id="query-vector-input"
+              type="text"
+              value="0.76, 0.94, 0.74, 0.92, 0.82, 0.95"
+              placeholder="e.g. 0.76, 0.94, 0.74, 0.92, 0.82, 0.95"
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <button type="button" id="run-query-btn" class="primary-btn">Match Top-K</button>
+          </div>
+          <div id="query-chips" class="query-chips" aria-label="Parsed query dimensions"></div>
+        </div>
+
+        <div class="field-group">
+          <label for="threshold-slider">
+            Similarity Threshold: <strong id="threshold-value" class="mono">0.00 cos (0%)</strong>
+          </label>
+          <input
+            id="threshold-slider"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value="0"
+          />
+          <div class="slider-scale mono">
+            <span>0.00</span>
+            <span>0.50</span>
+            <span>1.00</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="topk-select">Top-K Neighbors</label>
+          <select id="topk-select">
+            <option value="3">Top 3</option>
+            <option value="5" selected>Top 5</option>
+            <option value="8">Top 8</option>
+            <option value="10">Top 10</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="presets-bar">
+        <span class="presets-label">Strategy Presets:</span>
+        <button type="button" class="preset-btn" data-preset="0.76, 0.94, 0.74, 0.92, 0.82, 0.95">Blue-Chip LP</button>
+        <button type="button" class="preset-btn" data-preset="0.50, 0.98, 0.99, 0.98, 0.80, 0.98">Stablecoin Vault</button>
+        <button type="button" class="preset-btn" data-preset="0.93, 0.75, 0.86, 0.79, 0.91, 0.86">Fixed Yield PT</button>
+        <button type="button" class="preset-btn" data-preset="0.97, 0.28, 0.18, 0.35, 0.94, 0.40">High-Risk Farm</button>
+      </div>
+
+      <p id="query-status" class="status-banner" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="results-panel" aria-label="Top-K nearest neighbor results">
+      <div class="panel-header">
+        <h2>Top-K Nearest Neighbor Ranking</h2>
+        <span class="table-hint mono">Sorted by active metric</span>
+      </div>
+      <div class="table-scroll">
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Pool Strategy &amp; Metadata</th>
+              <th>Dimensional Embedding</th>
+              <th>Cosine</th>
+              <th>Euclidean</th>
+              <th>Match Score</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ingest-panel" aria-label="Add custom pool embedding">
+      <div class="panel-header">
+        <h2>Index Custom DeFi Pool Embedding</h2>
+        <span class="table-hint">Must match index dimensionality (6D)</span>
+      </div>
+      <form id="add-vector-form" class="ingest-form">
+        <div class="field-group">
+          <label for="new-id-input">Pool Vector ID</label>
+          <input id="new-id-input" type="text" placeholder="pool-aero-usdc-base" required />
+        </div>
+        <div class="field-group">
+          <label for="new-title-input">Pool Title</label>
+          <input id="new-title-input" type="text" placeholder="AERO/USDC Slipstream LP" />
+        </div>
+        <div class="field-group ingest-vec-field">
+          <label for="new-vector-input">6D Vector</label>
+          <input id="new-vector-input" type="text" placeholder="0.88, 0.79, 0.68, 0.86, 0.89, 0.87" required />
+        </div>
+        <button type="submit" class="secondary-btn">Add to Index</button>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="vector-similarity.js"></script>
+</body>
+</html>

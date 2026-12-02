@@ -39,3 +39,24 @@ test('VrMetaverseHubCronParser - getNextExecutionDates accurately forecasts upco
   assert.equal(runs[1].getHours(), 14);
   assert.equal(runs[2].getHours(), 15);
 });
+
+test('vr-metaverse-hub spatial event schedule parsing & next-run forecasting (#3439)', () => {
+  const parser = new VrMetaverseHubCronParser();
+  const expr = '30 18 * * 5';
+  const parsed = parser.parseExpression(expr);
+
+  assert.deepEqual(parsed.minutes, [30]);
+  assert.deepEqual(parsed.hours, [18]);
+  assert.deepEqual(parsed.daysOfWeek, [5]);
+
+  const human = parser.toHumanReadable(expr);
+  assert.equal(typeof human, 'string');
+  assert.ok(human.length > 0);
+
+  const from = new Date(2026, 0, 1, 10, 0, 0);
+  const runs = parser.getNextExecutionDates(expr, 2, from);
+  assert.equal(runs.length, 2);
+  assert.equal(runs[0].getMinutes(), 30);
+  assert.equal(runs[0].getHours(), 18);
+});
+

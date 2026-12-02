@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sentinel Incident Report Wizard</title>
+  <link rel="stylesheet" href="stepper-wizard.css">
+</head>
+<body>
+  <main>
+    <a href="index.html">&larr; Back to Sentinel</a>
+    <h1>Report an incident</h1>
+    <p>Four short steps. Each one is checked before you can move on, and the last one builds the incident report in your browser. Nothing is sent anywhere.</p>
+
+    <nav class="steps" aria-label="Report steps">
+      <div id="progress" class="progress" role="progressbar" aria-label="Report progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+      <ol class="pills">
+        <li><button type="button" class="pill" data-pill><span class="dot" aria-hidden="true"><span>1</span></span><span class="pill-name">Incident</span><span class="pill-state sr-only"></span></button></li>
+        <li><button type="button" class="pill" data-pill><span class="dot" aria-hidden="true"><span>2</span></span><span class="pill-name">Scope</span><span class="pill-state sr-only"></span></button></li>
+        <li><button type="button" class="pill" data-pill><span class="dot" aria-hidden="true"><span>3</span></span><span class="pill-name">Response</span><span class="pill-state sr-only"></span></button></li>
+        <li><button type="button" class="pill" data-pill><span class="dot" aria-hidden="true"><span>4</span></span><span class="pill-name">Review</span><span class="pill-state sr-only"></span></button></li>
+      </ol>
+    </nav>
+
+    <form id="incident-form" class="card" novalidate>
+      <div id="error-banner" class="banner" role="alert" hidden>
+        <p><strong>Fix these to continue:</strong></p>
+        <ul id="error-list"></ul>
+      </div>
+
+      <section data-panel aria-labelledby="incident-title">
+        <h2 id="incident-title" tabindex="-1">Incident</h2>
+        <div class="field">
+          <label for="title">Title</label>
+          <input id="title" name="title" type="text" maxlength="80" autocomplete="off" aria-describedby="title-hint title-error">
+          <p id="title-hint" class="hint">5 to 80 characters, e.g. Phishing mail with a fake payroll login page.</p>
+          <p id="title-error" class="error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="category">Category</label>
+          <select id="category" name="category" aria-describedby="category-error">
+            <option value="">Choose a category</option>
+            <option value="phishing">Phishing</option>
+            <option value="malware">Malware or ransomware</option>
+            <option value="unauthorized-access">Unauthorized access</option>
+            <option value="data-exfiltration">Data exfiltration</option>
+            <option value="denial-of-service">Denial of service</option>
+          </select>
+          <p id="category-error" class="error" hidden></p>
+        </div>
+        <fieldset class="field" aria-describedby="response-target severity-error">
+          <legend>Severity</legend>
+          <div class="choices">
+            <label class="choice" data-level="low"><input id="severity-low" type="radio" name="severity" value="low"> Low</label>
+            <label class="choice" data-level="medium"><input id="severity-medium" type="radio" name="severity" value="medium"> Medium</label>
+            <label class="choice" data-level="high"><input id="severity-high" type="radio" name="severity" value="high"> High</label>
+            <label class="choice" data-level="critical"><input id="severity-critical" type="radio" name="severity" value="critical"> Critical</label>
+          </div>
+          <p id="response-target" class="hint"></p>
+          <p id="severity-error" class="error" hidden></p>
+        </fieldset>
+        <div class="field">
+          <label for="detectedAt">Detected at (your local time)</label>
+          <input id="detectedAt" name="detectedAt" type="datetime-local" aria-describedby="detectedAt-error">
+          <p id="detectedAt-error" class="error" hidden></p>
+        </div>
+      </section>
+
+      <section data-panel aria-labelledby="scope-title" hidden>
+        <h2 id="scope-title" tabindex="-1">Scope</h2>
+        <div class="field">
+          <label for="affectedHosts">Affected hosts</label>
+          <textarea id="affectedHosts" name="affectedHosts" rows="4" spellcheck="false" autocapitalize="off" aria-describedby="affectedHosts-hint affectedHosts-error"></textarea>
+          <p id="affectedHosts-hint" class="hint">One hostname or IPv4 address per line, up to 25. Repeats are counted once.</p>
+          <p id="affectedHosts-error" class="error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="attackerIp">Source address (optional)</label>
+          <input id="attackerIp" name="attackerIp" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="203.0.113.42" aria-describedby="attackerIp-error">
+          <p id="attackerIp-error" class="error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="fileHash">Suspicious file hash (optional)</label>
+          <input id="fileHash" name="fileHash" type="text" autocomplete="off" spellcheck="false" aria-describedby="fileHash-hint fileHash-error">
+          <p id="fileHash-hint" class="hint">MD5, SHA-1 or SHA-256 in hex.</p>
+          <p id="fileHash-error" class="error" hidden></p>
+        </div>
+      </section>
+
+      <section data-panel aria-labelledby="response-title" hidden>
+        <h2 id="response-title" tabindex="-1">Response</h2>
+        <fieldset class="field" aria-describedby="containment-error">
+          <legend>Containment</legend>
+          <div class="choices">
+            <label class="choice"><input id="containment-not-started" type="radio" name="containment" value="not-started"> Not started</label>
+            <label class="choice"><input id="containment-in-progress" type="radio" name="containment" value="in-progress"> In progress</label>
+            <label class="choice"><input id="containment-contained" type="radio" name="containment" value="contained"> Contained</label>
+          </div>
+          <p id="containment-error" class="error" hidden></p>
+        </fieldset>
+        <div class="field">
+          <label for="actionsTaken">Actions taken so far</label>
+          <textarea id="actionsTaken" name="actionsTaken" rows="4" maxlength="1000" aria-describedby="actionsTaken-hint actionsTaken-error"></textarea>
+          <p id="actionsTaken-hint" class="hint">For example: isolated WS-114 from the network, reset the user's password.</p>
+          <p id="actionsTaken-error" class="error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="reporterEmail">Your email</label>
+          <input id="reporterEmail" name="reporterEmail" type="email" autocomplete="email" aria-describedby="reporterEmail-error">
+          <p id="reporterEmail-error" class="error" hidden></p>
+        </div>
+        <div class="field">
+          <label class="check"><input id="escalate" name="escalate" type="checkbox" aria-describedby="escalate-hint escalate-error"> Escalate to the on-call lead</label>
+          <p id="escalate-hint" class="hint">Required for critical incidents.</p>
+          <p id="escalate-error" class="error" hidden></p>
+        </div>
+      </section>
+
+      <section data-panel aria-labelledby="review-title" hidden>
+        <h2 id="review-title" tabindex="-1">Review</h2>
+        <p class="hint">Check everything below. Edit takes you back to that step.</p>
+        <div id="summary" class="summary"></div>
+      </section>
+
+      <div class="nav">
+        <button type="button" id="back" class="secondary">Back</button>
+        <button type="submit" id="next" class="primary">Next</button>
+      </div>
+    </form>
+
+    <section id="result" class="card result" aria-labelledby="result-title" hidden>
+      <h2 id="result-title" tabindex="-1">Report <span id="report-id"></span> is ready</h2>
+      <p>First response due by <strong id="report-due"></strong> (local time). Paste the report into your ticketing system; this page does not send it.</p>
+      <pre id="report-json" tabindex="0" aria-label="Incident report JSON"></pre>
+      <div class="nav">
+        <button type="button" id="copy-report" class="secondary">Copy report</button>
+        <button type="button" id="start-over" class="primary">Start over</button>
+      </div>
+      <p id="copy-status" class="hint" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="stepper-wizard.js"></script>
+</body>
+</html>

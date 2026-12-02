@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luxury Realms — HyperLogLog Distinct Cardinality Estimator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="hyperloglog.css" />
+</head>
+<body>
+  <main class="hll-shell" data-luxury-hyperloglog>
+    <header class="hll-header">
+      <div class="header-copy">
+        <span class="brand-pill">Luxury Realms • Probabilistic Telemetry Engine</span>
+        <h1>HyperLogLog <span>Distinct Cardinality</span> Estimator</h1>
+        <p class="hll-subtitle">
+          In-memory 32/64-bit avalanche hashing, 64-register bucket matrix, harmonic mean cardinality estimation, and idempotent register merging for concierge &amp; aviation streams.
+        </p>
+      </div>
+      <div class="header-status">
+        <span id="comparison-badge" class="comparison-badge is-idle" role="status" aria-live="polite">
+          Est 0 vs Exact 0 · Standby
+        </span>
+      </div>
+    </header>
+
+    <!-- Cardinality Display Stats Cards -->
+    <section class="stats-grid" aria-label="Cardinality estimation telemetry">
+      <article class="stat-card">
+        <span class="stat-label">Estimated Cardinality</span>
+        <strong id="estimated-count" class="stat-value accent-gold">0</strong>
+        <span class="stat-note">Harmonic mean + LinearCounting</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Exact Distinct Count</span>
+        <strong id="exact-count" class="stat-value accent-emerald">0</strong>
+        <span class="stat-note">Ground-truth Set reference</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Error Margin Readout</span>
+        <strong id="error-readout" class="stat-value accent-sky">0.00%</strong>
+        <span id="theoretical-bound" class="stat-note">±13.00% (1.04 / √64)</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Stream Events &amp; Saturation</span>
+        <strong id="total-events" class="stat-value">0</strong>
+        <span id="register-saturation" class="stat-note">0/64 (0.0%) active buckets</span>
+      </article>
+    </section>
+
+    <!-- Stream Ingestion & Sketch Configuration -->
+    <section class="panel-surface control-panel" aria-label="Stream ingestion controls">
+      <div class="input-row">
+        <label class="sr-only" for="stream-input">Concierge stream tokens</label>
+        <input
+          id="stream-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Enter token(s), e.g. charter:maldives-atoll-01, jet:g7500-geneva, member:vip-882"
+          aria-label="Stream ingestion tokens"
+        />
+        <button id="ingest-btn" class="btn btn-primary" type="button">Ingest Stream</button>
+        <button id="burst-btn" class="btn btn-secondary" type="button">Simulate +250 Burst</button>
+        <button id="merge-btn" class="btn btn-secondary" type="button">Merge Peer Sketch</button>
+        <button id="reset-btn" class="btn btn-ghost" type="button">Reset</button>
+      </div>
+
+      <div class="config-row">
+        <label class="config-field" for="precision-select">
+          <span>Precision (p)</span>
+          <select id="precision-select">
+            <option value="6" selected>p = 6 (64 Registers)</option>
+            <option value="10">p = 10 (1,024 Registers)</option>
+            <option value="12">p = 12 (4,096 Registers)</option>
+          </select>
+        </label>
+
+        <label class="config-field" for="hash-select">
+          <span>Hash Width</span>
+          <select id="hash-select">
+            <option value="64" selected>64-bit FNV-1a + SplitMix64</option>
+            <option value="32">32-bit FNV-1a + Murmur3</option>
+          </select>
+        </label>
+
+        <div id="last-trace" class="trace-readout" aria-live="polite">
+          Ready to hash concierge bookings, jet tail numbers, and guest sessions.
+        </div>
+      </div>
+    </section>
+
+    <!-- 64-Register Bucket Heatmap Matrix -->
+    <section class="panel-surface heatmap-panel" aria-label="64-register bucket heatmap">
+      <div class="panel-heading">
+        <div>
+          <h2>64-Register Bucket Cell Matrix</h2>
+          <p>Each register preserves the maximum leading-zero rank ρ(w) = clz(w) + 1 across mapped hash prefixes.</p>
+        </div>
+
+        <div class="ramp-legend" aria-label="Leading-zeros intensity scale">
+          <span>ρ = 0</span>
+          <span class="ramp-swatch lz-0" title="ρ = 0 (unseen)"></span>
+          <span class="ramp-swatch lz-1" title="ρ = 1–2"></span>
+          <span class="ramp-swatch lz-2" title="ρ = 3–4"></span>
+          <span class="ramp-swatch lz-3" title="ρ = 5–6"></span>
+          <span class="ramp-swatch lz-4" title="ρ = 7–9"></span>
+          <span class="ramp-swatch lz-5" title="ρ ≥ 10"></span>
+          <span>ρ ≥ 10</span>
+        </div>
+      </div>
+
+      <div id="register-heatmap" class="register-heatmap" role="grid" aria-label="HyperLogLog 64-register heatmap"></div>
+    </section>
+  </main>
+
+  <script type="module" src="hyperloglog.js"></script>
+</body>
+</html>

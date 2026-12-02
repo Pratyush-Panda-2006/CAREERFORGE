@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOLIS-GRID // Regex-to-NFA/DFA State Machine Compiler</title>
+  <link rel="stylesheet" href="finite-automaton.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="nav-left">
+      <a class="back-link" href="index.html">&larr; Back to SOLIS-GRID</a>
+      <div class="brand">
+        <span>⚡</span>
+        <span>SOLIS-GRID // AUTOMATON</span>
+      </div>
+    </div>
+    <div class="badge">THOMPSON NFA + SUBSET DFA</div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Regex-to-NFA/DFA State Machine Compiler</h1>
+      <p>
+        Compile formal regular expressions via Thompson's construction and powerset subset construction,
+        then step character-by-character through microgrid telemetry frames to verify acceptance or rejection in linear time.
+      </p>
+    </section>
+
+    <section class="panel" aria-label="Compiler and debugger controls">
+      <div class="controls-grid">
+        <div class="field-group">
+          <label for="regex-input">Regular Expression Pattern</label>
+          <div class="input-row">
+            <input type="text" id="regex-input" value="(PV|WT)-(0|1)+" spellcheck="false" autocomplete="off" placeholder="e.g. a(b|c)*d" />
+            <button type="button" class="btn btn--primary" id="compile-btn">Compile</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="test-input">Candidate Test String</label>
+          <div class="input-row">
+            <input type="text" id="test-input" value="PV-101" spellcheck="false" autocomplete="off" placeholder="Enter string to validate..." />
+          </div>
+        </div>
+      </div>
+
+      <div class="presets-bar">
+        <span class="presets-label">Microgrid Presets:</span>
+        <button type="button" class="preset-pill" data-preset-regex="(PV|WT)-(0|1)+" data-preset-input="PV-101">Telemetry Frame</button>
+        <button type="button" class="preset-pill" data-preset-regex="(SOLAR|WIND)*-OK" data-preset-input="SOLARWIND-OK">Grid Sync</button>
+        <button type="button" class="preset-pill" data-preset-regex="a(b|c)*d" data-preset-input="abccd">Alternation Closure</button>
+        <button type="button" class="preset-pill" data-preset-regex="(0|1)*01" data-preset-input="1101">Suffix 01</button>
+        <button type="button" class="preset-pill" data-preset-regex="GRID-(A|B)?" data-preset-input="GRID-">Optional Node</button>
+      </div>
+
+      <div class="debugger-bar">
+        <div class="debugger-actions">
+          <button type="button" class="btn btn--step" id="step-btn">Step Char</button>
+          <button type="button" class="btn" id="run-btn">Simulate All</button>
+          <button type="button" class="btn" id="autoplay-btn" aria-pressed="false">Auto-Play</button>
+          <button type="button" class="btn" id="reset-btn">Reset</button>
+        </div>
+
+        <div class="mode-toggle" role="group" aria-label="Automaton view mode">
+          <button type="button" class="btn mode-btn" id="mode-dfa" aria-pressed="true">DFA (Powerset)</button>
+          <button type="button" class="btn mode-btn" id="mode-nfa" aria-pressed="false">NFA (Thompson &epsilon;)</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="outcome-banner outcome-banner--ready" id="outcome-banner" role="status" aria-live="polite">
+      <div class="outcome-title" id="outcome-title">READY TO STEP</div>
+      <div class="outcome-detail" id="outcome-detail">Initializing automaton...</div>
+    </section>
+
+    <section class="panel status-strip" aria-label="Input tape and automaton metrics">
+      <div>
+        <div class="presets-label" style="margin-bottom: 0.45rem;">Input Tape Cursor</div>
+        <div class="char-tape" id="char-tape"></div>
+      </div>
+      <div class="metrics-mini">
+        <span>NFA States: <strong id="metric-nfa-states">—</strong></span>
+        <span>DFA States: <strong id="metric-dfa-states">—</strong></span>
+        <span>Alphabet &Sigma;: <strong id="metric-alphabet">—</strong></span>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Interactive state transition diagram">
+      <div class="diagram-header">
+        <h2>Interactive State Transition Diagram</h2>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot legend-dot--active"></span>Active State</span>
+          <span class="legend-item"><span class="legend-dot legend-dot--accept"></span>Accepting State</span>
+          <span class="legend-item"><span class="legend-line--eps"></span>&epsilon;-Transition (NFA)</span>
+        </div>
+      </div>
+      <div class="svg-stage">
+        <svg id="automaton-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Finite state machine transition diagram"></svg>
+      </div>
+      <div class="node-inspector" id="node-inspector">
+        Click any state node in the diagram to inspect its NFA subset mapping and outgoing transitions.
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <div class="panel subpanel">
+        <h2>Transition Table (&delta;)</h2>
+        <div class="table-scroll" id="transition-table-wrap"></div>
+      </div>
+
+      <div class="panel subpanel">
+        <h2>Step-by-Step Execution Trace</h2>
+        <ul class="trace-log" id="trace-log"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>SOLIS-GRID // Renewable Microgrid Formal Automaton Showcase &copy; 2026</p>
+  </footer>
+
+  <script type="module" src="finite-automaton.js"></script>
+</body>
+</html>

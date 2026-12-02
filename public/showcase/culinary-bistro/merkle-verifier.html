@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Culinary Bistro - Merkle Tree Integrity Verifier</title>
+  <link rel="stylesheet" href="merkle-verifier.css">
+</head>
+<body class="merkle-body">
+  <main class="merkle-container">
+    <section class="merkle-header">
+      <div class="logo-panel">
+        <h1 class="header-title">Culinary Bistro Merkle Engine</h1>
+        <p class="header-desc">Data integrity & cryptographic proof verification</p>
+      </div>
+      <div class="status-pill" id="rootHashPill">Root: --</div>
+    </section>
+
+    <section class="merkle-input-panel">
+      <h2 class="panel-title">Dataset Input</h2>
+      <div class="input-area">
+        <textarea id="dataTextarea" rows="6" cols="50"
+          placeholder="Enter data items, one per line..."></textarea>
+      </div>
+      <div class="input-controls">
+        <button class="btn btn-primary" id="buildTreeBtn">Build Merkle Tree</button>
+        <button class="btn btn-secondary" id="clearBtn">Clear</button>
+      </div>
+    </section>
+
+    <section class="merkle-tree-visualizer">
+      <h2 class="panel-title">Tree Structure</h2>
+      <div class="tree-canvas-wrapper">
+        <svg id="treeSvg" width="620" height="300" viewBox="0 0 620 300" aria-hidden="true">
+          <!-- Tree nodes and connectors rendered dynamically -->
+        </svg>
+        <div class="tree-info" id="treeInfo">
+          <div class="info-row">
+            <span class="info-label">Leaf Count:</span>
+            <span class="info-value" id="leafCount">0</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Tree Depth:</span>
+            <span class="info-value" id="treeDepth">0</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Root Hash:</span>
+            <span class="info-value" id="computedRoot">--</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="merkle-proof-panel">
+      <h2 class="panel-title">Cryptographic Proof Verification</h2>
+
+      <div class="proof-control-group">
+        <label class="proof-label" for="proofIndex">Leaf Index:</label>
+        <input type="number" id="proofIndex" min="0" step="1" value="0"
+          class="proof-input">
+        <button class="btn btn-sm" id="generateProofBtn">Generate Proof</button>
+      </div>
+
+      <div id="proofOutput" class="proof-output" style="display: none;">
+        <div class="proof-result">
+          <span class="proof-status status-pending">Verification Status: Pending</span>
+        </div>
+        <div class="proof-details">
+          <div class="proof-hash-row">
+            <span class="proof-label">Leaf Hash:</span>
+            <span class="proof-value" id="proofLeafHash">--</span>
+          </div>
+          <div class="proof-hash-row">
+            <span class="proof-label">Root Hash:</span>
+            <span class="proof-value" id="proofRootHash">--</span>
+          </div>
+          <div class="proof-hash-row">
+            <span class="proof-label">Proof Steps:</span>
+            <span class="proof-value" id="proofSteps">0</span>
+          </div>
+        </div>
+        <button class="btn btn-sm" id="verifyProofBtn">Verify Proof</button>
+      </div>
+    </section>
+
+    <section class="merkle-tamper-panel">
+      <h2 class="panel-title">Tamper Simulation</h2>
+      <p class="panel-desc">Test proof integrity by modifying a leaf value:</p>
+      <div class="tamper-control">
+        <label class="tamper-label" for="tamperIndex">Modify Leaf Index:</label>
+        <input type="number" id="tamperIndex" min="0" step="1" value="0"
+          class="tamper-input">
+        <label class="tamper-label" for="tamperValue">New Value:</label>
+        <input type="text" id="tamperValue" value="TAMPERED" class="tamper-input">
+        <button class="btn btn-sm btn-danger" id="tamperBtn">Tamper & Verify</button>
+      </div>
+      <div id="tamperResult" class="tamper-result" style="margin-top: 12px; display: none;"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { CulinaryBistroMerkleEngine } from './merkle-verifier.js';
+
+    const engine = new CulinaryBistroMerkleEngine();
+
+    // DOM elements
+    const dataTextarea = document.getElementById('dataTextarea');
+    const buildTreeBtn = document.getElementById('buildTreeBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const treeSvg = document.getElementById('treeSvg');
+    const treeInfo = document.getElementById('treeInfo');
+    const leafCountEl = document.getElementById('leafCount');
+    const treeDepthEl = document.getElementById('treeDepth');
+    const computedRoot = document.getElementById('computedRoot');
+    const rootHashPill = document.getElementById('rootHashPill');
+    const proofIndex = document.getElementById('proofIndex');
+    const generateProofBtn = document.getElementById('generateProofBtn');
+    const proofOutput = document.getElementById('proofOutput');
+    const verifyProofBtn = document.getElementById('verifyProofBtn');
+    const proofLeafHash = document.getElementById('proofLeafHash');
+    const proofRootHash = document.getElementById('proofRootHash');
+    const proofSteps = document.getElementById('proofSteps');
+    const proofStatus = document.querySelector('.proof-status');
+    const tamperIndex = document.getElementById('tamperIndex');
+    const tamperValue = document.getElementById('tamperValue');
+    const tamperBtn = document.getElementById('tamperBtn');
+    const tamperResult = document.getElementById('tamperResult');
+
+    // Render the Merkle tree as SVG
+    function renderTree(treeData) {
+      const leafCount = treeData.leafCount || 0;
+      const levels = treeData.levels || [];
+
+      // Clear existing SVG
+      treeSvg.innerHTML = '';
+
+      if (leafCount === 0) {
+        treeInfo.style.display = 'none';
+        return;
+      }
+
+      treeInfo.style.display = 'block';
+      leafCountEl.textContent = leafCount;
+
+      // Calculate tree depth
+      const treeDepth = levels.length;
+      treeDepthEl.textContent = treeDepth;
+
+      // Root hash
+      computedRoot.textContent = treeData.rootHash || '--';
+      rootHashPill.textContent = `Root: ${treeData.rootHash || '--'}`;
+      rootHashPill.className = 'status-pill';
+
+      // Node radius and spacing
+      const nodeRadius = 18;
+      const hSpacing = 80; // horizontal spacing between levels
+      const vSpacing = 60; // vertical spacing between nodes in same level
+
+      // Maximum nodes in a level
+      const maxNodes = Math.max(...levels.map(l => l.length), 1);
+
+      // Calculate SVG width/height based on content
+      const svgWidth = Math.max(620, (maxNodes - 1) * hSpacing + 2 * nodeRadius + 40);
+      const svgHeight = Math.max(300, treeDepth * vSpacing + 2 * nodeRadius + 40);
+
+      // Reset SVG viewBox if needed
+      treeSvg.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+
+      // Draw connectors first (between levels)
+      for (let level = 0; level < levels.length - 1; level++) {
+        const currentLevel = levels[level];
+        const nextLevel = levels[level + 1];
+
+        for (let i = 0; i < currentLevel.length; i++) {
+          const x1 = nodeRadius + i * hSpacing;
+          const y1 = nodeRadius + level * vSpacing;
+          const childIdx = i * 2;
+          if (nextLevel[childIdx]) {
+            const x2 = nodeRadius + childIdx * hSpacing;
+            const y2 = nodeRadius + (level + 1) * vSpacing;
+            drawConnector(treeSvg, x1, y1, x2, y2);
+          }
+          // Handle odd duplicate case
+          if (nextLevel[childIdx + 1]) {
+            const x2 = nodeRadius + (childIdx + 1) * hSpacing;
+            const y2 = nodeRadius + (level + 1) * vSpacing;
+            drawConnector(treeSvg, x1, y1, x2, y2);
+          }
+        }
+      }
+
+      // Draw nodes
+      levels.forEach((level, levelIdx) => {
+        level.forEach((hash, nodeIdx) => {
+          const x = nodeRadius + nodeIdx * hSpacing;
+          const y = nodeRadius + levelIdx * vSpacing;
+          drawNode(treeSvg, x, y, hash, levelIdx === levels.length - 1);
+        });
+      });
+    }
+
+    function drawConnector(svg, x1, y1, x2, y2) {
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', x1);
+      line.setAttribute('y1', y1);
+      line.setAttribute('x2', x2);
+      line.setAttribute('y2', y2);
+      line.setAttribute('stroke', '#4a4a4a');
+      line.setAttribute('stroke-width', '1.5');
+      line.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(line);
+    }
+
+    function drawNode(svg, x, y, hash, isRoot = false) {
+      const radius = 22;
+      const bgColor = isRoot ? '#eab308' : '#3f3f46';
+      const borderColor = isRoot ? '#d97706' : '#6b6b7b';
+
+      // Background circle
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', x);
+      circle.setAttribute('cy', y);
+      circle.setAttribute('r', radius);
+      circle.setAttribute('fill', bgColor);
+      circle.setAttribute('stroke', borderColor);
+      circle.setAttribute('stroke-width', isRoot ? 3 : 1.5);
+      svg.appendChild(circle);
+
+      // Hash text (truncated)
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      const displayHash = hash.length > 16 ? hash.substring(0, 16) + '...' : hash;
+      text.setAttribute('x', x);
+      text.setAttribute('y', y + 4);
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('fill', isRoot ? '#1a1a1a' : '#f5f5f4');
+      text.setAttribute('font-size', '10');
+      text.setAttribute('font-family', '-apple-system, sans-serif');
+      text.textContent = displayHash;
+      svg.appendChild(text);
+    }
+
+    // Event listeners
+    buildTreeBtn.addEventListener('click', () => {
+      const text = dataTextarea.value.trim();
+      if (!text) {
+        alert('Please enter data items, one per line.');
+        return;
+      }
+
+      const dataArray = text.split('\n')
+        .filter(line => line.trim())
+        .map(line => line.trim());
+
+      const tree = engine.buildTree(dataArray);
+      renderTree(tree);
+
+      // Update proof index max
+      proofIndex.max = Math.max(tree.leafCount - 1, 0);
+      proofIndex.value = Math.min(proofIndex.value, Math.max(tree.leafCount - 1, 0));
+    });
+
+    clearBtn.addEventListener('click', () => {
+      dataTextarea.value = '';
+      treeSvg.innerHTML = '';
+      treeInfo.style.display = 'none';
+      proofOutput.style.display = 'none';
+      tamperResult.style.display = 'none';
+      rootHashPill.textContent = 'Root: --';
+    });
+
+    generateProofBtn.addEventListener('click', () => {
+      const index = parseInt(proofIndex.value, 10);
+      try {
+        const proof = engine.generateProof(index);
+        proofLeafHash.textContent = engine.getRootHash() || '--';
+        // Show the leaf hash that's being proven
+        const leafHashes = engine.tree ? engine.tree.leafHashes : [];
+        proofRootHash.textContent = leafHashes[index] || '--';
+        proofSteps.textContent = proof.length;
+
+        proofOutput.style.display = 'block';
+        proofStatus.textContent = 'Verification Status: Pending';
+        proofStatus.className = 'proof-status status-pending';
+
+        // Highlight the selected leaf index
+        proofIndex.classList.add('proof-input-selected');
+        setTimeout(() => proofIndex.classList.remove('proof-input-selected'), 300);
+      } catch (e) {
+        alert(e.message);
+      }
+    });
+
+    verifyProofBtn.addEventListener('click', () => {
+      const index = parseInt(proofIndex.value, 10);
+      const leafHash = leafHashes[index] || '--';
+      try {
+        const proof = engine.generateProof(index);
+        const rootHash = engine.getRootHash();
+        const isValid = engine.verifyProof(leafHash, proof, rootHash);
+
+        proofStatus.textContent = isValid
+          ? 'Verification Status: ✅ PROOF VALID'
+          : 'Verification Status: ❌ PROOF INVALID';
+        proofStatus.className = isValid
+          ? 'proof-status status-verified'
+          : 'proof-status status-tampered';
+
+        proofRootHash.textContent = rootHash || '--';
+        proofLeafHash.textContent = leafHash || '--';
+        proofSteps.textContent = proof.length;
+      } catch (e) {
+        alert(e.message);
+      }
+    });
+
+    // Tamper simulation
+    tamperBtn.addEventListener('click', () => {
+      const index = parseInt(tamperIndex.value, 10);
+      const newValue = tamperValue.value || 'TAMPERED';
+
+      if (engine.tree && engine.tree.leafCount > index) {
+        // Get original leaf hash before tampering
+        const originalLeafHash = engine.tree.leafHashes[index];
+
+        // Modify the data by replacing the tampered item
+        const dataText = dataTextarea.value.trim();
+        const dataArray = dataText.split('\n').filter(line => line.trim()).map(line => line.trim());
+
+        if (dataArray[index]) {
+          dataArray[index] = newValue;
+          const modifiedText = dataArray.join('\n');
+
+          // Build new tree with tampered data
+          const tamperedTree = engine.buildTree(dataArray.split('\n').filter(line => line.trim()));
+
+          // Generate proof for the same index on modified tree
+          const newProof = engine.generateProof(index);
+          const newRoot = engine.getRootHash();
+
+          // Verify proof with ORIGINAL leaf hash against MODIFIED root
+          const wasValid = engine.verifyProof(originalLeafHash, newProof, newRoot);
+
+          tamperResult.innerHTML = `
+            <div class="tamper-alert ${wasValid ? 'tamper-detected' : 'tamper-accepted'}">
+              <strong>Tamper Detection:</strong> ${wasValid ? '✅ TAMPER DETECTED' : '❌ TAMPER UNDETECTED'}<br>
+              Original leaf at index ${index} was: <code>${originalLeafHash}</code><br>
+              Modified to: <code>${newValue}</code><br>
+              New root hash: <code>${newRoot}</code><br>
+              Proof verification with original hash against new root: ${wasValid ? 'INVALID (tamper detected)' : 'VALID (tamper went undetected)'}</div>
+            `;
+          tamperResult.style.display = 'block';
+
+          // Re-render tree with tampered data
+          renderTree(tamperedTree);
+        }
+      } else {
+        alert('Invalid tamper index or tree not built.');
+      }
+    });
+  </script>
+</body>
+</html>

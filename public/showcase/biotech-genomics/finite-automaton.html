@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biotech Genomics - Regex-to-NFA/DFA State Machine Compiler &amp; Visualizer</title>
+  <link rel="stylesheet" href="./finite-automaton.css" />
+</head>
+<body>
+  <main class="automaton-container" data-automaton-lab>
+    <header class="page-header">
+      <a href="index.html" class="back-link">&larr; Back to Biotech Genomics</a>
+      <div class="header-badge">GENOME-MOTIF-AUTOMATON // THOMPSON NFA + POWERSET DFA</div>
+      <h1>Regex-to-NFA/DFA State Machine Compiler &amp; Visualizer</h1>
+      <p class="subtitle">
+        Compile formal genomic motif regular expressions via Thompson's ε-NFA construction and powerset subset construction, then step through character-by-character transitions.
+      </p>
+
+      <div class="metrics-bar">
+        <div class="metric-chip">DFA States: <strong id="metric-dfa-states">0</strong></div>
+        <div class="metric-chip">NFA States: <strong id="metric-nfa-states">0</strong></div>
+        <div class="metric-chip">ε-Transitions: <strong id="metric-epsilon-count">0</strong></div>
+        <div class="metric-chip">Active State: <strong id="metric-active-state">—</strong></div>
+      </div>
+    </header>
+
+    <!-- Compiler & Debugger Controls -->
+    <section class="panel-card controls-card">
+      <div class="controls-grid">
+        <div class="input-group">
+          <label for="regex-input" class="field-label">Regular Expression Pattern (Motif Syntax):</label>
+          <input
+            id="regex-input"
+            type="text"
+            class="mono-input"
+            value="ATG(C|T)*GAA"
+            placeholder="e.g. ATG(C|T)*GAA or GG(A|T)CC"
+            spellcheck="false"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="input-group">
+          <label for="test-string-input" class="field-label">Candidate DNA / Test String:</label>
+          <input
+            id="test-string-input"
+            type="text"
+            class="mono-input"
+            value="ATGCTCGAA"
+            placeholder="e.g. ATGCTCGAA"
+            spellcheck="false"
+            autocomplete="off"
+          />
+        </div>
+      </div>
+
+      <div class="preset-bar">
+        <span class="preset-label">Genomic Presets:</span>
+        <button type="button" class="preset-btn" data-preset-regex="ATG(C|T)*GAA" data-preset-sample="ATGCTCGAA">Start + Pyrimidine + GAA</button>
+        <button type="button" class="preset-btn" data-preset-regex="GG(A|T)CC" data-preset-sample="GGACC">AvaII Restriction Site</button>
+        <button type="button" class="preset-btn" data-preset-regex="(AT|GC)+" data-preset-sample="ATGCAT">Dinucleotide Repeat</button>
+        <button type="button" class="preset-btn" data-preset-regex="(A|T)AA(C|G)?T" data-preset-sample="TAAGT">Regulatory TATA-Box</button>
+        <button type="button" class="preset-btn" data-preset-regex="[ACGT]*TGA" data-preset-sample="CGATTGA">Stop Codon Motif</button>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" id="compile-btn" class="btn btn-primary">⚙ Compile Regex</button>
+        <button type="button" id="step-btn" class="btn btn-accent">⏭ Step Char</button>
+        <button type="button" id="autoplay-btn" class="btn btn-secondary">▶ Auto-Step</button>
+        <button type="button" id="run-all-btn" class="btn btn-secondary">⚡ Simulate Full String</button>
+        <button type="button" id="reset-btn" class="btn btn-ghost">↺ Reset Debugger</button>
+      </div>
+
+      <!-- Accepted / Rejected Outcome Banner -->
+      <div id="outcome-banner" class="outcome-banner pending" role="status" aria-live="polite">
+        <span id="outcome-icon" class="outcome-icon">⏳</span>
+        <div class="outcome-text">
+          <strong id="outcome-title">Ready to Simulate</strong>
+          <span id="outcome-detail">Compile a regular expression and step through characters.</span>
+        </div>
+      </div>
+
+      <!-- Character Tape -->
+      <div class="tape-section">
+        <span class="field-label">Input Tape Cursor:</span>
+        <div id="char-tape" class="char-tape"></div>
+      </div>
+    </section>
+
+    <!-- Interactive State Transition Diagram -->
+    <section class="panel-card diagram-card">
+      <div class="section-header">
+        <div>
+          <h2>Interactive State Transition Diagram</h2>
+          <p id="diagram-caption" class="section-subtitle">Powerset DFA transition graph</p>
+        </div>
+        <div class="view-toggle" role="group" aria-label="Automaton View Mode">
+          <button type="button" class="toggle-btn active" data-view-mode="dfa">DFA (Powerset)</button>
+          <button type="button" class="toggle-btn" data-view-mode="nfa">ε-NFA (Thompson)</button>
+        </div>
+      </div>
+
+      <div class="svg-viewport">
+        <svg id="automaton-svg" class="automaton-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Finite Automaton State Transition Diagram"></svg>
+      </div>
+
+      <div class="diagram-legend">
+        <span class="legend-item"><span class="legend-dot start"></span> Start State</span>
+        <span class="legend-item"><span class="legend-dot active"></span> Active State (Pulse)</span>
+        <span class="legend-item"><span class="legend-dot accept"></span> Accepting State (Double Ring)</span>
+        <span class="legend-item"><span class="legend-line epsilon"></span> ε-Transition</span>
+      </div>
+
+      <div class="inspector-box">
+        <span class="inspector-title">Selected State Inspector</span>
+        <div id="node-inspector-content" class="inspector-content">Click any circular node to inspect its NFA subset and transitions.</div>
+      </div>
+    </section>
+
+    <!-- Bottom Grid: Transition Table + Step Trace Log -->
+    <section class="bottom-grid">
+      <div class="panel-card">
+        <div class="section-header">
+          <h2>DFA Transition Table (δ)</h2>
+          <span class="meta-tag">Powerset Subset Mapping</span>
+        </div>
+        <div class="table-scroll">
+          <table class="transition-table">
+            <thead id="transition-table-head"></thead>
+            <tbody id="transition-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="section-header">
+          <h2>Character Step Trace Log</h2>
+          <span class="meta-tag">δ(q, c) History</span>
+        </div>
+        <div id="step-log" class="step-log"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./finite-automaton.js"></script>
+</body>
+</html>

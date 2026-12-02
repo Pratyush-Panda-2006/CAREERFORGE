@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudPulse - Workspace Launch Wizard</title>
+  <link rel="stylesheet" href="stepper-wizard.css">
+</head>
+<body>
+  <div class="wizard-page">
+    <a href="index.html" class="back-link">&larr; Back to CloudPulse</a>
+    <header class="wizard-header">
+      <span class="eyebrow">// WORKSPACE SETUP</span>
+      <h1>Launch a monitored workspace</h1>
+      <p>Set up a CloudPulse workspace for your LLM cluster in four steps. Each step is checked before the next one opens, and the last step builds a workspace manifest right here in your browser. Nothing is sent anywhere.</p>
+    </header>
+
+    <nav class="wizard-steps" aria-label="Setup steps">
+      <div class="progress-head">
+        <span id="stepCounter" class="step-counter" aria-hidden="true">Step 1 of 4: Workspace</span>
+      </div>
+      <div id="wizardProgress" class="progress-track" role="progressbar" aria-label="Setup progress"
+        aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
+        <div id="wizardProgressFill" class="progress-fill"></div>
+      </div>
+      <ol class="step-list">
+        <li><button type="button" class="step-pill" data-step="0"><span class="step-dot" aria-hidden="true"><span class="step-num">1</span></span><span class="step-label">Workspace</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="1"><span class="step-dot" aria-hidden="true"><span class="step-num">2</span></span><span class="step-label">Cluster</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="2"><span class="step-dot" aria-hidden="true"><span class="step-num">3</span></span><span class="step-label">Alerts</span><span class="step-state sr-only"></span></button></li>
+        <li><button type="button" class="step-pill" data-step="3"><span class="step-dot" aria-hidden="true"><span class="step-num">4</span></span><span class="step-label">Review</span><span class="step-state sr-only"></span></button></li>
+      </ol>
+    </nav>
+
+    <form id="launchForm" class="wizard-card" novalidate>
+      <div id="wizardBanner" class="wizard-banner" role="alert" hidden>
+        <p><strong>Fix these to continue:</strong></p>
+        <ul id="wizardBannerList"></ul>
+      </div>
+
+      <section class="wizard-panel" aria-labelledby="panelWorkspaceTitle">
+        <h2 id="panelWorkspaceTitle" tabindex="-1">Workspace</h2>
+        <div class="field">
+          <label for="workspaceName">Workspace name</label>
+          <input id="workspaceName" name="workspaceName" type="text" maxlength="40" autocomplete="organization" required
+            aria-describedby="workspaceNameHint workspaceNameError">
+          <p id="workspaceNameHint" class="hint">3 to 40 characters, e.g. Acme Inference Prod.</p>
+          <p id="workspaceNameError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="workspaceSlug">Workspace URL</label>
+          <input id="workspaceSlug" name="workspaceSlug" type="text" maxlength="30" autocomplete="off" autocapitalize="off"
+            spellcheck="false" required aria-describedby="workspaceSlugHint workspaceSlugError">
+          <p id="workspaceSlugHint" class="hint">Filled in from the name. Your dashboard path will be <code>/w/<span id="slugPreview">your-team</span></code>.</p>
+          <p id="workspaceSlugError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="region">Data region</label>
+          <select id="region" name="region" required aria-describedby="regionHint regionError">
+            <option value="">Choose a region</option>
+            <option value="us-east-1">US East (N. Virginia)</option>
+            <option value="eu-central-1">EU (Frankfurt)</option>
+            <option value="ap-south-1">Asia Pacific (Mumbai)</option>
+          </select>
+          <p id="regionHint" class="hint">Where traces and token logs are stored.</p>
+          <p id="regionError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="panelClusterTitle" hidden>
+        <h2 id="panelClusterTitle" tabindex="-1">Cluster</h2>
+        <fieldset class="field" aria-describedby="providerError">
+          <legend>Cloud provider</legend>
+          <div class="radio-grid">
+            <label class="radio-option"><input id="providerAws" type="radio" name="provider" value="aws"> AWS</label>
+            <label class="radio-option"><input id="providerGcp" type="radio" name="provider" value="gcp"> Google Cloud</label>
+            <label class="radio-option"><input id="providerAzure" type="radio" name="provider" value="azure"> Azure</label>
+            <label class="radio-option"><input id="providerSelf" type="radio" name="provider" value="self-hosted"> Self-hosted Kubernetes</label>
+          </div>
+          <p id="providerError" class="field-error" hidden></p>
+        </fieldset>
+        <div class="field">
+          <label for="endpointUrl">Inference endpoint</label>
+          <input id="endpointUrl" name="endpointUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off"
+            spellcheck="false" placeholder="https://llm-gateway.internal.example" required
+            aria-describedby="endpointUrlHint endpointUrlError">
+          <p id="endpointUrlHint" class="hint">The https:// address your model gateway serves completions from.</p>
+          <p id="endpointUrlError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="gpuNodes">GPU nodes</label>
+          <input id="gpuNodes" name="gpuNodes" type="number" inputmode="numeric" min="1" max="64" step="1" value="2" required
+            aria-describedby="gpuNodesHint gpuNodesError">
+          <p id="gpuNodesHint" class="hint">Whole number from 1 to 64.</p>
+          <p id="gpuNodesError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="panelAlertsTitle" hidden>
+        <h2 id="panelAlertsTitle" tabindex="-1">Alerts</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="latencyWarn">p95 warning latency (ms)</label>
+            <input id="latencyWarn" name="latencyWarn" type="number" inputmode="numeric" min="50" max="30000" step="1" value="800"
+              required aria-describedby="latencyWarnError">
+            <p id="latencyWarnError" class="field-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="latencyCritical">p95 critical latency (ms)</label>
+            <input id="latencyCritical" name="latencyCritical" type="number" inputmode="numeric" min="50" max="30000" step="1" value="2000"
+              required aria-describedby="latencyCriticalHint latencyCriticalError">
+            <p id="latencyCriticalHint" class="hint">Has to be higher than the warning level.</p>
+            <p id="latencyCriticalError" class="field-error" hidden></p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="monthlyBudget">Monthly budget (USD)</label>
+          <input id="monthlyBudget" name="monthlyBudget" type="number" inputmode="decimal" min="50" max="1000000" step="any"
+            required aria-describedby="monthlyBudgetHint monthlyBudgetError">
+          <p id="monthlyBudgetHint" class="hint">Token and GPU spend you want to be warned about, from $50.</p>
+          <p id="monthlyBudgetError" class="field-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="alertEmail">Alert email</label>
+          <input id="alertEmail" name="alertEmail" type="email" autocomplete="email" maxlength="254" spellcheck="false" required
+            aria-describedby="alertEmailError">
+          <p id="alertEmailError" class="field-error" hidden></p>
+        </div>
+      </section>
+
+      <section class="wizard-panel" aria-labelledby="panelReviewTitle" hidden>
+        <h2 id="panelReviewTitle" tabindex="-1">Review</h2>
+        <p class="hint">Check everything below. Use Edit to go back to a step.</p>
+        <div id="reviewSummary" class="review-summary"></div>
+      </section>
+
+      <div class="wizard-nav">
+        <button type="button" id="wizardBack" class="btn btn-secondary">Back</button>
+        <button type="submit" id="wizardNext" class="btn btn-primary">Continue</button>
+      </div>
+    </form>
+
+    <section id="wizardResult" class="wizard-card result-card" aria-labelledby="resultTitle" hidden>
+      <h2 id="resultTitle" tabindex="-1">Workspace manifest ready</h2>
+      <p class="hint">Built from your answers in this browser only. No workspace was created on a server.</p>
+      <pre id="manifestOutput" class="manifest-output" tabindex="0" aria-label="Workspace manifest JSON"></pre>
+      <div class="wizard-nav">
+        <button type="button" id="copyManifest" class="btn btn-secondary">Copy JSON</button>
+        <button type="button" id="restartWizard" class="btn btn-primary">Start over</button>
+      </div>
+      <p id="copyStatus" class="hint" role="status"></p>
+    </section>
+  </div>
+
+  <script type="module" src="stepper-wizard.js"></script>
+</body>
+</html>
