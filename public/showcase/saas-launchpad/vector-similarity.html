@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudPulse — Vector Embedding &amp; Cosine Similarity Matcher</title>
+  <link rel="stylesheet" href="./vector-similarity.css" />
+</head>
+
+<body>
+  <main class="vector-shell">
+    <header class="vector-header">
+      <div>
+        <p class="eyebrow">CloudPulse · SaaS Launchpad Vector Engine</p>
+        <h1>In-Browser Vector Embedding &amp; Cosine Matcher</h1>
+        <p class="subtitle">
+          Pre-normalized Float64 embeddings executing sub-millisecond Top-K nearest-neighbor search across SaaS observability documents.
+        </p>
+      </div>
+      <div class="telemetry-pills" aria-label="Index telemetry">
+        <span class="telemetry-pill">
+          <span class="pill-label">Corpus</span>
+          <strong id="corpus-count">10 docs</strong>
+        </span>
+        <span class="telemetry-pill">
+          <span class="pill-label">Space</span>
+          <strong id="vector-dims">8D</strong>
+        </span>
+        <span class="telemetry-pill is-accent">
+          <span class="pill-label">Query Loop</span>
+          <strong id="latency-badge">0.000 ms</strong>
+        </span>
+      </div>
+    </header>
+
+    <section class="controls-panel" aria-label="Query configuration">
+      <div class="query-block">
+        <div class="label-row">
+          <label for="query-vector-input">Query Vector (8D Embedding)</label>
+          <div class="preset-group" aria-label="Query presets">
+            <button type="button" class="preset-btn" data-vector="0.95, 0.55, 0.96, 0.45, 0.40, 0.92, 0.85, 0.52">
+              RAG &amp; Evals
+            </button>
+            <button type="button" class="preset-btn" data-vector="0.72, 0.96, 0.40, 0.62, 0.78, 0.65, 0.72, 0.55">
+              Token Cost Guard
+            </button>
+            <button type="button" class="preset-btn" data-vector="0.45, 0.36, 0.35, 0.98, 0.62, 0.68, 0.35, 0.79">
+              Zero-Trust &amp; PII
+            </button>
+            <button type="button" class="preset-btn" data-vector="0.94, 0.68, 0.55, 0.68, 0.80, 0.76, 0.91, 0.89">
+              Edge Failover
+            </button>
+          </div>
+        </div>
+        <input
+          id="query-vector-input"
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          value="0.92, 0.74, 0.88, 0.50, 0.58, 0.91, 0.84, 0.60"
+          aria-describedby="query-status"
+        />
+        <div id="query-chips" class="vector-chips query-chips" aria-label="Parsed query dimensions"></div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-card">
+          <span class="control-label">Distance Metric</span>
+          <div class="metric-toggle" role="group" aria-label="Distance metric toggle">
+            <button type="button" id="metric-cosine" class="metric-btn is-active" aria-pressed="true">
+              Cosine Similarity
+            </button>
+            <button type="button" id="metric-euclidean" class="metric-btn" aria-pressed="false">
+              Euclidean Distance
+            </button>
+          </div>
+        </div>
+
+        <div class="control-card">
+          <div class="label-row">
+            <label for="threshold-slider" class="control-label">Similarity Threshold</label>
+            <span id="threshold-value" class="threshold-readout">0.40 cos (40%)</span>
+          </div>
+          <input
+            id="threshold-slider"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value="0.40"
+          />
+        </div>
+
+        <div class="control-card">
+          <label for="topk-select" class="control-label">Top-K Neighbors</label>
+          <select id="topk-select">
+            <option value="3">Top 3</option>
+            <option value="5" selected>Top 5</option>
+            <option value="8">Top 8</option>
+            <option value="10">Top 10</option>
+          </select>
+        </div>
+      </div>
+
+      <p id="query-status" class="status-banner" role="status" aria-live="polite">
+        Ready.
+      </p>
+    </section>
+
+    <section class="results-panel" aria-labelledby="results-heading">
+      <div class="panel-header">
+        <h2 id="results-heading">Top-K Nearest Neighbor Ranking</h2>
+        <span class="panel-hint">Sorted by active metric · normalized L2 vectors</span>
+      </div>
+      <div class="table-scroll">
+        <table class="ranking-table">
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">Document Embedding</th>
+              <th scope="col">Vector Dimensions</th>
+              <th scope="col">Similarity Match</th>
+              <th scope="col" class="num-col">Cosine</th>
+              <th scope="col" class="num-col">Euclidean</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ingest-panel" aria-labelledby="ingest-heading">
+      <div class="panel-header">
+        <h2 id="ingest-heading">Index Document Embedding</h2>
+        <span class="panel-hint">Calls SaasLaunchpadVectorIndex.addVector(id, vector, metadata)</span>
+      </div>
+      <form id="add-vector-form" class="ingest-form">
+        <label class="field">
+          <span>Document ID</span>
+          <input id="new-doc-id" type="text" required placeholder="doc-custom-router" />
+        </label>
+        <label class="field">
+          <span>Title</span>
+          <input id="new-doc-title" type="text" placeholder="Adaptive Model Fallback Router" />
+        </label>
+        <label class="field">
+          <span>Category</span>
+          <input id="new-doc-category" type="text" placeholder="Routing" />
+        </label>
+        <label class="field field-wide">
+          <span>8D Vector</span>
+          <input
+            id="new-doc-vector"
+            type="text"
+            required
+            spellcheck="false"
+            placeholder="0.90, 0.80, 0.70, 0.50, 0.65, 0.85, 0.88, 0.72"
+          />
+        </label>
+        <button type="submit" class="btn-add">Add to Index</button>
+      </form>
+      <p id="add-status" class="add-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script type="module" src="./vector-similarity.js"></script>
+</body>
+
+</html>
