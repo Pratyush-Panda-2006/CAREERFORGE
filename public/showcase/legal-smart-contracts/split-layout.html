@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEX-ESCROW // Split-Pane Clause &amp; Escrow Dock — CAREERFORGE Showcase</title>
+  <link rel="stylesheet" href="split-layout.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="nav-left">
+      <a href="index.html" class="back-link">&larr; Back to LEX-ESCROW</a>
+      <div class="brand">
+        <span aria-hidden="true">⚡</span>
+        <span>LEX-ESCROW</span>
+      </div>
+    </div>
+    <span class="badge">DUAL-VIEW SPLIT DOCK</span>
+  </header>
+
+  <main class="dock-shell">
+    <section class="dock-header">
+      <h1>Interactive Contract Clause &amp; Escrow Split Dock</h1>
+      <p id="split-help">
+        Inspect parameterized legal clauses alongside live milestone escrow previews.
+        Drag the splitter handle to resize (snaps to 25%, 30%, 50%, 70%, 75%; hold <kbd>Shift</kbd> for free resize, double-click to reset).
+        Keyboard: focus the splitter and use Arrow keys (<kbd>Shift</kbd> for 15% steps), <kbd>Home</kbd>/<kbd>End</kbd>, or <kbd>Enter</kbd> to collapse.
+      </p>
+    </section>
+
+    <section class="toolbar" aria-label="Split pane layout controls">
+      <button type="button" id="orientation" class="switch" role="switch" aria-checked="false">
+        <span class="switch-track" aria-hidden="true"></span>
+        <span id="orientation-label">Stack vertically</span>
+      </button>
+
+      <div class="toolbar-group" role="group" aria-label="Collapse panels">
+        <button type="button" id="toggle-first" class="btn" aria-pressed="false" aria-controls="pane-first">Hide clauses</button>
+        <button type="button" id="toggle-second" class="btn" aria-pressed="false" aria-controls="pane-second">Hide preview</button>
+      </div>
+
+      <div class="toolbar-group snap-presets" role="group" aria-label="Split ratio snap presets">
+        <button type="button" class="btn snap-btn" data-ratio="25">25%</button>
+        <button type="button" class="btn snap-btn" data-ratio="30">30%</button>
+        <button type="button" class="btn snap-btn" data-ratio="50">50%</button>
+        <button type="button" class="btn snap-btn" data-ratio="70">70%</button>
+        <button type="button" class="btn snap-btn" data-ratio="75">75%</button>
+      </div>
+
+      <button type="button" id="reset" class="btn btn-accent">Reset 50 / 50</button>
+      <span class="readout" aria-hidden="true">Split <strong id="readout">50 / 50</strong></span>
+    </section>
+
+    <p id="narrow-note" class="narrow-note" hidden>
+      Compact viewport detected: panes automatically stack vertically and restore side-by-side layout on wider screens.
+    </p>
+
+    <div id="split" class="split" data-orientation="horizontal" data-collapsed="none" style="--split-ratio: 50">
+      <section id="pane-first" class="pane pane-first" data-pane="first" aria-labelledby="first-title">
+        <header class="pane-head">
+          <div class="pane-heading">
+            <h2 id="first-title">Clause Parameterizer</h2>
+            <span class="pane-pill">INPUT AST</span>
+          </div>
+          <select id="template-select" aria-label="Select smart legal contract template"></select>
+        </header>
+
+        <div class="pane-body">
+          <div class="glass-card param-grid">
+            <div class="field">
+              <label for="param-party-a">Licensor / Client</label>
+              <input id="param-party-a" type="text" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="param-party-b">Contractor / Escrow Agent</label>
+              <input id="param-party-b" type="text" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="param-dispute-days">Dispute Window (Days)</label>
+              <input id="param-dispute-days" type="number" min="1" max="90" step="1" />
+            </div>
+            <div class="field">
+              <label for="param-quorum">Signature Quorum</label>
+              <select id="param-quorum">
+                <option value="2-of-2">2-of-2 Bilateral</option>
+                <option value="2-of-3">2-of-3 Arbitrated</option>
+                <option value="3-of-4">3-of-4 Multi-Sig</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="section-bar">
+            <h3>Contract Clauses</h3>
+            <span class="meta-hint">Select a clause to inspect live binding</span>
+          </div>
+          <ul id="clause-list" class="clause-list" aria-label="Contract clauses"></ul>
+        </div>
+      </section>
+
+      <div
+        id="gutter"
+        class="gutter"
+        role="separator"
+        tabindex="0"
+        aria-label="Resize clause parameterizer and contract preview panes"
+        aria-controls="pane-first"
+        aria-describedby="split-help"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="50"
+        aria-orientation="vertical"
+      >
+        <span class="grip" aria-hidden="true"></span>
+      </div>
+
+      <section id="pane-second" class="pane pane-second" data-pane="second" aria-labelledby="second-title">
+        <header class="pane-head">
+          <div class="pane-heading">
+            <h2 id="second-title">Escrow &amp; Legal Preview</h2>
+            <span class="pane-pill pane-pill-live">COMPILED VIEW</span>
+          </div>
+          <span id="contract-id-badge" class="mono-tag">LEX-2026-01</span>
+        </header>
+
+        <div class="pane-body">
+          <article class="glass-card preview-card" aria-live="polite">
+            <div class="preview-meta">
+              <span id="preview-clause-code" class="mono-tag">CL-01</span>
+              <span id="preview-quorum-badge" class="quorum-badge">2-of-3 Arbitrated</span>
+            </div>
+            <h3 id="preview-clause-title">Select a clause</h3>
+            <p id="preview-clause-body" class="clause-prose"></p>
+          </article>
+
+          <div class="glass-card escrow-card">
+            <div class="section-bar">
+              <h3>Milestone-Locked Escrow Schedule</h3>
+              <span id="escrow-progress-text" class="mono-tag">0% Released</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="escrow-progress-fill" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <dl class="escrow-metrics">
+              <div><dt>Total Locked</dt><dd id="metric-total">$0</dd></div>
+              <div><dt>Unlocked</dt><dd id="metric-unlocked" class="is-unlocked">$0</dd></div>
+              <div><dt>Remaining</dt><dd id="metric-remaining">$0</dd></div>
+            </dl>
+            <ul id="milestone-list" class="milestone-list" aria-label="Escrow milestones"></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <script type="module" src="split-layout.js"></script>
+</body>
+</html>
