@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real Estate Luxe — Vector Embedding &amp; Cosine Similarity Matcher</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23eab308'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="vector-similarity.css">
+</head>
+<body>
+  <main class="luxe-vector-shell" data-luxe-vector-matcher>
+    <header class="matcher-header">
+      <div class="brand-block">
+        <span class="brand-kicker">REAL ESTATE LUXE // VECTOR ENGINE</span>
+        <h1 class="matcher-title">In-Browser Vector Embedding &amp; Cosine Similarity Matcher</h1>
+        <p class="matcher-subtitle">
+          High-dimensional luxury estate embedding index with L2 normalization, Cosine / Euclidean distance switching, and sub-millisecond Top-K nearest neighbor ranking.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-gold" id="btn-run-query">Execute Top-K Match</button>
+        <button type="button" class="btn btn-outline" id="btn-normalize-query">Normalize Query (L2)</button>
+        <button type="button" class="btn btn-ghost" id="btn-reset-index">Reset Portfolio</button>
+      </div>
+    </header>
+
+    <section class="telemetry-strip" aria-label="Vector Index Telemetry">
+      <div class="telemetry-chip">
+        <span class="chip-label">Indexed Estates</span>
+        <strong id="telemetry-index-size">0</strong>
+      </div>
+      <div class="telemetry-chip">
+        <span class="chip-label">Vector Space</span>
+        <strong id="telemetry-dimensions">6D</strong>
+      </div>
+      <div class="telemetry-chip">
+        <span class="chip-label">Query Latency</span>
+        <strong id="telemetry-latency">0.000 ms</strong>
+      </div>
+      <div class="telemetry-chip">
+        <span class="chip-label">Matched Results</span>
+        <strong id="telemetry-matches">0 / Top-5</strong>
+      </div>
+    </section>
+
+    <div class="matcher-grid">
+      <aside class="panel controls-panel" aria-label="Query Controls">
+        <div class="panel-header">
+          <h2>Query Embedding &amp; Metric Controls</h2>
+          <span class="panel-hint">6-Dimensional Feature Vector</span>
+        </div>
+
+        <div class="control-block">
+          <label class="field-label" for="query-preset-select">Buyer Archetype Preset</label>
+          <select id="query-preset-select" class="field-control">
+            <option value="coastal" selected>Modern Coastal Waterfront</option>
+            <option value="alpine">Private Alpine Sanctuary</option>
+            <option value="penthouse">Ultra-Connected Sky Penthouse</option>
+            <option value="heritage">Historic Waterfront Estate</option>
+          </select>
+        </div>
+
+        <div class="control-block">
+          <label class="field-label" for="query-vector-input">Query Vector Input (comma or space separated)</label>
+          <input
+            type="text"
+            id="query-vector-input"
+            class="field-control mono-input"
+            value="0.95, 0.88, 0.90, 0.82, 0.90, 0.92"
+            placeholder="0.95, 0.88, 0.90, 0.82, 0.90, 0.92"
+            spellcheck="false"
+          >
+          <div class="query-chip-preview" id="query-vector-chips" aria-label="Normalized query vector chips"></div>
+        </div>
+
+        <div class="control-block">
+          <span class="field-label">Distance Metric Toggle</span>
+          <div class="metric-toggle-group" role="group" aria-label="Distance metric">
+            <button type="button" class="metric-btn is-active" id="metric-cosine" aria-pressed="true">
+              Cosine Similarity
+            </button>
+            <button type="button" class="metric-btn" id="metric-euclidean" aria-pressed="false">
+              Euclidean Distance
+            </button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-block control-grow">
+            <div class="slider-label-row">
+              <label class="field-label" id="threshold-label" for="similarity-threshold">Min Cosine Similarity Threshold</label>
+              <code class="threshold-readout" id="threshold-value">50% (0.50)</code>
+            </div>
+            <input
+              type="range"
+              id="similarity-threshold"
+              class="threshold-slider"
+              min="-1"
+              max="1"
+              step="0.01"
+              value="0.5"
+            >
+          </div>
+
+          <div class="control-block">
+            <label class="field-label" for="top-k-select">Top-K Limit</label>
+            <select id="top-k-select" class="field-control">
+              <option value="3">Top 3</option>
+              <option value="5" selected>Top 5</option>
+              <option value="8">Top 8</option>
+              <option value="10">Top 10</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <span class="field-label">Dimensional Feature Sliders</span>
+          <div class="dimension-sliders" id="dimension-sliders"></div>
+        </div>
+
+        <form class="add-estate-form" id="add-estate-form">
+          <div class="panel-header compact">
+            <h3>Index Custom Property Vector</h3>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>Listing ID</span>
+              <input type="text" id="add-estate-id" required placeholder="bel-air-crest-01">
+            </label>
+            <label>
+              <span>Estate Name</span>
+              <input type="text" id="add-estate-name" placeholder="Bel Air Crest Pavilion">
+            </label>
+            <label>
+              <span>Location</span>
+              <input type="text" id="add-estate-location" placeholder="Bel Air, CA">
+            </label>
+            <label>
+              <span>Valuation (USD)</span>
+              <input type="number" id="add-estate-price" min="0" step="100000" placeholder="29500000">
+            </label>
+            <label class="span-2">
+              <span>6D Embedding Vector</span>
+              <input type="text" id="add-estate-vector" class="mono-input" required placeholder="0.94, 0.78, 0.95, 0.89, 0.91, 0.90">
+            </label>
+          </div>
+          <button type="submit" class="btn btn-gold btn-full">Add Vector to Index</button>
+        </form>
+      </aside>
+
+      <section class="panel results-panel" aria-label="Top-K Nearest Neighbor Results">
+        <div class="panel-header">
+          <h2>Top-K Nearest Neighbor Rankings</h2>
+          <span class="panel-hint">Sorted by active metric</span>
+        </div>
+
+        <div class="status-banner" id="query-status-banner" role="status" aria-live="polite" data-state="ok">
+          Ready.
+        </div>
+
+        <div class="table-scroll">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Luxury Estate</th>
+                <th scope="col">Embedding Vector Chips</th>
+                <th scope="col">Cosine Similarity</th>
+                <th scope="col">Euclidean L2</th>
+              </tr>
+            </thead>
+            <tbody id="results-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="empty-state" id="results-empty-state" hidden>
+          No estates satisfy the current similarity / distance threshold. Adjust the threshold slider or query vector.
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="vector-similarity.js"></script>
+</body>
+</html>
