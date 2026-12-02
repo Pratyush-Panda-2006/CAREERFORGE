@@ -29,7 +29,7 @@ All issues and pull requests in this repository follow the official **Nexus Spri
 
 > [!TIP]
 > - Our automated GitHub Actions workflows attach the **`nsoc26`** and difficulty labels (`level1`, `level2`, `level3`) to issues and pull requests.
-> - Maintainers assign the corresponding difficulty level tag (`level1`, `level2`, or `level3`) to reflect the points awarded upon merging.
+> - Issues and linked PRs carry difficulty tags (`level1`, `level2`, or `level3`) reflecting the points awarded upon merging (defaulting to `level2` if no issue is linked).
 > - Contributor rankings and merged metrics are automatically updated every 12 hours (at 12:00 PM noon and midnight UTC) on the live platform [Leaderboard](https://careerforge.live/leaderboard).
 
 ---
