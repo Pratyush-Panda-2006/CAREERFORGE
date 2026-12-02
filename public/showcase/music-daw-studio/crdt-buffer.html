@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BEAT-FORGE // Sequence CRDT Collaborative Buffer — Music DAW Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./crdt-buffer.css" />
+</head>
+<body>
+  <header class="crdt-nav">
+    <div class="nav-brand-group">
+      <a href="./index.html" class="back-link">&larr; BEAT-FORGE Studio</a>
+      <span class="nav-divider" aria-hidden="true">/</span>
+      <span class="nav-module-title">CRDT COLLABORATIVE BUFFER</span>
+    </div>
+    <div class="nav-status-group">
+      <span
+        id="convergence-badge"
+        class="convergence-badge is-converged"
+        role="status"
+        aria-live="polite"
+      >
+        CONVERGED · IDENTICAL STATE
+      </span>
+      <button
+        type="button"
+        id="toggle-drawer-btn"
+        class="btn btn-secondary"
+        aria-expanded="true"
+        aria-controls="op-drawer"
+      >
+        Inspect Op Log
+      </button>
+    </div>
+  </header>
+
+  <main class="crdt-shell">
+    <section class="crdt-hero">
+      <div class="hero-kicker">MUSIC DAW STUDIO // LEVEL 3 CORE ENGINE</div>
+      <h1>Fractional-Index Sequence CRDT Collaborative Buffer</h1>
+      <p>
+        Co-edit live DAW arrangement notes, synth patches, and tempo automation cues across two
+        disconnected studio nodes. Variable-precision fractional indexing and Lamport timestamps
+        guarantee deterministic convergence without central arbitration.
+      </p>
+    </section>
+
+    <section class="sync-toolbar" aria-label="Network Replication Controls">
+      <div class="toolbar-actions">
+        <button type="button" id="sync-btn" class="btn btn-primary">
+          Network Sync (<span id="queue-count">0</span>)
+        </button>
+        <button
+          type="button"
+          id="reverse-sync-btn"
+          class="btn btn-secondary"
+          title="Deliver queued operations in reverse order to verify commutativity"
+        >
+          Out-of-Order Sync
+        </button>
+        <button type="button" id="simulate-conflict-btn" class="btn btn-accent">
+          Simulate Concurrent Conflict
+        </button>
+        <button type="button" id="reset-btn" class="btn btn-ghost">
+          Reset Buffers
+        </button>
+      </div>
+
+      <div class="toolbar-telemetry">
+        <label class="autosync-toggle" for="auto-sync-toggle">
+          <input type="checkbox" id="auto-sync-toggle" />
+          <span>Auto-Sync Link</span>
+        </label>
+        <span class="tombstone-pill">
+          Tombstones: <strong id="tombstone-count">0</strong>
+        </span>
+      </div>
+    </section>
+
+    <section class="split-editors" aria-label="Dual Simulated Collaborative Editors">
+      <article class="editor-card editor-card--a">
+        <header class="editor-card__header">
+          <div class="replica-identity">
+            <span class="replica-dot replica-dot--a" aria-hidden="true"></span>
+            <div>
+              <h2>Client A · Producer Deck</h2>
+              <span class="replica-sub">replicaId: Client-A</span>
+            </div>
+          </div>
+          <div class="replica-badges">
+            <span id="clock-a" class="lamport-pill">Lamport: 0</span>
+            <span id="pending-a" class="queue-pill">0 queued</span>
+          </div>
+        </header>
+
+        <label class="sr-only" for="editor-a">Client A collaborative DAW cue buffer</label>
+        <textarea
+          id="editor-a"
+          class="editor-textarea"
+          rows="8"
+          spellcheck="false"
+          placeholder="Type concurrent pattern or mix edits on Client A..."
+        ></textarea>
+
+        <footer class="editor-card__footer">
+          <span id="meta-a" class="editor-meta">0 chars · 0 tombstones</span>
+          <span class="editor-role-tag">128 BPM MASTER BUS</span>
+        </footer>
+      </article>
+
+      <div class="sync-bridge" aria-label="Operation Packet Travel Channel">
+        <span class="bridge-label">P2P SYNC</span>
+        <div class="packet-lane" id="packet-lane">
+          <div class="bridge-track">
+            <div id="packet-indicator" class="packet-indicator packet-indicator--forward"></div>
+          </div>
+          <div id="packet-status" class="packet-status">IN SYNC</div>
+          <div class="bridge-track">
+            <div id="packet-indicator-reverse" class="packet-indicator packet-indicator--reverse"></div>
+          </div>
+        </div>
+        <span class="bridge-legend">A &#8644; B</span>
+      </div>
+
+      <article class="editor-card editor-card--b">
+        <header class="editor-card__header">
+          <div class="replica-identity">
+            <span class="replica-dot replica-dot--b" aria-hidden="true"></span>
+            <div>
+              <h2>Client B · Synth Rack</h2>
+              <span class="replica-sub">replicaId: Client-B</span>
+            </div>
+          </div>
+          <div class="replica-badges">
+            <span id="clock-b" class="lamport-pill">Lamport: 0</span>
+            <span id="pending-b" class="queue-pill">0 queued</span>
+          </div>
+        </header>
+
+        <label class="sr-only" for="editor-b">Client B collaborative DAW cue buffer</label>
+        <textarea
+          id="editor-b"
+          class="editor-textarea"
+          rows="8"
+          spellcheck="false"
+          placeholder="Type concurrent pattern or mix edits on Client B..."
+        ></textarea>
+
+        <footer class="editor-card__footer">
+          <span id="meta-b" class="editor-meta">0 chars · 0 tombstones</span>
+          <span class="editor-role-tag">ANALOG PATCH MATRIX</span>
+        </footer>
+      </article>
+    </section>
+
+    <details id="op-drawer" class="op-drawer" open>
+      <summary class="op-drawer__summary">
+        <span class="op-drawer__title">Operation Log Inspect Drawer</span>
+        <span id="op-count" class="op-count-pill">0 events</span>
+      </summary>
+      <div class="op-drawer__body">
+        <ul id="op-log-list" class="op-log-list" aria-live="polite"></ul>
+      </div>
+    </details>
+  </main>
+
+  <footer class="crdt-footer">
+    <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 &middot; Music DAW Studio CRDT Engine</p>
+  </footer>
+
+  <script type="module" src="./crdt-buffer.js"></script>
+</body>
+</html>
