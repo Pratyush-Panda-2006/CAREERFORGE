@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vector Embedding &amp; Cosine Similarity Engine — Gaming Esports Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="vector-similarity.css" />
+</head>
+<body>
+  <main class="vs-shell" data-gaming-esports-hub-vector>
+    <header class="vs-header">
+      <div class="header-top-row">
+        <a class="back-link" href="index.html">← Vortex Arena Hub</a>
+        <span class="engine-badge">IN-BROWSER VECTOR ENGINE // COSINE &amp; L2 KNN</span>
+      </div>
+      <h1>VECTOR EMBEDDING &amp; SIMILARITY MATCHER</h1>
+      <p class="subtitle">
+        High-dimensional esports playstyle &amp; tactical playbook embedding index. Executes L2 vector normalization,
+        exact cosine angle &amp; Euclidean distance scoring, and sub-millisecond Top-K nearest-neighbor ranking in-browser.
+      </p>
+
+      <div class="telemetry-strip" aria-label="Engine telemetry">
+        <div class="telemetry-pill">
+          <span class="pill-label">INDEXED VECTORS</span>
+          <strong class="pill-value" id="telemetry-vector-count">0</strong>
+        </div>
+        <div class="telemetry-pill">
+          <span class="pill-label">DIMENSIONS</span>
+          <strong class="pill-value cyan-val" id="telemetry-dimensions">8D</strong>
+        </div>
+        <div class="telemetry-pill">
+          <span class="pill-label">QUERY LATENCY</span>
+          <strong class="pill-value emerald-val" id="telemetry-latency">0.000 ms</strong>
+        </div>
+        <div class="telemetry-pill">
+          <span class="pill-label">ACTIVE METRIC</span>
+          <strong class="pill-value gold-val" id="telemetry-metric">COSINE</strong>
+        </div>
+        <div class="telemetry-pill">
+          <span class="pill-label">RETURNED / PASSED</span>
+          <strong class="pill-value purple-val" id="telemetry-matched">0 / 0</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="control-grid" aria-label="Vector query configuration">
+      <article class="panel-card query-panel">
+        <div class="panel-heading">
+          <h2>Query Vector &amp; Archetype Probe</h2>
+          <span class="panel-hint">8-D tactical embedding (comma, space, or JSON array)</span>
+        </div>
+
+        <div class="field-row">
+          <label class="field-label" for="archetype-select">Load Esports Archetype Preset</label>
+          <select id="archetype-select" class="vs-select">
+            <option value="entry_fragger">Hyper-Entry Duelist [0.94, 0.94, 0.58, ...]</option>
+            <option value="macro_igl">Macro IGL / Controller [0.44, 0.49, 0.95, ...]</option>
+            <option value="clutch_anchor">Late-Round Clutch Anchor [0.50, 0.46, 0.88, ...]</option>
+            <option value="flex_support">Utility Flex / Initiator [0.64, 0.68, 0.92, ...]</option>
+            <option value="passive_trap">Anti-Aggression Counter [-0.70, -0.65, 0.45, ...]</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <label class="field-label" for="query-vector-input">Query Vector Coordinates</label>
+          <div class="input-action-row">
+            <input
+              type="text"
+              id="query-vector-input"
+              class="vs-input mono-input"
+              placeholder="0.94, 0.94, 0.58, 0.85, 0.66, 0.75, 0.97, 0.77"
+              aria-label="Query vector coordinates"
+            />
+            <button type="button" id="btn-run-query" class="btn-primary">Run Top-K</button>
+            <button type="button" id="btn-normalize-query" class="btn-secondary">L2 Normalize</button>
+          </div>
+          <p id="query-error-msg" class="error-msg" role="alert" aria-live="polite"></p>
+        </div>
+
+        <div class="field-row">
+          <span class="field-label">Active Query Dimensional Chips</span>
+          <div id="query-dimension-chips" class="chip-strip"></div>
+        </div>
+      </article>
+
+      <article class="panel-card tuning-panel">
+        <div class="panel-heading">
+          <h2>Metric Toggle &amp; Ranking Bounds</h2>
+          <span class="panel-hint">Live threshold &amp; Top-K controls</span>
+        </div>
+
+        <div class="field-row">
+          <span class="field-label">Distance / Similarity Metric</span>
+          <div class="metric-toggle" role="group" aria-label="Distance metric toggle">
+            <button type="button" id="btn-metric-cosine" class="toggle-btn active" aria-pressed="true">
+              Cosine Similarity (∠)
+            </button>
+            <button type="button" id="btn-metric-euclidean" class="toggle-btn" aria-pressed="false">
+              Euclidean Distance (L2)
+            </button>
+          </div>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-header">
+            <label class="field-label" for="threshold-slider">Similarity Threshold</label>
+            <strong id="threshold-value" class="slider-readout">0.00</strong>
+          </div>
+          <input
+            type="range"
+            id="threshold-slider"
+            class="vs-range"
+            min="-1"
+            max="1"
+            step="0.05"
+            value="0"
+          />
+          <span id="threshold-hint" class="slider-subhint">Min Cosine Similarity [-1.00 to 1.00]</span>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-header">
+            <label class="field-label" for="topk-input">Top-K Neighbors</label>
+            <strong id="topk-value" class="slider-readout">5</strong>
+          </div>
+          <input
+            type="range"
+            id="topk-input"
+            class="vs-range"
+            min="1"
+            max="20"
+            step="1"
+            value="5"
+          />
+          <span class="slider-subhint">Bounds clamped safely to indexed corpus size</span>
+        </div>
+
+        <div class="corpus-actions">
+          <button type="button" id="btn-seed-corpus" class="btn-secondary">+250 Scrim Vectors (Stress Test)</button>
+          <button type="button" id="btn-reset-corpus" class="btn-ghost">Reset Default Roster</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel-card results-panel" aria-labelledby="results-heading">
+      <div class="panel-heading">
+        <h2 id="results-heading">Top-K Nearest Neighbor Ranking</h2>
+        <span class="panel-hint">Sorted by active metric · Sub-millisecond linear scan</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Document / Player Embedding</th>
+              <th>Dimensional Vector Chips</th>
+              <th>Similarity Match</th>
+              <th class="num-th">Cosine</th>
+              <th class="num-th">Euclidean</th>
+            </tr>
+          </thead>
+          <tbody id="results-table-body"></tbody>
+        </table>
+      </div>
+
+      <div id="results-empty-state" class="empty-state" hidden>
+        No indexed vectors meet the current similarity threshold. Lower the threshold slider or switch metrics.
+      </div>
+    </section>
+
+    <section class="panel-card ingest-panel" aria-labelledby="ingest-heading">
+      <div class="panel-heading">
+        <h2 id="ingest-heading">Index Custom Embedding Vector</h2>
+        <span class="panel-hint">Append or update a player/strategy embedding in live memory</span>
+      </div>
+
+      <form id="add-vector-form" class="ingest-form">
+        <input type="text" id="add-vector-id" class="vs-input" placeholder="ID (e.g. pro-zekken-flex)" required />
+        <input type="text" id="add-vector-name" class="vs-input" placeholder="Label (e.g. SEN.Zekken — Flex)" required />
+        <input type="text" id="add-vector-role" class="vs-input" placeholder="Role (e.g. Duelist / Flex)" />
+        <input
+          type="text"
+          id="add-vector-coords"
+          class="vs-input mono-input"
+          value="0.88, 0.90, 0.72, 0.85, 0.75, 0.80, 0.93, 0.84"
+          placeholder="8 numbers: 0.88, 0.90, ..."
+          required
+        />
+        <button type="submit" class="btn-primary">Add Vector</button>
+      </form>
+      <p id="add-vector-status" class="status-note" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script type="module" src="vector-similarity.js"></script>
+</body>
+</html>
