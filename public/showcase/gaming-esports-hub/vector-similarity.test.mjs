@@ -138,9 +138,11 @@ test('queryTopK orders cosine descending and euclidean ascending, respecting k a
   );
   assert.ok(eucTop[0].euclideanDistance < eucTop[1].euclideanDistance);
 
-  // k > index.size returns all available matches
+  // k > index.size or Infinity returns all available matches
   const allMatches = index.queryTopK([1, 0, 0], 99);
   assert.equal(allMatches.length, 4);
+  const infMatches = index.queryTopK([1, 0, 0], Infinity);
+  assert.equal(infMatches.length, 4);
 });
 
 test('queryTopK handles empty index and non-positive k bounds gracefully', () => {
@@ -149,17 +151,32 @@ test('queryTopK handles empty index and non-positive k bounds gracefully', () =>
   assert.deepEqual(emptyIndex.queryTopK([1, 0, 0], 5), []);
   assert.deepEqual(emptyIndex.queryTopK([1, 0, 0], 0), []);
   assert.deepEqual(emptyIndex.queryTopK([1, 0, 0], -3), []);
+  assert.deepEqual(emptyIndex.queryTopK([1, 0, 0], NaN), []);
 
   emptyIndex.addVector('only-one', [1, 0, 0]);
   assert.deepEqual(emptyIndex.queryTopK([1, 0, 0], 0), []);
+  assert.deepEqual(emptyIndex.queryTopK([1, 0, 0], 0.5), []);
   assert.deepEqual(emptyIndex.queryTopK([1, 0, 0], -1), []);
   assert.throws(() => emptyIndex.queryTopK([1, 0], 3), RangeError);
 
-  // Clear resets index and inferred dimensionality
+  // removeVector handles whitespace-padded and missing ids
+  assert.equal(emptyIndex.removeVector('  only-one  '), true);
+  assert.equal(emptyIndex.removeVector('only-one'), false);
+  assert.equal(emptyIndex.size, 0);
+
+  // Clear resets inferred dimensionality for unbounded index
+  emptyIndex.addVector('re-add', [1, 0, 0]);
   emptyIndex.clear();
   assert.equal(emptyIndex.size, 0);
   assert.equal(emptyIndex.dimensions, null);
   assert.deepEqual(emptyIndex.queryTopK([1, 0], 3), []);
+
+  // Clear preserves fixed dimensionality configured in constructor
+  const fixedIndex = new GamingEsportsHubVectorIndex({ dimensions: 3 });
+  fixedIndex.addVector('v1', [1, 2, 3]);
+  fixedIndex.clear();
+  assert.equal(fixedIndex.dimensions, 3);
+  assert.throws(() => fixedIndex.addVector('v2', [1, 2]), RangeError);
 });
 
 test('parseVectorInput and DEFAULT_ESPORTS_VECTORS integrate cleanly and execute fast', () => {

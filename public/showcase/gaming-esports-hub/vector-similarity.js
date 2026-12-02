@@ -212,6 +212,7 @@ export function parseVectorInput(rawInput) {
 export class GamingEsportsHubVectorIndex {
   #entries = new Map();
   #dimensions = null;
+  #fixedDimensions = null;
 
   /**
    * @param {object} [options]
@@ -223,6 +224,7 @@ export class GamingEsportsHubVectorIndex {
         throw new RangeError('Dimensions must be a positive integer.');
       }
       this.#dimensions = options.dimensions;
+      this.#fixedDimensions = options.dimensions;
     }
   }
 
@@ -328,7 +330,8 @@ export class GamingEsportsHubVectorIndex {
    * @returns {boolean}
    */
   removeVector(id) {
-    return this.#entries.delete(id);
+    if (typeof id !== 'string') return false;
+    return this.#entries.delete(id.trim());
   }
 
   /**
@@ -336,7 +339,7 @@ export class GamingEsportsHubVectorIndex {
    */
   clear() {
     this.#entries.clear();
-    this.#dimensions = null;
+    this.#dimensions = this.#fixedDimensions;
   }
 
   /**
@@ -442,7 +445,12 @@ export class GamingEsportsHubVectorIndex {
   queryTopK(targetVector, k = 5, options = {}) {
     const target = toValidatedFloat64Array(targetVector, 'Target vector');
 
-    if (!Number.isFinite(k) || k <= 0) {
+    if (typeof k !== 'number' || Number.isNaN(k) || k <= 0) {
+      return [];
+    }
+
+    const flooredK = k === Infinity ? Infinity : Math.floor(k);
+    if (flooredK <= 0) {
       return [];
     }
 
@@ -472,59 +480,72 @@ export class GamingEsportsHubVectorIndex {
       }
     }
 
-    const matches = [];
+    const targetHasMag = targetMag > 0;
+    const candidates = [];
     for (const entry of this.#entries.values()) {
       const entryRaw = entry.raw;
       const entryUnit = entry.unit;
 
       let dot = 0;
       let distSq = 0;
-      for (let i = 0; i < dim; i++) {
-        if (targetMag > 0 && entry.magnitude > 0) {
+      if (targetHasMag && entry.magnitude > 0) {
+        for (let i = 0; i < dim; i++) {
           dot += targetUnit[i] * entryUnit[i];
+          const diff = target[i] - entryRaw[i];
+          distSq += diff * diff;
         }
-        const diff = target[i] - entryRaw[i];
-        distSq += diff * diff;
+      } else {
+        for (let i = 0; i < dim; i++) {
+          const diff = target[i] - entryRaw[i];
+          distSq += diff * diff;
+        }
       }
 
       if (dot > 1) dot = 1;
       else if (dot < -1) dot = -1;
 
-      const cosSim = targetMag === 0 || entry.magnitude === 0 ? 0 : dot;
+      const cosSim = targetHasMag && entry.magnitude > 0 ? dot : 0;
       if (cosSim < threshold) {
         continue;
       }
 
       const eucDist = Math.sqrt(distSq);
-      const similarityPercent =
-        metric === 'cosine'
-          ? Math.max(0, Math.min(100, ((cosSim + 1) / 2) * 100))
-          : Math.max(0, Math.min(100, (1 / (1 + eucDist)) * 100));
-
-      matches.push({
-        id: entry.id,
+      candidates.push({
+        entry,
         score: metric === 'cosine' ? cosSim : eucDist,
         cosineSimilarity: cosSim,
         euclideanDistance: eucDist,
-        similarityPercent,
-        vector: Array.from(entryRaw),
-        metadata: { ...entry.metadata },
       });
     }
 
-    matches.sort((a, b) => {
+    candidates.sort((a, b) => {
       if (metric === 'cosine') {
         const diff = b.cosineSimilarity - a.cosineSimilarity;
-        return diff !== 0 ? diff : a.id.localeCompare(b.id);
+        return diff !== 0 ? diff : a.entry.id.localeCompare(b.entry.id);
       }
       const diff = a.euclideanDistance - b.euclideanDistance;
-      return diff !== 0 ? diff : a.id.localeCompare(b.id);
+      return diff !== 0 ? diff : a.entry.id.localeCompare(b.entry.id);
     });
 
-    const limit = Math.min(Math.floor(k), matches.length);
-    const topK = matches.slice(0, limit);
-    for (let i = 0; i < topK.length; i++) {
-      topK[i].rank = i + 1;
+    const limit = Math.min(flooredK, candidates.length);
+    const topK = new Array(limit);
+    for (let i = 0; i < limit; i++) {
+      const { entry, score, cosineSimilarity, euclideanDistance } = candidates[i];
+      const similarityPercent =
+        metric === 'cosine'
+          ? Math.max(0, Math.min(100, ((cosineSimilarity + 1) / 2) * 100))
+          : Math.max(0, Math.min(100, (1 / (1 + euclideanDistance)) * 100));
+
+      topK[i] = {
+        rank: i + 1,
+        id: entry.id,
+        score,
+        cosineSimilarity,
+        euclideanDistance,
+        similarityPercent,
+        vector: Array.from(entry.raw),
+        metadata: { ...entry.metadata },
+      };
     }
     return topK;
   }
@@ -818,8 +839,11 @@ export function mountVectorSimilarity(root) {
   addForm?.addEventListener('submit', (event) => {
     event.preventDefault();
     try {
-      const rawId = addIdInput?.value.trim() || `custom-pro-${customCounter++}`;
-      const rawName = addNameInput?.value.trim() || `Custom Agent #${customCounter}`;
+      const typedId = addIdInput?.value.trim();
+      const typedName = addNameInput?.value.trim();
+      const fallbackNum = !typedId || !typedName ? customCounter++ : null;
+      const rawId = typedId || `custom-pro-${fallbackNum}`;
+      const rawName = typedName || `Custom Agent #${fallbackNum}`;
       const rawRole = addRoleInput?.value || 'FLEX';
       const parsedVec = parseVectorInput(addValuesInput?.value ?? '');
 
