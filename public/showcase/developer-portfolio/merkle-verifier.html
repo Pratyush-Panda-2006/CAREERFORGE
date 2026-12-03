@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevCraft — Merkle Tree Integrity &amp; Proof Verifier</title>
+  <link rel="stylesheet" href="merkle-verifier.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="merkle-container" data-merkle-verifier>
+    <header class="terminal-card merkle-hero">
+      <div class="terminal-header">
+        <span class="dot red" aria-hidden="true"></span>
+        <span class="dot yellow" aria-hidden="true"></span>
+        <span class="dot green" aria-hidden="true"></span>
+        <span class="terminal-title">dev@kernel-box ~ % merkle-verify --sha256 --audit-path</span>
+        <a class="back-link" href="index.html">← Portfolio</a>
+      </div>
+      <div class="terminal-body">
+        <div class="header-badge">CRYPTOGRAPHIC DATA INTEGRITY ENGINE</div>
+        <h1>Developer Portfolio Merkle Tree Verifier</h1>
+        <p class="subtitle">
+          &gt; SHA-256 balanced binary hash tree builder, audit proof generator, and sub-millisecond inclusion verifier
+        </p>
+      </div>
+    </header>
+
+    <main class="merkle-layout">
+      <!-- Dataset Input Container -->
+      <section class="terminal-card dataset-card" aria-labelledby="dataset-heading">
+        <div class="terminal-header">
+          <span class="dot red" aria-hidden="true"></span>
+          <span class="dot yellow" aria-hidden="true"></span>
+          <span class="dot green" aria-hidden="true"></span>
+          <span class="terminal-title">artifacts.manifest — leaf dataset</span>
+        </div>
+        <div class="card-body">
+          <div class="card-header-row">
+            <h2 id="dataset-heading">Build &amp; Commit Dataset</h2>
+            <span id="leaf-count-badge" class="status-pill pill-ready">0 leaf records</span>
+          </div>
+          <p class="card-desc">
+            Enter one commit signature, eBPF binary, WASM bundle, or SBOM attestation per line to compute SHA-256 leaf hashes and construct the balanced Merkle tree.
+          </p>
+
+          <textarea
+            id="dataset-input"
+            class="dataset-textarea"
+            rows="6"
+            spellcheck="false"
+            aria-label="Merkle tree artifact dataset"
+            placeholder="Enter one artifact record per line..."
+          ></textarea>
+
+          <div class="control-row">
+            <button id="build-tree-btn" type="button" class="btn btn-primary">Build Merkle Tree</button>
+            <button id="preset-4-btn" type="button" class="btn btn-secondary">Load 4 Artifacts</button>
+            <button id="preset-7-btn" type="button" class="btn btn-secondary">Load 7 Artifacts (Odd)</button>
+          </div>
+
+          <div class="selector-group">
+            <label for="leaf-select" class="field-label">Target Leaf for Audit Proof</label>
+            <select id="leaf-select" class="leaf-select"></select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Proof Verification Status Card -->
+      <section class="terminal-card verification-card" aria-labelledby="verification-heading">
+        <div class="terminal-header">
+          <span class="dot red" aria-hidden="true"></span>
+          <span class="dot yellow" aria-hidden="true"></span>
+          <span class="dot green" aria-hidden="true"></span>
+          <span class="terminal-title">verifier.stdout — proof status</span>
+        </div>
+        <div class="card-body">
+          <div class="card-header-row">
+            <h2 id="verification-heading">Proof Verification Status</h2>
+            <div id="root-status-pill" class="status-pill pill-ready">READY</div>
+          </div>
+
+          <div class="metrics-strip">
+            <div class="metric-box">
+              <span class="metric-label">Verification Time</span>
+              <span id="exec-time-badge" class="metric-val">0.000 ms</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Tree Depth</span>
+              <span id="tree-depth-stat" class="metric-val">Depth 0</span>
+            </div>
+          </div>
+
+          <div class="hash-comparison">
+            <div class="hash-row">
+              <span class="field-label">Stored Merkle Root</span>
+              <code id="expected-root-hash" class="hash-readout">—</code>
+            </div>
+            <div class="hash-row">
+              <span class="field-label">Computed Proof Root</span>
+              <code id="computed-root-hash" class="hash-readout">—</code>
+            </div>
+            <div class="hash-row">
+              <span class="field-label">Verified Leaf Payload</span>
+              <div id="selected-leaf-payload" class="payload-readout">—</div>
+            </div>
+          </div>
+
+          <p id="verification-detail" class="verification-detail">
+            Select a leaf node to inspect its cryptographic audit path.
+          </p>
+
+          <div class="control-row">
+            <button id="verify-proof-btn" type="button" class="btn btn-verify">Verify Proof</button>
+            <button id="tamper-btn" type="button" class="btn btn-tamper">Simulate Tamper</button>
+            <button id="restore-btn" type="button" class="btn btn-secondary" disabled>Restore Integrity</button>
+          </div>
+
+          <div class="audit-path-section">
+            <span class="field-label">Cryptographic Audit Path (Sibling Hashes)</span>
+            <ul id="proof-path-list" class="proof-path-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tree Depth Visualizer -->
+      <section class="terminal-card visualizer-card" aria-labelledby="visualizer-heading">
+        <div class="terminal-header">
+          <span class="dot red" aria-hidden="true"></span>
+          <span class="dot yellow" aria-hidden="true"></span>
+          <span class="dot green" aria-hidden="true"></span>
+          <span class="terminal-title">tree.topology — balanced binary levels</span>
+        </div>
+        <div class="card-body">
+          <div class="card-header-row">
+            <h2 id="visualizer-heading">Tree Depth Visualizer</h2>
+            <div class="legend-group">
+              <span class="legend-chip chip-verified">Audit Path</span>
+              <span class="legend-chip chip-sibling">Proof Sibling</span>
+              <span class="legend-chip chip-tampered">Tamper Mismatch</span>
+            </div>
+          </div>
+          <p class="card-desc">
+            Click any leaf node (L0) to generate its Merkle inclusion proof and trace its upward SHA-256 hash path to the root.
+          </p>
+          <div id="tree-visualizer" class="tree-visualizer"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="merkle-verifier.js"></script>
+</body>
+</html>
