@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vector Similarity Engine — Aetheria Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="vector-similarity.css" />
+</head>
+<body>
+  <main class="vs-shell" data-agency-studio-vector>
+    <header class="vs-header">
+      <div class="header-top-row">
+        <a class="back-link" href="index.html">&larr; Aetheria Studio</a>
+        <span class="engine-badge">VECTOR EMBEDDING // COSINE &amp; L2 MATCHER</span>
+      </div>
+      <h1>Creative Brief &amp; Design System Vector Matcher</h1>
+      <p class="subtitle">
+        In-browser high-dimensional vector similarity engine for Aetheria Studio. Stores project
+        and brand system embeddings in pre-normalized Float64Array buffers, computes cosine
+        similarity and Euclidean distance, and ranks Top-K nearest neighbors in sub-millisecond
+        execution loops.
+      </p>
+
+      <div class="telemetry-strip" aria-label="Vector engine telemetry">
+        <div class="telemetry-pill">
+          <span class="pill-label">INDEXED BRIEFS</span>
+          <strong class="pill-value val-purple" id="telemetry-index-size">0</strong>
+        </div>
+        <div class="telemetry-pill">
+          <span class="pill-label">DIMENSIONS</span>
+          <strong class="pill-value val-cyan" id="telemetry-dimensions">6D</strong>
+        </div>
+        <div class="telemetry-pill">
+          <span class="pill-label">MATCHED TOP-K</span>
+          <strong class="pill-value val-amber" id="telemetry-match-count">0</strong>
+        </div>
+        <div class="telemetry-pill">
+          <span class="pill-label">QUERY LATENCY</span>
+          <strong class="pill-value val-emerald" id="telemetry-latency">0.000 ms</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="query-panel" aria-labelledby="query-panel-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="query-panel-title">Query Vector &amp; Distance Metric Controls</h2>
+          <p class="panel-hint">
+            6D Creative Feature Space: Motion &middot; Editorial &middot; Brutalism &middot; Spatial 3D &middot; Minimal &middot; Conversion
+          </p>
+        </div>
+        <div class="metric-toggle-group" role="group" aria-label="Distance metric toggle">
+          <button
+            type="button"
+            id="metric-cosine"
+            class="btn-metric is-active"
+            aria-pressed="true"
+          >
+            Cosine Similarity
+          </button>
+          <button
+            type="button"
+            id="metric-euclidean"
+            class="btn-metric"
+            aria-pressed="false"
+          >
+            Euclidean Distance
+          </button>
+        </div>
+      </div>
+
+      <div class="preset-bar">
+        <span class="preset-label">STUDIO PRESETS:</span>
+        <div id="query-preset-row" class="preset-row"></div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-field control-field-wide">
+          <label for="query-vector-input">Query Vector (comma or space separated)</label>
+          <div class="input-action-row">
+            <input
+              type="text"
+              id="query-vector-input"
+              value="0.94, 0.56, 0.30, 0.96, 0.60, 0.90"
+              placeholder="e.g. 0.94, 0.56, 0.30, 0.96, 0.60, 0.90"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" id="btn-normalize-query" class="btn-secondary">
+              L2 Normalize
+            </button>
+          </div>
+          <div id="query-vector-chips" class="vector-chip-list" aria-label="Query vector dimensions"></div>
+        </div>
+
+        <div class="control-field">
+          <div class="slider-header">
+            <label for="threshold-slider">Similarity Threshold (cos &theta;)</label>
+            <strong id="threshold-value" class="slider-readout">0.00 (50%)</strong>
+          </div>
+          <input
+            type="range"
+            id="threshold-slider"
+            min="-1"
+            max="1"
+            step="0.05"
+            value="0.00"
+          />
+          <div class="slider-scale">
+            <span>-1.00 (Inverse)</span>
+            <span>0.00 (Orthogonal)</span>
+            <span>+1.00 (Parallel)</span>
+          </div>
+        </div>
+
+        <div class="control-field">
+          <label for="topk-input">Top-K Results Limit</label>
+          <div class="topk-row">
+            <input
+              type="number"
+              id="topk-input"
+              min="1"
+              max="50"
+              value="5"
+            />
+            <button type="button" id="btn-reset-index" class="btn-secondary">
+              Reset Index
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="query-error-banner" class="error-banner" role="alert" hidden></div>
+    </section>
+
+    <section class="results-panel" aria-labelledby="results-panel-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="results-panel-title">Top-K Nearest Neighbor Rankings</h2>
+          <p class="panel-hint">
+            High-contrast ranking rows sorted by the active distance metric with dimensional chip badges
+          </p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="ranking-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Creative Brief / Case Study</th>
+              <th>Dimensional Embedding Chips</th>
+              <th>Metric Score</th>
+              <th>Similarity Match</th>
+            </tr>
+          </thead>
+          <tbody id="results-table-body"></tbody>
+        </table>
+      </div>
+
+      <div id="results-empty-state" class="empty-state" hidden>
+        No indexed studio briefs meet the current similarity threshold. Lower the threshold slider or reset the index.
+      </div>
+    </section>
+
+    <section class="ingest-panel" aria-labelledby="ingest-panel-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="ingest-panel-title">Index New Creative Brief Embedding</h2>
+          <p class="panel-hint">
+            Add or update a 6D design system embedding inside <code>AgencyStudioVectorIndex</code>
+          </p>
+        </div>
+      </div>
+
+      <form id="add-vector-form" class="ingest-form">
+        <div class="control-field">
+          <label for="add-vector-id">Brief ID</label>
+          <input
+            type="text"
+            id="add-vector-id"
+            placeholder="case-quantum-brand"
+            maxlength="48"
+          />
+        </div>
+        <div class="control-field">
+          <label for="add-vector-name">Project / System Name</label>
+          <input
+            type="text"
+            id="add-vector-name"
+            placeholder="Quantum Brand System"
+            maxlength="56"
+          />
+        </div>
+        <div class="control-field">
+          <label for="add-vector-category">Studio Category</label>
+          <select id="add-vector-category">
+            <option value="AI_SYSTEMS">AI_SYSTEMS</option>
+            <option value="FINTECH">FINTECH</option>
+            <option value="EDITORIAL">EDITORIAL</option>
+            <option value="COMMERCE">COMMERCE</option>
+            <option value="SAAS">SAAS</option>
+            <option value="EXPERIENCE">EXPERIENCE</option>
+            <option value="HARDWARE">HARDWARE</option>
+            <option value="SECURITY">SECURITY</option>
+          </select>
+        </div>
+        <div class="control-field control-field-wide">
+          <label for="add-vector-values">6D Embedding Vector</label>
+          <input
+            type="text"
+            id="add-vector-values"
+            value="0.88, 0.62, 0.35, 0.91, 0.74, 0.86"
+            required
+          />
+        </div>
+        <div class="ingest-actions">
+          <button type="submit" class="btn-primary">Add Vector to Index</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="vector-similarity.js"></script>
+</body>
+</html>
