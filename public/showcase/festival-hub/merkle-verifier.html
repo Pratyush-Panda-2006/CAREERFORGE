@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Merkle Integrity &amp; Proof Engine | Festival Hub</title>
+  <link rel="stylesheet" href="./merkle-verifier.css">
+  <script type="module" src="./merkle-verifier.js"></script>
+</head>
+<body>
+  <main class="merkle-shell" data-merkle-lab>
+    <header class="topbar">
+      <div class="topbar-nav">
+        <a class="brand-link" href="./index.html">← FESTIVAL HUB</a>
+        <span class="module-tag">CRYPTOGRAPHIC DATA INTEGRITY ENGINE // SHA-256</span>
+      </div>
+      <div class="root-summary-bar" aria-live="polite">
+        <span id="root-status-pill" class="status-pill" data-status="idle">AWAITING TREE</span>
+        <div class="root-hash-group">
+          <span class="root-label">MERKLE ROOT</span>
+          <code id="root-hash-value" class="root-hash-code">—</code>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero-intro">
+      <p class="eyebrow">DOMAIN-SEPARATED SHA-256 · BALANCED BINARY TREE · SUB-MILLISECOND PROOFS</p>
+      <h1>Merkle Tree Integrity &amp; Cryptographic Proof Verifier</h1>
+      <p class="subtitle">
+        Seal Festival Hub ticket manifests, stage checkpoints, and gate telemetry into an immutable SHA-256 Merkle root.
+        Inspect the hierarchical hash tree, generate logarithmic inclusion proofs, and test instant tamper detection.
+      </p>
+    </section>
+
+    <section class="workspace-grid">
+      <section class="card dataset-card" aria-labelledby="dataset-title">
+        <div class="card-header">
+          <h2 id="dataset-title">1. Dataset Input Container</h2>
+          <div class="preset-group" role="group" aria-label="Sample datasets">
+            <button type="button" class="btn btn-ghost" data-preset="passes">Passes (4)</button>
+            <button type="button" class="btn btn-ghost" data-preset="stages">Stages (5 · Odd)</button>
+            <button type="button" class="btn btn-ghost" data-preset="telemetry">Telemetry (8)</button>
+          </div>
+        </div>
+        <label class="field-label" for="dataset-input">
+          Leaf Records (one entry per line)
+        </label>
+        <textarea
+          id="dataset-input"
+          class="dataset-textarea"
+          rows="6"
+          spellcheck="false"
+          placeholder="Enter one festival record per line..."
+        ></textarea>
+        <div class="dataset-actions">
+          <button id="build-tree-btn" type="button" class="btn btn-primary">Build Merkle Tree</button>
+          <dl class="metrics-strip">
+            <div>
+              <dt>Leaves</dt>
+              <dd id="leaf-count-value">0</dd>
+            </div>
+            <div>
+              <dt>Tree Depth</dt>
+              <dd id="tree-depth-value">0</dd>
+            </div>
+            <div>
+              <dt>Build Time</dt>
+              <dd id="build-latency-value">0.000 ms</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="verification-card" class="card verification-card" data-status="idle" aria-labelledby="verify-title">
+        <div class="card-header">
+          <h2 id="verify-title">2. Proof Verification Status Card</h2>
+          <span id="verify-status-badge" class="verify-badge">AWAITING TREE</span>
+        </div>
+
+        <p id="verify-status-message" class="verify-message" role="status" aria-live="polite">
+          Build a tree to compute inclusion proofs.
+        </p>
+
+        <div class="control-row">
+          <label class="field-label" for="leaf-select">Target Leaf for Audit Proof</label>
+          <select id="leaf-select" class="leaf-select"></select>
+        </div>
+
+        <div class="control-row">
+          <label class="field-label" for="leaf-payload-preview">Evaluated Leaf Payload</label>
+          <input id="leaf-payload-preview" class="payload-input" type="text" readonly>
+        </div>
+
+        <div class="tamper-actions">
+          <button id="tamper-btn" type="button" class="btn btn-danger">Simulate Leaf Tamper</button>
+          <button id="restore-btn" type="button" class="btn btn-secondary">Restore Original Leaf</button>
+          <span class="latency-chip">Verify: <strong id="verify-latency-value">—</strong></span>
+        </div>
+
+        <dl class="root-comparison">
+          <div>
+            <dt>Computed Root</dt>
+            <dd><code id="computed-root-value">—</code></dd>
+          </div>
+          <div>
+            <dt>Expected Root</dt>
+            <dd><code id="expected-root-value">—</code></dd>
+          </div>
+        </dl>
+
+        <div class="audit-path-wrap">
+          <h3>Cryptographic Audit Path</h3>
+          <ol id="audit-path-list" class="audit-path-list"></ol>
+        </div>
+      </section>
+    </section>
+
+    <section class="card visualizer-card" aria-labelledby="visualizer-title">
+      <div class="card-header">
+        <div>
+          <h2 id="visualizer-title">3. Balanced Binary Tree Depth Visualizer</h2>
+          <p class="visualizer-hint">Click any leaf node (L0) to inspect its inclusion proof path and sibling hashes.</p>
+        </div>
+        <ul class="legend" aria-label="Node state legend">
+          <li><span class="swatch swatch-verified"></span>Active / Verified Path</li>
+          <li><span class="swatch swatch-sibling"></span>Proof Sibling</li>
+          <li><span class="swatch swatch-tampered"></span>Tampered Path</li>
+          <li><span class="swatch swatch-dup"></span>Odd-Level Padding</li>
+        </ul>
+      </div>
+      <div id="tree-visualizer" class="tree-viewport" role="region" aria-label="Merkle tree diagram"></div>
+    </section>
+  </main>
+</body>
+</html>
