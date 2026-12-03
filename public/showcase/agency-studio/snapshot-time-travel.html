@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agency Studio - Immutable State Snapshot &amp; Time-Travel Debugger</title>
+  <link rel="stylesheet" href="./snapshot-time-travel.css">
+</head>
+<body>
+  <main class="time-travel-container" data-agency-time-travel>
+    <header class="page-header">
+      <a href="index.html" class="back-link">&larr; Back to Agency Studio</a>
+      <div class="header-badge">AETHERIA STUDIO // IMMUTABLE TIME-TRAVEL DEBUGGER</div>
+      <h1>Immutable State Snapshot &amp; Time-Travel Debugger</h1>
+      <p class="subtitle">Scrub studio project timelines bidirectionally, inspect property-level state diffs, set frame or watch breakpoints, and export/import timeline JSON.</p>
+
+      <div class="status-summary-bar">
+        <div class="summary-chip">Snapshot Frame: <strong id="current-frame-val">0 / 0</strong></div>
+        <div class="summary-chip">Active Event: <strong id="current-label-val">Initial Studio Baseline</strong></div>
+        <div class="summary-chip">Playback State: <strong id="playback-status-val">Paused</strong></div>
+        <div class="summary-chip">History Depth: <strong id="history-count-val">0 Snapshots</strong></div>
+      </div>
+    </header>
+
+    <div id="breakpoint-alert" class="breakpoint-alert" role="status" aria-live="polite" hidden></div>
+
+    <!-- Timeline Scrubber & Bidirectional Playback Controls -->
+    <section class="scrubber-card" aria-label="Timeline Playback Controls">
+      <div class="scrubber-header-row">
+        <h2>Bidirectional Timeline Scrubber</h2>
+        <div class="playback-controls">
+          <button id="step-back-btn" type="button" class="control-btn" title="Step Backward (Undo)">⏮ Step Back</button>
+          <button id="play-back-btn" type="button" class="control-btn play-rev-btn" title="Play Backward Replay">◀ Play Rev</button>
+          <button id="play-btn" type="button" class="control-btn play-btn" title="Play Forward Replay">▶ Play Fwd</button>
+          <button id="step-fwd-btn" type="button" class="control-btn" title="Step Forward (Redo)">Step Fwd ⏭</button>
+          <button id="export-btn" type="button" class="control-btn export-btn" title="Export Timeline JSON">💾 Export JSON</button>
+          <button id="import-btn" type="button" class="control-btn" title="Import Timeline JSON">📂 Import JSON</button>
+          <input id="import-file-input" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+
+      <div class="scrubber-wrapper">
+        <div class="scrubber-track-container">
+          <div id="tick-marks" class="tick-marks" aria-hidden="true"></div>
+          <div id="scrubber-cursor" class="scrubber-cursor" aria-hidden="true"></div>
+          <input id="timeline-slider" type="range" min="0" max="0" value="0" class="timeline-slider" aria-label="Timeline Snapshot Scrubber">
+        </div>
+        <div class="scrubber-labels">
+          <span id="start-frame-label">Frame #0</span>
+          <span id="current-frame-indicator" class="active-frame-tag">Frame #0</span>
+          <span id="end-frame-label">Frame #0</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="main-split-grid">
+      <!-- Left Column: Studio State Mutator & Current Snapshot -->
+      <section class="state-control-col">
+        <div class="panel-card">
+          <h2>Studio Deliverable State Mutator</h2>
+          <form id="state-form" class="state-form">
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label for="client-name" class="field-label">Client Account:</label>
+                <input id="client-name" type="text" value="Lumina Labs" class="form-input">
+              </div>
+              <div class="form-row">
+                <label for="budget-usd" class="field-label">Allocated Budget (USD):</label>
+                <input id="budget-usd" type="number" step="500" min="0" value="62000" class="form-input">
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label for="deliverables-done" class="field-label">Deliverables Shipped:</label>
+                <input id="deliverables-done" type="number" min="0" max="50" step="1" value="6" class="form-input">
+              </div>
+              <div class="form-row">
+                <label for="qa-status" class="field-label">QA Gate Status:</label>
+                <select id="qa-status" class="form-select">
+                  <option value="PENDING">PENDING</option>
+                  <option value="IN_REVIEW">IN_REVIEW</option>
+                  <option value="PASSED" selected>PASSED</option>
+                  <option value="BLOCKED">BLOCKED</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="project-phase" class="field-label">Production Phase:</label>
+              <select id="project-phase" class="form-select">
+                <option value="DISCOVERY">DISCOVERY</option>
+                <option value="WIREFRAMES">WIREFRAMES</option>
+                <option value="VISUAL_SYSTEM">VISUAL_SYSTEM</option>
+                <option value="PROTOTYPE_QA" selected>PROTOTYPE_QA</option>
+                <option value="CLIENT_SIGNOFF">CLIENT_SIGNOFF</option>
+                <option value="PRODUCTION_DEPLOY">PRODUCTION_DEPLOY</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <label for="commit-label" class="field-label">Snapshot Event Label:</label>
+              <input id="commit-label" type="text" value="Interactive Prototype Sign-Off" class="form-input" placeholder="e.g. Design System Handoff">
+            </div>
+
+            <button type="submit" class="primary-btn">📸 Commit Immutable Snapshot</button>
+          </form>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-header-row">
+            <h2>Current State Snapshot</h2>
+            <span id="snapshot-id-tag" class="meta-tag">snapshot-0</span>
+          </div>
+          <pre id="state-viewer" class="json-viewer"></pre>
+        </div>
+      </section>
+
+      <!-- Right Column: Property Diff Inspector, Breakpoints & Timeline -->
+      <section class="diff-inspector-col">
+        <div class="panel-card">
+          <div class="card-header-row">
+            <h2>State Diff Inspector</h2>
+            <span class="meta-tag">Diff vs Prior Frame</span>
+          </div>
+          <p class="diff-intro">Property-level mutations highlighted with red (removed/previous) and green (added/current) badges.</p>
+          <div id="diff-inspector" class="diff-inspector-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-header-row">
+            <h2>Breakpoint Inspector</h2>
+            <span class="meta-tag">Click ○ on frames or add watch</span>
+          </div>
+          <form id="watchpoint-form" class="watchpoint-form">
+            <select id="watch-key" class="form-select" aria-label="Property Key">
+              <option value="budgetAllocatedUsd">budgetAllocatedUsd</option>
+              <option value="deliverablesDone">deliverablesDone</option>
+              <option value="phase">phase</option>
+              <option value="qaGateStatus">qaGateStatus</option>
+              <option value="clientName">clientName</option>
+            </select>
+            <select id="watch-operator" class="form-select" aria-label="Condition Operator">
+              <option value="changed">changed</option>
+              <option value="===">===</option>
+              <option value="!==">!==</option>
+              <option value="<">&lt;</option>
+              <option value=">">&gt;</option>
+            </select>
+            <input id="watch-value" type="text" class="form-input" placeholder="Value (if needed)">
+            <button type="submit" class="control-btn">+ Watch</button>
+          </form>
+          <div id="watchpoints-list" class="watchpoints-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-header-row">
+            <h2>Timeline Snapshot History</h2>
+            <span id="timeline-count-badge" class="meta-tag">0 Frames</span>
+          </div>
+          <div id="history-frames-list" class="history-frames-list"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./snapshot-time-travel.js"></script>
+</body>
+</html>
