@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Distributed Raft Consensus Lab — CloudPulse | SaaS Launchpad</title>
+  <link rel="stylesheet" href="./raft-consensus.css">
+  <script type="module" src="./raft-consensus.js"></script>
+</head>
+<body>
+  <main class="raft-shell" data-raft-cluster>
+    <header class="raft-topbar">
+      <div class="brand-group">
+        <a class="brand-link" href="./index.html">← CloudPulse</a>
+        <span class="eyebrow">DISTRIBUTED SYSTEMS / RAFT CONSENSUS ENGINE</span>
+      </div>
+      <div class="telemetry-strip" aria-label="Cluster telemetry">
+        <div class="stat-chip">
+          <span class="stat-label">Current Term</span>
+          <strong class="stat-value term-glow" id="term-counter">0</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Active Leader</span>
+          <strong class="stat-value leader-text" id="leader-label">No Leader</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Commit Index</span>
+          <strong class="stat-value" id="commit-counter">0</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Majority Quorum</span>
+          <strong class="stat-value" id="quorum-label">3 / 5</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero-intro">
+      <h1>Raft Consensus &amp; Leader Election State Machine</h1>
+      <p>
+        Simulate multi-node leader election, randomized heartbeat timeouts, split-vote recovery,
+        network partitions, and quorum-backed log replication in real time.
+      </p>
+    </section>
+
+    <section class="control-bar" aria-label="Cluster controls">
+      <div class="control-group">
+        <label class="select-wrap" for="cluster-size">
+          <span>Cluster Topology</span>
+          <select id="cluster-size">
+            <option value="5" selected>5-Node Cluster (Quorum 3)</option>
+            <option value="3">3-Node Cluster (Quorum 2)</option>
+          </select>
+        </label>
+        <button type="button" id="btn-play-pause" class="btn btn-primary">Pause Simulation</button>
+        <button type="button" id="btn-step" class="btn">Step +30ms</button>
+        <button type="button" id="btn-heartbeat" class="btn">Send Heartbeat</button>
+      </div>
+      <div class="control-group">
+        <button type="button" id="btn-kill-node" class="btn btn-danger">Kill Node / Leader</button>
+        <button type="button" id="btn-partition" class="btn btn-warning" aria-pressed="false">Partition Network</button>
+        <button type="button" id="btn-split-vote" class="btn btn-purple">Simulate Split Vote</button>
+        <button type="button" id="btn-reset" class="btn btn-ghost">Reset</button>
+      </div>
+    </section>
+
+    <div class="raft-workspace">
+      <section class="topology-panel" aria-labelledby="topology-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="topology-title">Cluster Topology &amp; RPC Traffic</h2>
+            <p class="panel-sub">Watch RequestVote &amp; AppendEntries packets travel between active nodes.</p>
+          </div>
+          <div class="legend" aria-label="Node state legend">
+            <span class="legend-item"><i class="swatch swatch-leader"></i>Leader</span>
+            <span class="legend-item"><i class="swatch swatch-follower"></i>Follower</span>
+            <span class="legend-item"><i class="swatch swatch-candidate"></i>Candidate</span>
+            <span class="legend-item"><i class="swatch swatch-offline"></i>Offline</span>
+          </div>
+        </div>
+
+        <div class="cluster-stage">
+          <svg id="cluster-svg" class="cluster-svg" viewBox="0 0 520 390" role="img" aria-label="Raft cluster node links"></svg>
+          <div id="packet-layer" class="packet-layer" aria-hidden="true"></div>
+          <div id="cluster-nodes" class="cluster-nodes"></div>
+        </div>
+      </section>
+
+      <aside class="sidebar-panel" aria-label="Log replication and RPC events">
+        <section class="card-block" aria-labelledby="replicate-title">
+          <h2 id="replicate-title">Replicate Client Command</h2>
+          <form id="log-form" class="log-form">
+            <label class="sr-only" for="log-command">Command payload</label>
+            <input id="log-command" type="text" maxlength="48" placeholder="e.g. SET plan=enterprise" required>
+            <button type="submit" class="btn btn-primary">Append &amp; Replicate</button>
+          </form>
+          <div class="preset-row">
+            <button type="button" class="chip-btn" data-preset-cmd="SET tier=pro">SET tier=pro</button>
+            <button type="button" class="chip-btn" data-preset-cmd="DEPLOY v4.2">DEPLOY v4.2</button>
+            <button type="button" class="chip-btn" data-preset-cmd="QUOTA +500">QUOTA +500</button>
+          </div>
+        </section>
+
+        <section class="card-block" aria-labelledby="events-title">
+          <h2 id="events-title">Consensus &amp; RPC Timeline</h2>
+          <ol id="event-log" class="event-log" aria-live="polite"></ol>
+        </section>
+      </aside>
+    </div>
+
+    <section class="log-panel" aria-labelledby="log-viewer-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="log-viewer-title">Distributed Log Replication Viewer</h2>
+          <p class="panel-sub">Committed entries (emerald) are guaranteed durable across a majority quorum; uncommitted entries (amber) await consensus.</p>
+        </div>
+      </div>
+      <div id="log-viewer" class="log-viewer"></div>
+    </section>
+  </main>
+</body>
+</html>
