@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocsPortal — Immutable State Snapshot &amp; Bidirectional Time-Travel Debugger</title>
+  <link rel="stylesheet" href="snapshot-time-travel.css" />
+  <script type="module" src="snapshot-time-travel.js"></script>
+</head>
+<body>
+  <div class="tt-shell">
+    <header class="tt-header">
+      <div class="header-left">
+        <a class="back-link" href="index.html">← Back to Prisma Docs Portal</a>
+        <h1>Immutable State Snapshot &amp; Time-Travel Debugger</h1>
+        <p class="subtitle">
+          Deep-frozen serializable state timeline with bidirectional scrub playback,
+          recursive property diff badges, conditional breakpoints, and JSON history export.
+        </p>
+      </div>
+
+      <div class="header-right">
+        <div class="telemetry-strip" aria-label="Debugger telemetry">
+          <div class="metric-card">
+            <span class="metric-label">Active Frame</span>
+            <strong class="metric-value" id="frameCounterBadge">0 / 0</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Direction</span>
+            <strong class="metric-value" id="directionBadge" data-direction="forward">Forward</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Frame Diffs</span>
+            <strong class="metric-value" id="diffCountBadge">0 changes</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Breakpoints</span>
+            <strong class="metric-value" id="bpCountBadge">0 armed</strong>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="btn btn-primary" id="exportJsonBtn">Export JSON</button>
+          <button type="button" class="btn btn-secondary" id="importJsonBtn">Import JSON</button>
+          <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+          <button type="button" class="btn btn-ghost" id="resetDemoBtn">Reset Demo</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="scrubber-panel" aria-label="Timeline scrubber and playback controls">
+      <div class="scrubber-track-wrapper">
+        <div class="scrubber-cursor" id="frameCursor" aria-hidden="true">
+          <span class="cursor-pill" id="cursorFrameLabel">#0</span>
+          <span class="cursor-needle"></span>
+        </div>
+        <input
+          type="range"
+          id="timelineSlider"
+          class="timeline-slider"
+          min="0"
+          max="0"
+          value="0"
+          step="1"
+          aria-label="Timeline snapshot scrubber"
+        />
+        <div class="scrubber-ticks" id="scrubberTicks" aria-label="Snapshot tick marks"></div>
+      </div>
+
+      <div class="transport-bar">
+        <div class="transport-buttons">
+          <button type="button" class="btn btn-secondary" id="btnFirst" title="Jump to first snapshot">⏮ First</button>
+          <button type="button" class="btn btn-secondary" id="btnUndo" title="Step backward (Undo)">◀ Step Back</button>
+          <button type="button" class="btn btn-purple" id="btnPlayBack" aria-pressed="false">⏪ Play Back</button>
+          <button type="button" class="btn btn-primary" id="btnPlayToggle" aria-pressed="false">▶ Play Forward</button>
+          <button type="button" class="btn btn-secondary" id="btnRedo" title="Step forward (Redo)">Step Fwd ▶</button>
+          <button type="button" class="btn btn-secondary" id="btnLast" title="Jump to latest snapshot">Last ⏭</button>
+        </div>
+
+        <div class="playback-options">
+          <label class="inline-field" for="playbackSpeedSelect">
+            Speed
+            <select id="playbackSpeedSelect">
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1x</option>
+              <option value="2">2x</option>
+              <option value="4">4x</option>
+            </select>
+          </label>
+          <label class="checkbox-field" for="pauseOnBpCheckbox">
+            <input type="checkbox" id="pauseOnBpCheckbox" checked />
+            Pause on breakpoint
+          </label>
+        </div>
+      </div>
+
+      <div class="bp-alert-banner" id="breakpointAlertBanner" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <main class="debugger-grid">
+      <section class="panel timeline-panel" aria-labelledby="timelineHeading">
+        <div class="panel-header">
+          <h2 id="timelineHeading">Snapshot Timeline</h2>
+          <span class="panel-hint">Click frame to time-travel · Pin BP to pause</span>
+        </div>
+
+        <form class="mutator-form" id="commitSnapshotForm">
+          <h3>Commit New Immutable Snapshot</h3>
+          <div class="mutator-fields">
+            <label>
+              Snapshot Label
+              <input type="text" id="snapshotLabelInput" placeholder="e.g. Toggle Dark Mode" maxlength="64" />
+            </label>
+            <label>
+              Doc Page
+              <select id="simDocIdSelect">
+                <option value="getting-started">getting-started</option>
+                <option value="auth-middleware">auth-middleware</option>
+                <option value="webhooks-reference">webhooks-reference</option>
+                <option value="sdk-quickstart">sdk-quickstart</option>
+              </select>
+            </label>
+            <label>
+              Theme
+              <select id="simThemeSelect">
+                <option value="dark">dark</option>
+                <option value="obsidian">obsidian</option>
+                <option value="light">light</option>
+              </select>
+            </label>
+            <label>
+              Scroll Y
+              <input type="number" id="simScrollInput" min="0" max="5000" step="20" value="0" />
+            </label>
+            <label>
+              Search Query
+              <input type="text" id="simQueryInput" placeholder="Filter docs..." maxlength="40" />
+            </label>
+            <label class="checkbox-field sidebar-toggle">
+              <input type="checkbox" id="simSidebarCheckbox" checked />
+              Sidebar Open
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Commit Snapshot</button>
+        </form>
+
+        <ul class="timeline-list" id="snapshotTimelineList" aria-label="Committed snapshots"></ul>
+      </section>
+
+      <section class="panel inspector-panel" aria-labelledby="inspectorHeading">
+        <div class="panel-header">
+          <div>
+            <h2 id="inspectorHeading">State Diff Inspector</h2>
+            <span class="diff-summary-pill" id="diffSummaryPill">0 changes</span>
+          </div>
+          <div class="tab-switch" role="tablist" aria-label="Inspector view mode">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-inspector-tab="diff">
+              Property Diffs
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-inspector-tab="state">
+              Frozen State JSON
+            </button>
+          </div>
+        </div>
+
+        <div id="diffInspectorTab" class="inspector-body" role="tabpanel">
+          <div class="diff-entries" id="diffEntriesContainer"></div>
+        </div>
+
+        <div id="stateInspectorTab" class="inspector-body" role="tabpanel" hidden>
+          <pre class="state-json-pre" id="immutableStatePre">{}</pre>
+        </div>
+      </section>
+
+      <aside class="side-stack">
+        <section class="panel breakpoint-panel" aria-labelledby="bpHeading">
+          <div class="panel-header">
+            <h2 id="bpHeading">Breakpoint Inspector</h2>
+          </div>
+
+          <form class="bp-form" id="watchBreakpointForm">
+            <label class="sr-only" for="bpPathInput">Property path</label>
+            <input type="text" id="bpPathInput" placeholder="Path e.g. theme or scrollY" required />
+            <label class="sr-only" for="bpOpSelect">Condition</label>
+            <select id="bpOpSelect">
+              <option value="changed">changed</option>
+              <option value="equals">equals</option>
+              <option value="notEquals">notEquals</option>
+              <option value="gt">&gt; (gt)</option>
+              <option value="lt">&lt; (lt)</option>
+              <option value="contains">contains</option>
+            </select>
+            <label class="sr-only" for="bpValueInput">Target value</label>
+            <input type="text" id="bpValueInput" placeholder="Value (optional)" />
+            <button type="submit" class="btn btn-purple">Add Watch</button>
+          </form>
+
+          <ul class="bp-list" id="breakpointList" aria-label="Configured breakpoints"></ul>
+        </section>
+
+        <section class="panel export-panel" aria-labelledby="exportHeading">
+          <div class="panel-header">
+            <h2 id="exportHeading">Serialized History Bundle</h2>
+            <button type="button" class="btn btn-xs btn-secondary" id="copyExportBtn">Copy JSON</button>
+          </div>
+          <textarea
+            id="exportPreviewArea"
+            class="export-preview"
+            readonly
+            aria-label="Exported snapshot history JSON"
+          ></textarea>
+        </section>
+      </aside>
+    </main>
+  </div>
+</body>
+</html>
