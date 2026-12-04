@@ -33,3 +33,24 @@ test('counts characters, words and UTF-8 bytes', () => {
 test('ranks character frequency ignoring case and whitespace', () => {
   assert.deepEqual(analyzer.getCharacterFrequency('Aa b a', 2), [['a', 3], ['b', 1]]);
 });
+
+test('computes token density ratios for empty and populated payloads', () => {
+  assert.deepEqual(analyzer.getTokenDensity(''), {
+    tokens: 0,
+    words: 0,
+    characters: 0,
+    bytes: 0,
+    charsPerToken: 0,
+    tokensPerWord: 0,
+    bytesPerToken: 0
+  });
+
+  const density = analyzer.getTokenDensity('Burn at 35786 km.');
+  assert.equal(density.tokens, 6);
+  assert.equal(density.words, 4);
+  assert.equal(density.characters, 17);
+  assert.equal(density.bytes, 17);
+  assert.equal(density.charsPerToken, 2.83);
+  assert.equal(density.tokensPerWord, 1.5);
+  assert.equal(density.bytesPerToken, 2.83);
+});
