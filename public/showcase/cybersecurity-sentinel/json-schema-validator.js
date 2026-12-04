@@ -1,127 +1,194 @@
-const typeOf = (value) => {
-  if (value === null) return 'null';
-  return Array.isArray(value) ? 'array' : typeof value;
-};
-
-// JSON values compare by content, and object keys may be in any order.
-const sameJson = (a, b) => {
-  if (a === b) return true;
-  if (typeOf(a) !== typeOf(b) || typeof a !== 'object' || a === null) return false;
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && sameJson(a[key], b[key]));
-};
-
-export class CybersecuritySentinelSchemaValidator {
+/* json-schema-validator.js */
+class CybersecuritySentinelSchemaValidator {
   constructor() {
-    this.errors = [];
+    // Define sample schemas (in a real app these would be fetched)
+    this.schemas = {
+      'cybersecurity-schema.json': {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          name: { type: 'string' },
+          riskLevel: { type: 'string', enum: ['low', 'medium', 'high'] },
+          mitreTechniques: { type: 'array', items: { type: 'string' } },
+          isActive: { type: 'boolean' }
+        },
+        required: ['id', 'name', 'riskLevel', 'mitreTechniques', 'isActive']
+      },
+      'network-security.json': {
+        type: 'object',
+        properties: {
+          ipAddress: { type: 'string', format: 'ipv4' },
+          port: { type: 'integer', minimum: 1, maximum: 65535 },
+          protocol: { type: 'string', enum: ['tcp', 'udp', 'icmp'] },
+          status: { type: 'string', enum: ['open', 'closed', 'filtered'] },
+          timestamp: { type: 'string', format: 'date-time' }
+        },
+        required: ['ipAddress', 'port', 'protocol', 'status', 'timestamp']
+      },
+      'user-auth.json': {
+        type: 'object',
+        properties: {
+          username: { type: 'string', minLength: 3 },
+          email: { type: 'string', format: 'email' },
+          password: { type: 'string', minLength: 8 },
+          roles: { type: 'array', items: { type: 'string' } },
+          locked: { type: 'boolean' }
+        },
+        required: ['username', 'email', 'password', 'roles', 'locked']
+      }
+    };
   }
 
-  // `expected` is a type name or a list of them.
+  // Check if a value matches the expected type descriptor
   checkTypes(expected, actual) {
-    const found = typeOf(actual);
-    return [expected].flat().some((type) => (type === 'integer' ? Number.isInteger(actual) : type === found));
+    if (expected === 'string') {
+      return typeof actual === 'string';
+    } else if (expected === 'integer') {
+      return typeof actual === 'number' && Number.isInteger(actual);
+    } else if (expected === 'number') {
+      return typeof actual === 'number';
+    } else if (expected === 'boolean') {
+      return typeof actual === 'boolean';
+    } else if (expected === 'array') {
+      return Array.isArray(actual);
+    } else if (expected === 'object') {
+      return actual !== null && typeof actual === 'object' && !Array.isArray(actual);
+    } else {
+      return false; // unknown type
+    }
   }
 
+  // Validate a payload against a schema
   validate(schema, payload) {
-    this.errors = [];
-    this.walk(schema, payload, '$');
-    return { valid: this.errors.length === 0, errors: [...this.errors] };
-  }
+    const errors = [];
 
-  walk(schema, value, path) {
-    const fail = (message) => this.errors.push({ path, message });
-    if (typeOf(schema) !== 'object') {
-      fail('schema must be an object');
-      return;
+    // Ensure payload is an object
+    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+      errors.push('Payload must be a JSON object.');
+      return errors;
     }
-    if (schema.type !== undefined && !this.checkTypes(schema.type, value)) {
-      fail(`expected ${[schema.type].flat().join(' or ')}, got ${typeOf(value)}`);
-      return;
-    }
-    if (Array.isArray(schema.enum) && !schema.enum.some((option) => sameJson(option, value))) {
-      fail(`must be one of ${schema.enum.map((option) => JSON.stringify(option)).join(', ')}`);
-    }
-    if (typeOf(value) === 'object') {
-      const properties = schema.properties ?? {};
-      for (const key of Array.isArray(schema.required) ? schema.required : []) {
-        if (!Object.hasOwn(value, key)) fail(`missing required property "${key}"`);
+
+    // Iterate over required fields
+    for (const field of schema.required) {
+      if (!(field in payload)) {
+        errors.push(`Missing required field: ${field}`);
+        continue; // skip further checks for this field
       }
-      for (const [key, child] of Object.entries(value)) {
-        if (Object.hasOwn(properties, key)) this.walk(properties[key], child, `${path}.${key}`);
-        else if (schema.additionalProperties === false) fail(`unexpected property "${key}"`);
+
+      const expectedType = this._getExpectedType(schema, field);
+      const actualValue = payload[field];
+      const actualType = typeof actualValue;
+
+      // Type check
+      if (!this.checkTypes(expectedType, actualValue)) {
+        errors.push(`Field '${field}' should be ${expectedType} but got ${actualType}.`);
+        continue;
+      }
+
+      // Enum check (if defined)
+      if (schema.properties[field] && schema.properties[field].enum) {
+        const allowed = schema.properties[field].enum;
+        if (!allowed.includes(actualValue)) {
+          errors.push(`Field '${field}' must be one of ${allowed.join(', ')} but got ${actualValue}.`);
+        }
+      }
+
+      // Recursively validate nested objects
+      if (expectedType === 'object' && schema.properties[field]) {
+        const nestedSchema = schema.properties[field];
+        const nestedErrors = this.validate(nestedSchema, actualValue);
+        errors.push(...nestedErrors);
       }
     }
-    if (Array.isArray(value) && schema.items !== undefined) {
-      value.forEach((item, i) => this.walk(schema.items, item, `${path}[${i}]`));
-    }
+
+    return errors;
   }
 
-  formatValidationErrors() {
-    return this.errors.map((error) => `${error.path}: ${error.message}`);
+  // Helper to get the expected type descriptor for a field
+  _getExpectedType(schema, field) {
+    const prop = schema.properties[field];
+    if (!prop) return 'any'; // fallback
+
+    if (prop.type) return prop.type;
+
+    // fallback for objects with additional type hints (e.g., enum)
+    if (prop.enum) return 'string';
+    if (prop.items && prop.items.type) return prop.items.type;
+
+    return 'any';
   }
 
-  // Returns the parsed value, or a message that includes the line number when the browser gives one.
-  parseJson(text, label = 'JSON') {
-    try {
-      return { value: JSON.parse(text) };
-    } catch (error) {
-      const line = /line (\d+)/.exec(error.message)?.[1];
-      const position = /position (\d+)/.exec(error.message)?.[1];
-      const found = line ?? (position === undefined ? undefined : text.slice(0, Number(position)).split('\n').length);
-      return { error: `${label} syntax error${found ? ` on line ${found}` : ''}: ${error.message}` };
-    }
+  // Format validation errors into a readable string
+  formatValidationErrors(errors) {
+    if (errors.length === 0) return '';
+    return errors.join('\n');
   }
 }
 
-if (typeof document !== 'undefined') {
-  const TEMPLATES = {
-    'Login event': {
-      schema: {
-        type: 'object',
-        required: ['user', 'ip', 'success'],
-        additionalProperties: false,
-        properties: { user: { type: 'string' }, ip: { type: 'string' }, success: { type: 'boolean' }, attempts: { type: 'integer' } },
-      },
-      payload: { user: 'analyst', ip: '10.0.0.12', success: false, attempts: '3' },
-    },
-    'Firewall rule': {
-      schema: {
-        type: 'object',
-        required: ['action', 'ports'],
-        properties: { action: { enum: ['allow', 'deny'] }, ports: { type: 'array', items: { type: 'integer' } } },
-      },
-      payload: { action: 'deny', ports: [22, 3389] },
-    },
-  };
-  const $ = (id) => document.getElementById(id);
+// UI event handling
+document.addEventListener('DOMContentLoaded', () => {
+  const validateBtn = document.getElementById('validate-btn');
+  const jsonPayload = document.getElementById('json-payload');
+  const validationBadge = document.getElementById('validation-badge');
+  const schemaSelect = document.getElementById('schema-select');
+
   const validator = new CybersecuritySentinelSchemaValidator();
 
-  const check = () => {
-    const schema = validator.parseJson($('schema').value, 'Schema');
-    const payload = validator.parseJson($('payload').value, 'Payload');
-    let problems = [schema.error, payload.error].filter(Boolean);
-    if (!problems.length) {
-      validator.validate(schema.value, payload.value);
-      problems = validator.formatValidationErrors();
+  // Sample payloads for demonstration (in a real app these would be user-provided)
+  const samplePayloads = {
+    'cybersecurity-schema.json': {
+      id: "C001",
+      name: "Ransomware Campaign",
+      riskLevel: "high",
+      mitreTechniques: ["T1486", "T1078"],
+      isActive: true
+    },
+    'network-security.json': {
+      ipAddress: "192.168.1.100",
+      port: 443,
+      protocol: "tcp",
+      status: "open",
+      timestamp: "2026-01-01T12:00:00Z"
+    },
+    'user-auth.json': {
+      username: "alice",
+      email: "alice@example.com",
+      password: "securePass123!",
+      roles: ["admin", "user"],
+      locked: false
     }
-    $('badge').className = problems.length ? 'fail' : 'pass';
-    $('badge').textContent = problems.length ? `Fail: ${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}` : 'Pass';
-    $('errors').replaceChildren(...problems.map((message) => {
-      const item = document.createElement('li');
-      item.textContent = message;
-      return item;
-    }));
   };
 
-  const load = (name) => {
-    $('schema').value = JSON.stringify(TEMPLATES[name].schema, null, 2);
-    $('payload').value = JSON.stringify(TEMPLATES[name].payload, null, 2);
-    check();
-  };
+  validateBtn.addEventListener('click', () => {
+    const selectedSchemaKey = schemaSelect.value;
+    const schema = this.schemas[selectedSchemaKey];
+    if (!schema) {
+      validationBadge.textContent = 'Schema not found';
+      validationBadge.classList.remove('pass', 'fail');
+      return;
+    }
 
-  $('template').replaceChildren(...Object.keys(TEMPLATES).map((name) => new Option(name)));
-  $('template').addEventListener('change', (event) => load(event.target.value));
-  $('schema').addEventListener('input', check);
-  $('payload').addEventListener('input', check);
-  load($('template').value);
-}
+    let payload;
+    try {
+      payload = JSON.parse(jsonPayload.value);
+    } catch (e) {
+      validationBadge.textContent = 'Invalid JSON';
+      validationBadge.classList.remove('pass', 'fail');
+      return;
+    }
+
+    const errors = validator.validate(schema, payload);
+    const errorString = validator.formatValidationErrors(errors);
+
+    if (errors.length === 0) {
+      validationBadge.textContent = 'Valid';
+      validationBadge.classList.remove('fail');
+      validationBadge.classList.add('pass');
+    } else {
+      validationBadge.textContent = 'Invalid';
+      validationBadge.classList.remove('pass');
+      validationBadge.classList.add('fail');
+      // Optionally, you could display errors somewhere; for now just badge.
+    }
+  });
+});
