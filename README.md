@@ -37,7 +37,7 @@ All issues and pull requests in this repository follow the official **Nexus Spri
 ## 🌟 Key Features & Highlights
 
 - 🏢 **Single-Repository Showcase Architecture**: 40 isolated static website project templates hosted in `public/showcase/` with multi-file support (HTML, CSS, JS, tests, and assets) and live preview capabilities.
-- ⚡ **Zero-Database 12h Leaderboard**: Automated 12-hour synchronization via GitHub Actions (`scripts/generate-leaderboard.mjs`) fetching merged PR metrics and publishing to `public/leaderboard.json`.
+- ⚡ **Zero-Database 12h Leaderboard**: Automated 12-hour synchronization via GitHub Actions (`scripts/generate-leaderboard.mjs`) aggregating all merged contributor PRs and publishing to `public/leaderboard.json`.
 - 🔒 **Automated PR Gatekeeper**: Scope enforcement (`.github/workflows/pr-gatekeeper.yml`) preventing unauthorized modifications to core `src/` files and auto-closing invalid PRs.
 - 🛡️ **CodeQL Vulnerability Scanning**: Continuous static application security testing (SAST) for JavaScript & TypeScript.
 - 🎨 **Modern Glassmorphic UI**: High-impact, dark-mode design system crafted with Tailwind CSS v4, Lucide icons, and responsive layouts.
