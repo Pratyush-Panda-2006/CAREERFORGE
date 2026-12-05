@@ -29,3 +29,13 @@ test('WeatherRadarAtlasContrastAuditor - evaluateWcagCompliance accurately grade
   assert.equal(low.normalAA, false);
   assert.equal(low.uiComponents, false);
 });
+
+test('WeatherRadarAtlasContrastAuditor - getComplianceSummary and suggestAccessibleHex', () => {
+  const auditor = new WeatherRadarAtlasContrastAuditor();
+  const summary = auditor.getComplianceSummary('#777777', '#ffffff');
+  assert.equal(summary.normalAA, false);
+  assert.equal(summary.largeAA, true);
+  const suggested = auditor.suggestAccessibleHex('#999999', '#ffffff', 4.5);
+  assert.ok(auditor.calculateRatio(suggested, '#ffffff') >= 4.5);
+  assert.equal(auditor.suggestAccessibleHex('#000000', '#ffffff', 4.5), '#000000');
+});
