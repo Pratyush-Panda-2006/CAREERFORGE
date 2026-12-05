@@ -54,6 +54,49 @@ export class WeatherRadarAtlasContrastAuditor {
       uiComponents: ratio >= 3.0
     };
   }
+
+  /** Returns a normalized compliance summary for a foreground/background hex pair. */
+  getComplianceSummary(fgHex, bgHex) {
+    const ratio = this.calculateRatio(fgHex, bgHex);
+    const compliance = this.evaluateWcagCompliance(ratio);
+    return {
+      ...compliance,
+      formatted: `${ratio.toFixed(2)}:1`,
+    };
+  }
+
+  /** Suggests the closest foreground hex along the black/white axis reaching targetRatio. */
+  suggestAccessibleHex(fgHex, bgHex, targetRatio = 4.5) {
+    if (this.calculateRatio(fgHex, bgHex) >= targetRatio) {
+      return `#${this.#parseHexHexStr(fgHex)}`;
+    }
+    const fg = this.#parseHex(fgHex);
+    const fgRgb = [fg.r, fg.g, fg.b];
+    const darkRatio = this.calculateRatio('#000000', bgHex);
+    const lightRatio = this.calculateRatio('#ffffff', bgHex);
+    const targetRgb = lightRatio >= darkRatio ? [255, 255, 255] : [0, 0, 0];
+    let best = targetRgb.map((v) => v.toString(16).padStart(2, '0')).join('');
+    let lo = 0;
+    let hi = 1;
+    for (let step = 0; step < 18; step += 1) {
+      const mid = (lo + hi) / 2;
+      const cand = fgRgb
+        .map((c, idx) => Math.round(c + (targetRgb[idx] - c) * mid).toString(16).padStart(2, '0'))
+        .join('');
+      if (this.calculateRatio(`#${cand}`, bgHex) >= targetRatio) {
+        best = cand;
+        hi = mid;
+      } else {
+        lo = mid;
+      }
+    }
+    return `#${best}`;
+  }
+
+  #parseHexHexStr(hex) {
+    const { r, g, b } = this.#parseHex(hex);
+    return [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
 }
 
 function mount() {
