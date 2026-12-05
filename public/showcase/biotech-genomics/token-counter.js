@@ -87,6 +87,27 @@ export class BiotechGenomicsTokenAnalyzer {
     }
     return [...counts].sort((a, b) => b[1] - a[1]).slice(0, limit);
   }
+
+  /** Computes average character and UTF-8 byte density per estimated token. */
+  getTokenDensity(text) {
+    const tokens = this.estimateTokens(text);
+    if (!tokens) return { charsPerToken: 0, bytesPerToken: 0 };
+    const chars = this.getCharacterCount(text);
+    const bytes = this.calculateByteSize(text);
+    return {
+      charsPerToken: Number((chars / tokens).toFixed(2)),
+      bytesPerToken: Number((bytes / tokens).toFixed(2)),
+    };
+  }
+
+  /** Evaluates token consumption against a numeric token budget threshold. */
+  getBudgetStatus(text, budget = 200) {
+    const tokens = this.estimateTokens(text);
+    const safeBudget = Number(budget) > 0 ? Number(budget) : 0;
+    const ratio = safeBudget > 0 ? tokens / safeBudget : 0;
+    const level = ratio > 1 ? 'over' : ratio > 0.8 ? 'near' : 'ok';
+    return { tokens, budget: safeBudget, ratio: Number(ratio.toFixed(3)), level };
+  }
 }
 
 // Browser DOM controller
