@@ -267,6 +267,15 @@ export class AerospaceOrbiterBreadcrumbNav {
       this.goTo(index);
     });
   }
+
+  /** Returns the current trail depth and formatted slash summary. */
+  getBreadcrumbSummary() {
+    const items = Array.isArray(this.trail) ? this.trail : [];
+    return {
+      depth: items.length,
+      summary: items.map((c) => c.segment ?? c.label ?? '').filter(Boolean).join(' / '),
+    };
+  }
 }
 
 function initBreadcrumbPage() {
