@@ -137,3 +137,13 @@ test('triggerCopyFeedback restarts the countdown when called again', () => {
   assert.deepEqual(states, [true, true, false]);
   assert.equal(widget.pending, null);
 });
+
+test('getCodeStats counts total lines, non-empty lines, and characters', () => {
+  const widget = new CryptoExchangeProCodeBlockWidget();
+  assert.deepEqual(widget.getCodeStats(''), { lines: 0, nonEmptyLines: 0, characters: 0 });
+  assert.deepEqual(widget.getCodeStats('const a = 1;\n\nconst b = 2;'), {
+    lines: 3,
+    nonEmptyLines: 2,
+    characters: 26,
+  });
+});
