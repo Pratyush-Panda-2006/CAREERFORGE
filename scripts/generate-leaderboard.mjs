@@ -41,11 +41,9 @@ const authorToUser = {
 };
 
 /**
- * Check if a PR satisfies the user criteria:
- * - From this repository
- * - Merged
- * - Has nsoc26 label
- * - Has level3, level2, or level1 label
+ * Check if a PR satisfies the leaderboard criteria:
+ * - Merged in this repository
+ * - By a non-excluded contributor (excludes project owners, collaborators, bots)
  */
 function isQualifiedNsocPr(pr) {
   if (!pr.merged_at) return false;
@@ -53,20 +51,7 @@ function isQualifiedNsocPr(pr) {
   const user = pr.user?.login;
   if (isExcludedUser(user)) return false;
 
-  const labels = (pr.labels || []).map(l => (typeof l === "string" ? l : l.name || "").toLowerCase());
-  const hasNsoc = labels.includes("nsoc26");
-  const hasLevel = labels.some(l => ["level1", "level2", "level3"].includes(l));
-
-  if (hasNsoc && hasLevel) {
-    return true;
-  }
-
-  // Fallback: Check if title, body, or head branch explicitly identifies nsoc26 and level
-  const text = ((pr.title || "") + " " + (pr.body || "") + " " + (pr.head?.ref || "")).toLowerCase();
-  const textNsoc = hasNsoc || text.includes("nsoc26") || text.includes("nsoc");
-  const textLevel = hasLevel || text.includes("level1") || text.includes("level2") || text.includes("level3");
-
-  return textNsoc && textLevel;
+  return true;
 }
 
 /**
@@ -138,7 +123,7 @@ function scanGitCommits(processedPrNumbers, contributorStats) {
         }
       }
 
-      if (username && !isExcludedUser(username) && isNsocCommit) {
+      if (username && !isExcludedUser(username)) {
         processedPrNumbers.add(prNumber);
         if (!contributorStats[username]) {
           contributorStats[username] = {
@@ -177,7 +162,7 @@ async function run() {
     let page = 1;
     let keepPaging = true;
 
-    while (keepPaging && page <= 25) {
+    while (keepPaging && page <= 500) {
       const url = `https://api.github.com/repos/${owner}/${repo}/pulls?state=closed&per_page=100&page=${page}`;
       const headers = {
         Accept: "application/vnd.github+json",

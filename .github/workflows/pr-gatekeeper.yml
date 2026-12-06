@@ -2,7 +2,7 @@ name: Contributor PR Gatekeeper
 
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
 
 permissions:
   pull-requests: write
@@ -11,11 +11,12 @@ permissions:
 
 jobs:
   validate-and-enforce:
-    name: Showcase Scope & Security Gatekeeper
+    name: Showcase Scope, Label Sync & Security Gatekeeper
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
 
     steps:
-      - name: Validate PR Description & Showcase Scope
+      - name: Validate PR Scope & Sync NSoC Labels
         id: gatekeeper
         uses: actions/github-script@v7
         with:
@@ -26,100 +27,140 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const prBody = pr.body || '';
+            const prTitle = pr.title || '';
+            const branchRef = pr.head?.ref || '';
 
-            // Check if PR author is a designated collaborator (exempt from showcase-only restriction and issue-linking)
-            const isCollaborator = ['harshbok69-bit', 'Pratyush-Panda-2006', 'Pratyush-Panda'].includes(pr.user?.login);
-            if (isCollaborator) {
-              console.log(`✅ Collaborator PR #${prNumber} by @${pr.user.login}: Exempt from showcase scope and issue linking requirements. Allowed to contribute outside or inside public/showcase/.`);
-              return;
+            const EXCLUDED_ISSUE_LABELS = new Set(['claimed', 'in-progress']);
+            const LEVEL_LABELS = new Set(['level1', 'level2', 'level3']);
+
+            // 1. Detect all linked issue numbers from body, title, URLs, and branch name
+            const textToScan = [prBody, prTitle, branchRef].join('\n');
+            const issueNumbers = new Set();
+
+            const kwRegex = /\b(?:close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved|issue|task)\b\s*:?\s*#?(\d+)/gi;
+            for (const m of textToScan.matchAll(kwRegex)) {
+              const num = parseInt(m[1], 10);
+              if (num > 0 && num !== prNumber) issueNumbers.add(num);
             }
 
-            // 0. Automatically tag PR with 'nsoc26'
-            try {
-              await github.rest.issues.addLabels({
-                owner,
-                repo,
-                issue_number: prNumber,
-                labels: ['nsoc26']
-              });
-              console.log(`Tagged PR #${prNumber} with 'nsoc26'`);
-            } catch (err) {
-              console.error(`Error adding nsoc26 label to PR #${prNumber}:`, err.message);
+            const urlRegex = /https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/(\d+)/gi;
+            for (const m of textToScan.matchAll(urlRegex)) {
+              const num = parseInt(m[1], 10);
+              if (num > 0 && num !== prNumber) issueNumbers.add(num);
             }
 
-            // 1. Verify Issue Linking Keyword in PR Description
-            // Matches: closes #12, fixes #12, resolve #12, closed #12, etc. (case-insensitive)
-            const issueLinkRegex = /\b(close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)\s+#(\d+)\b/i;
-            const match = prBody.match(issueLinkRegex);
-            const hasLinkedIssue = !!match;
+            for (const m of prTitle.matchAll(/#(\d+)/g)) {
+              const num = parseInt(m[1], 10);
+              if (num > 0 && num !== prNumber) issueNumbers.add(num);
+            }
 
-            if (match && match[2]) {
-              const linkedIssueNumber = parseInt(match[2], 10);
+            const branchMatch = branchRef.match(/(?:^|[-_/])(\d+)$/);
+            if (branchMatch) {
+              const num = parseInt(branchMatch[1], 10);
+              if (num > 0 && num !== prNumber) issueNumbers.add(num);
+            }
 
-              // 1a. Ensure linked issue is tagged with 'nsoc26'
+            // 2. Collect existing PR labels and sync labels from linked issues
+            const currentPrLabels = new Set(
+              (pr.labels || [])
+                .map(l => (typeof l === 'string' ? l : l.name))
+                .filter(Boolean)
+            );
+
+            const labelsToAdd = new Set();
+            if (!currentPrLabels.has('nsoc26')) {
+              labelsToAdd.add('nsoc26');
+            }
+
+            let foundLevel = Array.from(currentPrLabels).find(l => LEVEL_LABELS.has(l.toLowerCase()));
+            let hasLinkedIssue = false;
+
+            for (const issueNum of issueNumbers) {
+              try {
+                const { data: issue } = await github.rest.issues.get({
+                  owner,
+                  repo,
+                  issue_number: issueNum
+                });
+
+                if (!issue || issue.pull_request) continue;
+                hasLinkedIssue = true;
+
+                const issueLabels = (issue.labels || [])
+                  .map(l => (typeof l === 'string' ? l : l.name))
+                  .filter(Boolean);
+
+                // Ensure linked issue itself is tagged with nsoc26
+                if (!issueLabels.some(l => l.toLowerCase() === 'nsoc26')) {
+                  try {
+                    await github.rest.issues.addLabels({
+                      owner,
+                      repo,
+                      issue_number: issueNum,
+                      labels: ['nsoc26']
+                    });
+                  } catch (err) {
+                    console.warn(`Could not add nsoc26 to issue #${issueNum}: ${err.message}`);
+                  }
+                }
+
+                for (const label of issueLabels) {
+                  const lower = label.toLowerCase();
+                  if (EXCLUDED_ISSUE_LABELS.has(lower)) continue;
+                  if (LEVEL_LABELS.has(lower)) {
+                    if (!foundLevel) foundLevel = lower;
+                    if (!currentPrLabels.has(lower)) labelsToAdd.add(lower);
+                  } else if (!currentPrLabels.has(label)) {
+                    labelsToAdd.add(label);
+                  }
+                }
+              } catch (err) {
+                console.warn(`Could not inspect linked issue #${issueNum}: ${err.message}`);
+              }
+            }
+
+            // Fallback: check PR text for explicit level mention, otherwise default to level2
+            if (!foundLevel) {
+              const lowerText = textToScan.toLowerCase();
+              if (/\blevel\s*3\b|\blevel3\b/.test(lowerText)) {
+                foundLevel = 'level3';
+              } else if (/\blevel\s*1\b|\blevel1\b/.test(lowerText)) {
+                foundLevel = 'level1';
+              } else {
+                foundLevel = 'level2';
+              }
+              if (!currentPrLabels.has(foundLevel)) {
+                labelsToAdd.add(foundLevel);
+              }
+            }
+
+            if (!currentPrLabels.has('enhancement') && !labelsToAdd.has('enhancement')) {
+              labelsToAdd.add('enhancement');
+            }
+
+            if (labelsToAdd.size > 0) {
               try {
                 await github.rest.issues.addLabels({
                   owner,
                   repo,
-                  issue_number: linkedIssueNumber,
-                  labels: ['nsoc26']
+                  issue_number: prNumber,
+                  labels: Array.from(labelsToAdd)
                 });
-                console.log(`Ensured linked issue #${linkedIssueNumber} is tagged with 'nsoc26'`);
+                console.log(`Applied labels [${Array.from(labelsToAdd).join(', ')}] to PR #${prNumber}`);
               } catch (err) {
-                console.error(`Error tagging linked issue #${linkedIssueNumber} with 'nsoc26':`, err.message);
-              }
-
-              // 1b. Fetch all labels from the linked issue and mirror them onto this PR
-              try {
-                const linkedIssue = await github.rest.issues.get({
-                  owner,
-                  repo,
-                  issue_number: linkedIssueNumber
-                });
-
-                if (linkedIssue.data && Array.isArray(linkedIssue.data.labels) && linkedIssue.data.labels.length > 0) {
-                  const issueLabels = linkedIssue.data.labels
-                    .map(l => (typeof l === 'string' ? l : l.name))
-                    .filter(Boolean);
-
-                  if (issueLabels.length > 0) {
-                    await github.rest.issues.addLabels({
-                      owner,
-                      repo,
-                      issue_number: prNumber,
-                      labels: issueLabels
-                    });
-                    console.log(`Successfully synced labels [${issueLabels.join(', ')}] from issue #${linkedIssueNumber} to PR #${prNumber}`);
-                  }
-                }
-              } catch (err) {
-                console.error(`Error copying labels from issue #${linkedIssueNumber} to PR #${prNumber}:`, err.message);
+                console.error(`Error applying labels to PR #${prNumber}: ${err.message}`);
               }
             }
 
-            if (!hasLinkedIssue) {
-              const issueMissingComment = `### ⚠️ Missing Linked Issue Keyword\n\n` +
-                `Hello @${pr.user.login},\n\n` +
-                `Your Pull Request description does not contain an issue-closing keyword.\n\n` +
-                `Please **edit your PR description** to link your claimed issue using one of the following formats:\n` +
-                `- \`Closes #<issue-number>\`\n` +
-                `- \`Fixes #<issue-number>\`\n` +
-                `- \`Resolves #<issue-number>\`\n\n` +
-                `*This ensures the corresponding issue is automatically closed when your PR is merged.*`;
-
-              await github.rest.issues.createComment({
-                owner,
-                repo,
-                issue_number: prNumber,
-                body: issueMissingComment
-              });
-
-              core.setFailed("PR validation failed: No valid issue linking keyword found in PR description (e.g., 'Closes #123').");
+            // 3. Check if PR author is a designated collaborator (exempt from showcase-only restriction)
+            const isCollaborator = ['harshbok69-bit', 'Pratyush-Panda-2006', 'Pratyush-Panda'].includes(pr.user?.login);
+            if (isCollaborator) {
+              console.log(`✅ Collaborator PR #${prNumber} by @${pr.user.login}: Exempt from showcase-only restriction.`);
               return;
             }
 
-            // 2. Fetch and Verify Modified Files
-            const { data: files } = await github.rest.pulls.listFiles({
+            // 4. Fetch and verify all modified files (paginated)
+            const files = await github.paginate(github.rest.pulls.listFiles, {
               owner,
               repo,
               pull_number: prNumber,
@@ -127,7 +168,7 @@ jobs:
             });
 
             const filenames = files.map(f => f.filename);
-            console.log("Modified files:", filenames);
+            console.log(`Verified ${filenames.length} modified file(s) in PR #${prNumber}`);
 
             const unauthorizedFiles = filenames.filter(f => !f.startsWith('public/showcase/'));
 
@@ -160,5 +201,5 @@ jobs:
 
               core.setFailed(`PR closed: ${unauthorizedFiles.length} unauthorized file(s) modified.`);
             } else {
-              console.log("✅ All checks passed: valid issue link found and files isolated within public/showcase/");
+              console.log(`✅ All checks passed for PR #${prNumber} (linkedIssue=${hasLinkedIssue}, level=${foundLevel}).`);
             }

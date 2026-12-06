@@ -1,0 +1,35 @@
+name: Sync Merged PR Labels
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/sync-merged-pr-labels.yml'
+      - 'scripts/backfill-pr-labels.mjs'
+
+permissions:
+  issues: write
+  pull-requests: write
+  contents: read
+
+jobs:
+  backfill-labels:
+    name: Backfill NSoC & Level Labels on All Merged PRs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run Merged PR Label Backfill
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/backfill-pr-labels.mjs

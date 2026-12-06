@@ -1,4 +1,4 @@
-name: PR Merge Issue Closer
+name: PR Merge Issue Closer & Label Enforcer
 
 on:
   pull_request_target:
@@ -11,12 +11,12 @@ permissions:
 
 jobs:
   close-linked-issue:
-    name: Close Linked Issue on PR Merge
+    name: Enforce Merged PR Labels & Close Linked Issue(s)
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
 
     steps:
-      - name: Close Linked Issue(s)
+      - name: Enforce NSoC Labels & Close Linked Issue(s)
         uses: actions/github-script@v7
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -26,6 +26,9 @@ jobs:
             const author = pr.user ? pr.user.login : 'contributor';
             const owner = context.repo.owner;
             const repo = context.repo.repo;
+
+            const EXCLUDED_ISSUE_LABELS = new Set(['claimed', 'in-progress']);
+            const LEVEL_LABELS = new Set(['level1', 'level2', 'level3']);
 
             const textToScan = [
               pr.body || '',
@@ -39,28 +42,38 @@ jobs:
             const kwRegex = /\b(?:close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved|issue|task)\b\s*:?\s*#?(\d+)/gi;
             for (const match of textToScan.matchAll(kwRegex)) {
               const num = parseInt(match[1], 10);
-              if (num !== prNumber) issueNumbers.add(num);
+              if (num > 0 && num !== prNumber) issueNumbers.add(num);
             }
 
             // 2. Issue URLs
             const urlRegex = /https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/(\d+)/gi;
             for (const match of textToScan.matchAll(urlRegex)) {
               const num = parseInt(match[1], 10);
-              if (num !== prNumber) issueNumbers.add(num);
+              if (num > 0 && num !== prNumber) issueNumbers.add(num);
             }
 
             // 3. Branch name numbers
-            const branchMatch = (pr.head?.ref || '').match(/(\d+)$/);
+            const branchMatch = (pr.head?.ref || '').match(/(?:^|[-_/])(\d+)$/);
             if (branchMatch) {
               const num = parseInt(branchMatch[1], 10);
-              if (num !== prNumber) issueNumbers.add(num);
+              if (num > 0 && num !== prNumber) issueNumbers.add(num);
             }
 
             // 4. PR title #number
             for (const match of (pr.title || '').matchAll(/#(\d+)/g)) {
               const num = parseInt(match[1], 10);
-              if (num !== prNumber) issueNumbers.add(num);
+              if (num > 0 && num !== prNumber) issueNumbers.add(num);
             }
+
+            // 5. Ensure merged PR has proper NSoC labels
+            const currentPrLabels = new Set(
+              (pr.labels || [])
+                .map(l => (typeof l === 'string' ? l : l.name))
+                .filter(Boolean)
+            );
+            const labelsToAdd = new Set();
+            if (!currentPrLabels.has('nsoc26')) labelsToAdd.add('nsoc26');
+            let foundLevel = Array.from(currentPrLabels).find(l => LEVEL_LABELS.has(l.toLowerCase()));
 
             console.log(`Identified ${issueNumbers.size} potential linked issues for merged PR #${prNumber}:`, Array.from(issueNumbers));
 
@@ -72,29 +85,72 @@ jobs:
                   issue_number: issueNum
                 });
 
-                if (issue && !issue.pull_request && issue.state === 'open') {
-                  await github.rest.issues.createComment({
-                    owner,
-                    repo,
-                    issue_number: issueNum,
-                    body: `### 🎉 Issue Resolved & Closed\n\nThis issue has been completed and merged via Pull Request #${prNumber}.\n\nThank you @${author} for your contribution to **CAREERFORGE**! 🚀`
-                  });
+                if (issue && !issue.pull_request) {
+                  const issueLabels = (issue.labels || [])
+                    .map(l => (typeof l === 'string' ? l : l.name))
+                    .filter(Boolean);
 
-                  await github.rest.issues.update({
-                    owner,
-                    repo,
-                    issue_number: issueNum,
-                    state: 'closed',
-                    state_reason: 'completed'
-                  });
+                  for (const label of issueLabels) {
+                    const lower = label.toLowerCase();
+                    if (EXCLUDED_ISSUE_LABELS.has(lower)) continue;
+                    if (LEVEL_LABELS.has(lower)) {
+                      if (!foundLevel) foundLevel = lower;
+                      if (!currentPrLabels.has(lower)) labelsToAdd.add(lower);
+                    } else if (!currentPrLabels.has(label)) {
+                      labelsToAdd.add(label);
+                    }
+                  }
 
-                  console.log(`✅ Successfully closed issue #${issueNum} via merged PR #${prNumber}`);
-                } else if (issue && issue.pull_request) {
-                  console.log(`#${issueNum} is a Pull Request, skipping.`);
-                } else {
-                  console.log(`Issue #${issueNum} is already closed or not found.`);
+                  if (issue.state === 'open') {
+                    await github.rest.issues.createComment({
+                      owner,
+                      repo,
+                      issue_number: issueNum,
+                      body: `### 🎉 Issue Resolved & Closed\n\nThis issue has been completed and merged via Pull Request #${prNumber}.\n\nThank you @${author} for your contribution to **CAREERFORGE**! 🚀`
+                    });
+
+                    await github.rest.issues.update({
+                      owner,
+                      repo,
+                      issue_number: issueNum,
+                      state: 'closed',
+                      state_reason: 'completed'
+                    });
+
+                    console.log(`✅ Successfully closed issue #${issueNum} via merged PR #${prNumber}`);
+                  }
                 }
               } catch (err) {
-                console.warn(`Could not close issue #${issueNum}: ${err.message}`);
+                console.warn(`Could not process issue #${issueNum}: ${err.message}`);
+              }
+            }
+
+            if (!foundLevel) {
+              const lowerText = textToScan.toLowerCase();
+              if (/\blevel\s*3\b|\blevel3\b/.test(lowerText)) {
+                foundLevel = 'level3';
+              } else if (/\blevel\s*1\b|\blevel1\b/.test(lowerText)) {
+                foundLevel = 'level1';
+              } else {
+                foundLevel = 'level2';
+              }
+              if (!currentPrLabels.has(foundLevel)) labelsToAdd.add(foundLevel);
+            }
+
+            if (!currentPrLabels.has('enhancement') && !labelsToAdd.has('enhancement')) {
+              labelsToAdd.add('enhancement');
+            }
+
+            if (labelsToAdd.size > 0) {
+              try {
+                await github.rest.issues.addLabels({
+                  owner,
+                  repo,
+                  issue_number: prNumber,
+                  labels: Array.from(labelsToAdd)
+                });
+                console.log(`Applied missing labels [${Array.from(labelsToAdd).join(', ')}] to merged PR #${prNumber}`);
+              } catch (err) {
+                console.warn(`Could not add labels to merged PR #${prNumber}: ${err.message}`);
               }
             }

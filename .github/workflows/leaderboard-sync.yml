@@ -1,10 +1,8 @@
-name: Automated Leaderboard Sync (12 PM & 12 AM)
+name: Automated Leaderboard Sync (Every 12 Hours)
 
 on:
   schedule:
-    # 12:00 PM IST & 12:00 AM IST (UTC 06:30 & 18:30)
-    - cron: '30 6,18 * * *'
-    # 12:00 PM UTC & 12:00 AM UTC (UTC 12:00 & 00:00)
+    # Runs every 12 hours at 00:00 UTC and 12:00 UTC
     - cron: '0 0,12 * * *'
   workflow_dispatch: # Allows manual trigger from GitHub UI / CLI
 
@@ -13,7 +11,7 @@ permissions:
 
 jobs:
   sync-leaderboard:
-    name: Fetch Merged PRs & Update Leaderboard JSON
+    name: Fetch All Merged PRs & Update Leaderboard JSON
     runs-on: ubuntu-latest
 
     steps:
@@ -46,5 +44,6 @@ jobs:
             echo "No changes in leaderboard.json to commit."
           else
             git commit -m "chore(leaderboard): automated 12h leaderboard update [skip ci]"
+            git pull --rebase origin main
             git push origin main
           fi
