@@ -104,3 +104,10 @@ test('formatDuration picks a short readable unit', () => {
   assert.equal(formatDuration(125_000), '2m 5s');
   assert.equal(formatDuration(3_780_000), '1h 3m');
 });
+
+test('isOperational reflects current service state', () => {
+  const indicator = new QuantumForgeStatusIndicator();
+  assert.equal(indicator.isOperational(), true);
+  indicator.setStatus('degraded');
+  assert.equal(indicator.isOperational(), false);
+});
