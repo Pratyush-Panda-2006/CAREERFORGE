@@ -291,3 +291,14 @@ test('the demo stream without spikes rarely trips the detector', () => {
     assert.ok(flagged <= 10, `seed ${seed} flagged ${flagged}`);
   }
 });
+
+test('random spikes stay off during the calm start and stay deterministic', () => {
+  const calm = createStreamGenerator({ seed: 3, spikeRate: 1, calmSteps: 6 });
+  const first = Array.from({ length: 6 }, () => calm.next());
+  const { base, amplitude, noise, spikeSize } = SPARKLINE_PROFILE.stream;
+  assert.ok(first.every((v) => Math.abs(v - base) < amplitude + noise * 6));
+  const spiky = calm.next();
+  assert.ok(spiky > base + spikeSize * 0.5);
+  const again = createStreamGenerator({ seed: 3, spikeRate: 1, calmSteps: 6 });
+  assert.deepEqual(Array.from({ length: 7 }, () => again.next()), [...first, spiky]);
+});

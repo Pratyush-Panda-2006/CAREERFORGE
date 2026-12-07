@@ -20,6 +20,7 @@ export const SPARKLINE_PROFILE = {
     period: 36,
     floor: 0,
     spikeRate: 0.015,
+    calmSteps: 40,
     spikeSize: 38
   }
 };
@@ -108,7 +109,8 @@ export function createStreamGenerator(options = {}) {
     next() {
       let value = o.base + o.amplitude * Math.sin((2 * Math.PI * step) / o.period);
       value += gauss() * o.noise;
-      if (o.spikeRate > 0 && rng() < o.spikeRate) {
+      const roll = o.spikeRate > 0 ? rng() : 1;
+      if (roll < o.spikeRate && step >= o.calmSteps) {
         value += o.spikeSize * (0.75 + 0.5 * rng());
       }
       if (pending) {
