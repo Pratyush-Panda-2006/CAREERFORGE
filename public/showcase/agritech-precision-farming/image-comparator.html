@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Precision Farming - Satellite vs NDVI Field Comparator</title>
+  <link rel="stylesheet" href="image-comparator.css">
+</head>
+<body>
+  <main class="cmp-page" id="comparator-root">
+    <header class="cmp-head">
+      <p class="cmp-eyebrow"><span class="pulse" aria-hidden="true"></span> Field 12 &middot; Drone pass 06:40</p>
+      <h1>Satellite view vs NDVI crop health</h1>
+      <p class="cmp-lede">The same twelve parcels in true colour and as an NDVI index map. Drag the divider to see where the plants are stressed before the eye can tell. True colour is on the left, NDVI on the right.</p>
+    </header>
+
+    <section class="cmp-toolbar" aria-label="Comparator controls">
+      <div class="cmp-group" role="group" aria-label="Quick positions">
+        <button type="button" class="cmp-btn" data-split="25" aria-pressed="false">25%</button>
+        <button type="button" class="cmp-btn" data-split="50" aria-pressed="true">50%</button>
+        <button type="button" class="cmp-btn" data-split="75" aria-pressed="false">75%</button>
+      </div>
+      <div class="cmp-group" role="group" aria-label="Screen size preview">
+        <button type="button" class="cmp-btn" data-viewport="mobile" aria-pressed="false">Phone</button>
+        <button type="button" class="cmp-btn" data-viewport="tablet" aria-pressed="false">Tablet</button>
+        <button type="button" class="cmp-btn" data-viewport="desktop" aria-pressed="true">Full</button>
+      </div>
+      <div class="cmp-group" role="group" aria-label="Divider direction">
+        <button type="button" class="cmp-btn" data-orientation="horizontal" aria-pressed="true">West / East</button>
+        <button type="button" class="cmp-btn" data-orientation="vertical" aria-pressed="false">North / South</button>
+      </div>
+      <label class="cmp-check"><input type="checkbox" id="cmp-snap" checked> Snap to grid</label>
+    </section>
+
+    <div class="cmp-status">
+      <output id="cmp-readout" class="cmp-readout">50% satellite / 50% NDVI</output>
+      <span id="cmp-stats" class="cmp-stats" aria-live="polite"></span>
+    </div>
+
+    <div class="cmp-frame" id="cmp-frame">
+      <div class="cmp-stage" id="cmp-stage" data-orientation="horizontal">
+
+        <!-- bottom layer: NDVI index map (generated from the parcel model in image-comparator.js) -->
+        <div class="cmp-layer cmp-after" aria-label="NDVI crop health map">
+          <div class="cmp-field" id="field-ndvi"></div>
+          <span class="cmp-tag cmp-tag-after">NDVI</span>
+        </div>
+
+        <!-- top layer, clipped by --split: true colour satellite -->
+        <div class="cmp-layer cmp-before" aria-label="True colour satellite view">
+          <div class="cmp-field" id="field-rgb"></div>
+          <span class="cmp-tag cmp-tag-before">Satellite RGB</span>
+        </div>
+
+        <div class="cmp-divider">
+          <div class="cmp-handle" id="cmp-handle" tabindex="0" role="slider"
+               aria-label="Comparison position: satellite view versus NDVI crop health"
+               aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-orientation="horizontal">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cmp-legend" aria-label="NDVI colour scale">
+      <span>Bare / stressed</span>
+      <span class="cmp-ramp" aria-hidden="true"></span>
+      <span>Dense healthy canopy</span>
+    </div>
+
+    <p class="cmp-help">Keyboard: <kbd>&larr;</kbd> <kbd>&rarr;</kbd> move 5%, <kbd>PageUp</kbd> <kbd>PageDown</kbd> move 25%, <kbd>Home</kbd> <kbd>End</kbd> show only NDVI or only the satellite view. With a north / south divider the arrows follow the divider (<kbd>&uarr;</kbd> moves it up). Parcels under NDVI 0.40 count as stressed.</p>
+  </main>
+
+  <script type="module" src="image-comparator.js"></script>
+</body>
+</html>
