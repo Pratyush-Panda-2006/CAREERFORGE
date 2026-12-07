@@ -1,0 +1,42 @@
+name: Auto-Merge Queue Processor
+
+on:
+  schedule:
+    # Runs every 5 minutes to process, label, and merge all valid showcase PRs
+    - cron: '*/5 * * * *'
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/auto-merge-queue.yml'
+      - 'scripts/process-open-prs.mjs'
+  workflow_dispatch:
+
+concurrency:
+  group: auto-merge-queue
+  cancel-in-progress: false
+
+permissions:
+  pull-requests: write
+  contents: write
+  issues: write
+
+jobs:
+  process-open-prs:
+    name: Label, Verify & Merge Valid Open PRs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Process Open PR Queue
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/process-open-prs.mjs
