@@ -1,0 +1,80 @@
+/* PULSE-WOD Fitness Crossfit Pro - before/after split comparator. Tokens mirror the project styles.css (--bg-color, --card-bg, --card-border, --accent, --text-main, --text-muted). */
+:root {
+  --bg-color: #090a0f;
+  --card-bg: rgba(255, 255, 255, 0.04);
+  --card-border: rgba(255, 255, 255, 0.1);
+  --accent: #f97316;
+  --accent-bright: #fb923c;
+  --accent-ink: #1c0a00;
+  --glow: 249, 115, 22;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--bg-color); color: var(--text-main); font-family: var(--font-sans); overflow-x: hidden;
+  background-image: radial-gradient(ellipse 80% 40% at 50% -10%, rgba(var(--glow), 0.14), transparent); }
+.cmp-page { max-width: 1040px; margin: 0 auto; padding: 28px 20px 48px; }
+.cmp-kicker { margin: 0 0 8px; font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-bright); }
+.cmp-head h1 { margin: 0 0 10px; font-size: clamp(1.3rem, 4.6vw, 2rem); line-height: 1.2; letter-spacing: -0.02em; }
+.cmp-lede { margin: 0 0 18px; max-width: 68ch; color: var(--text-muted); font-size: 0.94rem; line-height: 1.65; }
+
+.cmp-toolbar { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; margin-bottom: 12px; }
+.cmp-group { display: inline-flex; border: 1px solid var(--card-border); border-radius: 999px; background: var(--card-bg); overflow: hidden; }
+.cmp-btn { font: inherit; font-size: 0.78rem; font-weight: 500; min-height: 36px; padding: 7px 14px; color: var(--text-muted); background: transparent; border: 0; border-right: 1px solid var(--card-border); cursor: pointer; transition: background 0.15s, color 0.15s; }
+.cmp-btn:last-child { border-right: 0; }
+.cmp-btn:hover { color: var(--text-main); }
+.cmp-btn[aria-pressed="true"] { background: var(--accent-bright); color: var(--accent-ink); font-weight: 700; }
+.cmp-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-muted); }
+.cmp-check input { accent-color: var(--accent); }
+.cmp-btn:focus-visible, .cmp-handle:focus-visible, .cmp-check input:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+
+.cmp-status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 18px; margin-bottom: 10px; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.cmp-readout { font-weight: 700; }
+.cmp-stats { color: var(--accent-bright); }
+
+.cmp-frame { --frame-width: 100%; width: var(--frame-width); max-width: 100%; margin: 0 auto; transition: width 0.3s ease; }
+.cmp-stage { --split: 50%; position: relative; height: 400px; overflow: hidden; border: 1px solid var(--card-border); border-radius: 14px; background: #0b0d12; cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+.cmp-stage[data-orientation="vertical"] { cursor: ns-resize; touch-action: pan-x; }
+.cmp-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.scene { position: absolute; inset: 0; }
+.scene > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cmp-before { clip-path: inset(0 calc(100% - var(--split)) 0 0); transition: clip-path 0.2s ease-out; }
+.cmp-stage[data-orientation="vertical"] .cmp-before { clip-path: inset(0 0 calc(100% - var(--split)) 0); }
+.cmp-stage.is-dragging .cmp-before, .cmp-stage.is-dragging .cmp-divider { transition: none; }
+
+.cmp-tag { position: absolute; bottom: 10px; z-index: 1; padding: 3px 10px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 999px; background: rgba(0, 0, 0, 0.66); }
+.cmp-tag-before { left: 10px; color: #e2e8f0; border: 1px solid rgba(226, 232, 240, 0.5); }
+.cmp-tag-after { right: 10px; color: var(--accent-bright); border: 1px solid var(--accent-bright); }
+.cmp-stage[data-orientation="vertical"] .cmp-tag-before { bottom: auto; top: 10px; }
+
+.cmp-divider { position: absolute; top: 0; bottom: 0; left: var(--split); width: 3px; margin-left: -1.5px; background: var(--accent-bright); box-shadow: 0 0 12px 3px rgba(var(--glow), 0.65); pointer-events: none; transition: left 0.2s ease-out; }
+.cmp-stage[data-orientation="vertical"] .cmp-divider { top: var(--split); bottom: auto; left: 0; right: 0; width: auto; height: 3px; margin: -1.5px 0 0; transition: top 0.2s ease-out; }
+.cmp-handle { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; display: grid; place-items: center; border-radius: 50%; color: var(--accent-ink); background: var(--accent-bright); border: 3px solid #fff; box-shadow: 0 0 18px 4px rgba(var(--glow), 0.6); pointer-events: auto; cursor: grab; touch-action: none; }
+.cmp-stage[data-orientation="vertical"] .cmp-handle svg { transform: rotate(90deg); }
+.cmp-stage.is-dragging .cmp-handle { cursor: grabbing; }
+
+.cmp-help { margin: 16px 0 0; color: var(--text-muted); font-size: 0.8rem; line-height: 1.9; }
+kbd { font-family: inherit; font-size: 0.72rem; padding: 1px 5px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 4px; }
+
+@media (max-width: 520px) {
+  .cmp-page { padding: 18px 14px 36px; }
+  .cmp-stage { height: 340px; }
+  .cmp-group { flex-wrap: wrap; border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmp-before, .cmp-divider, .cmp-frame, .cmp-btn { transition: none !important; }
+}
+
+.review { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 18px; align-items: start; }
+.cmp-stage { height: 420px; }
+.scene-before { background: #10131b; }
+.scene-after { background: #1a1108; }
+.metrics { padding: 16px; border: 1px solid var(--card-border); border-radius: 14px; background: var(--card-bg); }
+.metrics h2 { margin: 0 0 10px; font-size: 0.82rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-bright); }
+.metrics table { width: 100%; border-collapse: collapse; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.metrics th, .metrics td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--card-border); vertical-align: top; }
+.metrics thead th { color: var(--text-muted); font-weight: 600; }
+.metrics tbody th { font-weight: 600; color: var(--text-main); }
+.metrics td:last-child { color: var(--accent-bright); }
+@media (max-width: 860px) { .review { grid-template-columns: minmax(0, 1fr); } }
