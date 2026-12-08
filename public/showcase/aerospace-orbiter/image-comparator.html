@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ORBITER-X - Visible vs Thermal Pass Comparator</title>
+  <link rel="stylesheet" href="image-comparator.css">
+</head>
+<body>
+  <main class="cmp-page">
+    <a href="index.html" class="back-link">&larr; Back to ORBITER-X mission control</a>
+
+    <header>
+      <p class="kicker">// ORBITAL IMAGING</p>
+      <h1>One pass, two sensors</h1>
+      <p class="lead" id="cmpHelp">Drag the divider, or focus it and use the arrow keys, to compare the same satellite pass in visible light and in thermal infrared. Left and Right (or Up and Down) move it by 1 percent, Shift or Page Up and Page Down by 10, Home and End jump to the ends.</p>
+    </header>
+
+    <section class="controls" aria-label="Comparator controls">
+      <div class="control-group" role="group" aria-label="Quick snap positions">
+        <span class="control-label">Snap</span>
+        <button type="button" class="chip" data-snap="25" aria-pressed="false">25%</button>
+        <button type="button" class="chip" data-snap="50" aria-pressed="true">50%</button>
+        <button type="button" class="chip" data-snap="75" aria-pressed="false">75%</button>
+      </div>
+      <div class="control-group" role="group" aria-label="Viewport size">
+        <span class="control-label">Viewport</span>
+        <button type="button" class="chip" data-viewport="wide" aria-pressed="true">Wide 16:9</button>
+        <button type="button" class="chip" data-viewport="standard" aria-pressed="false">Standard 4:3</button>
+        <button type="button" class="chip" data-viewport="square" aria-pressed="false">Square 1:1</button>
+        <button type="button" class="chip" data-viewport="tall" aria-pressed="false">Tall 3:4</button>
+      </div>
+      <button type="button" class="chip chip-wide" id="cmpOrient" aria-pressed="false">Split: left / right</button>
+    </section>
+
+    <p class="readout" id="cmpReadout">Visible light 50% / Thermal infrared 50%</p>
+
+    <div class="cmp-stage" id="cmpStage" data-orientation="horizontal">
+      <!-- After layer (thermal infrared), full size underneath -->
+      <div class="cmp-layer cmp-after" aria-hidden="true">
+        <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" focusable="false">
+          <defs>
+            <linearGradient id="t-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#150a3a"/><stop offset="1" stop-color="#2a0f4d"/></linearGradient>
+            <radialGradient id="t-earth" cx="0.5" cy="0.12" r="0.9">
+              <stop offset="0" stop-color="#ffd166"/><stop offset="0.25" stop-color="#ff7a3d"/>
+              <stop offset="0.55" stop-color="#c2185b"/><stop offset="1" stop-color="#2d0a4e"/>
+            </radialGradient>
+            <radialGradient id="t-hot" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff7c2"/><stop offset="0.5" stop-color="#ffb347" stop-opacity="0.8"/><stop offset="1" stop-color="#ff5a36" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="800" height="500" fill="url(#t-sky)"/>
+          <circle cx="400" cy="800" r="520" fill="url(#t-earth)"/>
+          <circle cx="400" cy="800" r="520" fill="none" stroke="#ff9e5e" stroke-opacity="0.55" stroke-width="6"/>
+          <g fill="none" stroke="#ffd9a0" stroke-opacity="0.25" stroke-width="3" stroke-linecap="round">
+            <path d="M130 330 q60 -22 130 -4"/><path d="M470 300 q80 -26 170 0"/><path d="M300 360 q50 -14 110 2"/>
+          </g>
+          <g transform="translate(560 190) rotate(-14)">
+            <circle r="95" fill="url(#t-hot)"/>
+            <rect x="-120" y="-16" width="82" height="32" rx="3" fill="#ff8a3d"/>
+            <rect x="38" y="-16" width="82" height="32" rx="3" fill="#ff8a3d"/>
+            <rect x="-38" y="-30" width="76" height="60" rx="6" fill="#ffe08a"/>
+            <circle cx="0" cy="0" r="12" fill="#fffbe6"/>
+            <path d="M0 -30 v-26" stroke="#ffd0a0" stroke-width="3"/><circle cy="-60" r="6" fill="#ff5a36"/>
+          </g>
+          <g font-family="ui-monospace, Consolas, monospace" font-size="15" fill="#fff7e8">
+            <text x="620" y="130">+84 °C</text><text x="400" y="320" fill="#ffd9a0">+12 °C</text><text x="95" y="150" fill="#b79cff">-62 °C</text>
+          </g>
+        </svg>
+        <span class="cmp-tag cmp-tag-after">THERMAL IR</span>
+      </div>
+
+      <!-- Before layer (visible light), clipped to the divider -->
+      <div class="cmp-layer cmp-before" aria-hidden="true">
+        <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" focusable="false">
+          <defs>
+            <linearGradient id="v-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#01030a"/><stop offset="1" stop-color="#0b1633"/></linearGradient>
+            <radialGradient id="v-earth" cx="0.5" cy="0.1" r="0.9">
+              <stop offset="0" stop-color="#5ec1ff"/><stop offset="0.35" stop-color="#1c6fc2"/><stop offset="1" stop-color="#06193a"/>
+            </radialGradient>
+          </defs>
+          <rect width="800" height="500" fill="url(#v-sky)"/>
+          <g fill="#ffffff">
+            <circle cx="90" cy="60" r="1.6"/><circle cx="210" cy="120" r="1.2"/><circle cx="330" cy="50" r="1.8"/><circle cx="470" cy="95" r="1.2"/>
+            <circle cx="690" cy="60" r="1.6"/><circle cx="740" cy="170" r="1.2"/><circle cx="150" cy="215" r="1.4"/><circle cx="610" cy="250" r="1"/>
+          </g>
+          <circle cx="400" cy="800" r="520" fill="url(#v-earth)"/>
+          <circle cx="400" cy="800" r="520" fill="none" stroke="#8fd3ff" stroke-opacity="0.6" stroke-width="6"/>
+          <g fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="9" stroke-linecap="round">
+            <path d="M130 330 q60 -22 130 -4"/><path d="M470 300 q80 -26 170 0"/><path d="M300 360 q50 -14 110 2"/>
+          </g>
+          <g transform="translate(560 190) rotate(-14)">
+            <g fill="#27406b" stroke="#6fa0e8" stroke-width="1.5">
+              <rect x="-120" y="-16" width="82" height="32" rx="3"/><rect x="38" y="-16" width="82" height="32" rx="3"/>
+            </g>
+            <g stroke="#6fa0e8" stroke-width="1" opacity="0.7"><path d="M-100 -16 v32 M-80 -16 v32 M-60 -16 v32 M60 -16 v32 M80 -16 v32 M100 -16 v32"/></g>
+            <rect x="-38" y="-30" width="76" height="60" rx="6" fill="#c9d3e6"/>
+            <rect x="-28" y="-20" width="56" height="40" rx="4" fill="#9aa8c4"/>
+            <circle r="10" fill="#e9eef8"/>
+            <path d="M0 -30 v-26" stroke="#c9d3e6" stroke-width="3"/><circle cy="-60" r="6" fill="#e9eef8"/>
+          </g>
+        </svg>
+        <span class="cmp-tag cmp-tag-before">VISIBLE LIGHT</span>
+      </div>
+
+      <div class="cmp-divider" aria-hidden="true"></div>
+      <div id="cmpHandle" class="cmp-handle" role="slider" tabindex="0" aria-label="Comparison divider between visible light and thermal infrared"
+           aria-describedby="cmpHelp" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"
+           aria-valuetext="Visible light 50 percent, Thermal infrared 50 percent" aria-orientation="horizontal">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M8 5l-6 7 6 7M16 5l6 7-6 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+
+    <p class="cmp-live visually-hidden" id="cmpLive" role="status" aria-live="polite"></p>
+
+    <ul class="facts">
+      <li><strong>Visible light</strong> shows the panels and bus as a camera would see them in sunlight.</li>
+      <li><strong>Thermal infrared</strong> shows the same frame as heat, with the sun-facing body and panels glowing.</li>
+    </ul>
+  </main>
+
+  <script type="module" src="image-comparator.js"></script>
+</body>
+</html>
