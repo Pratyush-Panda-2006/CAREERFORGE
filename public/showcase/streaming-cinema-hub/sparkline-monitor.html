@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CINE-STREAM // Watch-party bitrate monitor — CAREERFORGE Showcase</title>
+  <link rel="stylesheet" href="sparkline-monitor.css" />
+  <script type="module" src="sparkline-monitor.js"></script>
+</head>
+<body>
+  <main class="spark-page layout-ticker" data-sparkline-root data-state="paused" data-anomalies="0">
+    <a class="back-link" href="index.html">&larr; Back to CINE-STREAM</a>
+    <header class="spark-header">
+      <p class="eyebrow">CINE-STREAM / STREAM QUALITY</p>
+      <h1>Watch-party bitrate monitor</h1>
+      <p class="lead">A 4K watch party keeps every seat in sync only while the stream bitrate stays steady. This monitor follows the delivered bitrate segment by segment and flags the segments where it surges or collapses, the moments viewers would notice as buffering.</p>
+    </header>
+    <section class="card chart-card" aria-labelledby="chart-title">
+      <div class="card-head"><h2 id="chart-title">Delivered bitrate per segment</h2><span class="state-pill"><span class="state-dot" aria-hidden="true"></span><span data-ref="state-text">Paused</span></span></div>
+      <ul class="ticker" aria-label="Window statistics">
+        <li><span>Now</span><strong data-ref="stat-latest">0</strong><small>Mbps</small></li>
+        <li><span>Floor</span><strong data-ref="stat-min">0</strong><small>Mbps</small></li>
+        <li><span>Ceiling</span><strong data-ref="stat-max">0</strong><small>Mbps</small></li>
+        <li><span>Average</span><strong data-ref="stat-avg">0</strong><small>Mbps</small></li>
+        <li><span>Swings</span><strong data-ref="stat-anomalies">0</strong><small>flagged</small></li>
+      </ul>
+      <div class="chart-frame" data-ref="frame" tabindex="0" role="group" aria-label="Bitrate line. Arrow keys step through segments." aria-describedby="cs-readout">
+          <svg class="spark-svg" data-ref="svg" viewBox="0 0 640 180" role="img" aria-label="Delivered bitrate line for the watch party, no segments yet." focusable="false">
+          <defs>
+            <linearGradient id="cs-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.4" />
+              <stop offset="100%" stop-color="#f43f5e" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <line class="grid-line" x1="0" y1="45" x2="640" y2="45" />
+          <line class="grid-line" x1="0" y1="90" x2="640" y2="90" />
+          <line class="grid-line" x1="0" y1="135" x2="640" y2="135" />
+          <line class="avg-line" data-ref="avg-line" x1="0" x2="640" y1="90" y2="90" hidden />
+          <path class="spark-area" data-ref="area" d="" fill="url(#cs-fill)" />
+          <path class="spark-line" data-ref="line" d="" fill="none" />
+          <g data-ref="markers"></g>
+        </svg>
+        </div>
+        <p class="readout" id="cs-readout" data-ref="readout" aria-live="polite">Focus the line and press the arrow keys to read each segment.</p>
+      <p class="status-line" data-ref="status" role="status" aria-live="polite" aria-atomic="true">Feed ready.</p>
+        <p class="motion-note" data-ref="note" hidden>Reduced motion is on, so the feed starts paused. Use Step once to add a sample, or switch on the feed to stream.</p>
+      <div class="toolbar">
+        <div class="controls" role="group" aria-label="Stream controls">
+          <button type="button" class="btn btn-primary" data-ref="toggle" aria-pressed="true">Segment feed</button>
+          <button type="button" class="btn" data-ref="step">Step once</button>
+          <button type="button" class="btn btn-up" data-ref="spike">Inject scene surge</button>
+          <button type="button" class="btn btn-down" data-ref="dip">Inject buffering dip</button>
+        </div>
+        <div class="tuning">
+          <label>
+            <span>Sensitivity</span>
+            <input type="range" data-ref="threshold" min="2" max="6" step="0.5" value="3.5" />
+            <output data-ref="threshold-out">3.5 sigma</output>
+          </label>
+          <label>
+            <span>Check</span>
+            <select data-ref="mode">
+              <option value="either" selected>Z-score or MAD</option>
+              <option value="both">Z-score and MAD</option>
+              <option value="z">Z-score only</option>
+              <option value="mad">MAD only</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </section>
+    <section class="card log-card cards" aria-labelledby="log-title">
+        <h2 id="log-title">Flagged segments</h2>
+        <ol class="anomaly-log" data-ref="log"><li class="log-empty">Playback looks smooth, nothing flagged.</li></ol>
+      </section>
+    <p class="fine-print">Demo data is a seeded simulation of one lounge stream, not a real CDN feed. A segment is flagged when it sits more than the chosen number of standard deviations from the previous 48 segments, by z-score or by median absolute deviation. The first 20 segments are warm-up.</p>
+  </main>
+</body>
+</html>
