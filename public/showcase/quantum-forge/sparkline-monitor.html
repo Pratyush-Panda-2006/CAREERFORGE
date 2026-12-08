@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Qubit Telemetry Sparkline Monitor | Quantum Forge</title>
+  <link rel="stylesheet" href="sparkline-monitor.css" />
+  <script type="module" src="sparkline-monitor.js"></script>
+</head>
+<body>
+  <main class="mon-page" data-sparkline-root data-state="paused" data-anomalies="0">
+    <a class="back-link" href="index.html">&larr; Back to Quantum Forge</a>
+
+    <header class="mon-header">
+      <p class="eyebrow">QUANTUM FORGE / QPU-7 CALIBRATION</p>
+      <h1>Qubit readout telemetry</h1>
+      <p class="lead">Watch the readout error rate of qubit Q3 stream in. Each new sample is scored against the previous window with a z-score and a median-based score, and calibration drift is circled on the chart.</p>
+    </header>
+
+    <section class="glass-card chart-card" aria-labelledby="chart-title">
+      <div class="card-head">
+        <h2 id="chart-title">Readout errors per 1,000 shots</h2>
+        <span class="state-pill"><span class="state-dot" aria-hidden="true"></span><span class="state-text">Paused</span></span>
+      </div>
+
+      <svg class="mon-svg" data-ref="svg" viewBox="0 0 600 170" role="img" aria-label="Readout error rate sparkline, no samples yet." focusable="false">
+        <defs>
+          <linearGradient id="mon-area-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#a855f7" stop-opacity="0.5" />
+            <stop offset="100%" stop-color="#a855f7" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <line class="grid-line" x1="0" y1="43" x2="600" y2="43" />
+        <line class="grid-line" x1="0" y1="85" x2="600" y2="85" />
+        <line class="grid-line" x1="0" y1="127" x2="600" y2="127" />
+        <path class="mon-area" data-ref="area" d="" fill="url(#mon-area-fill)" />
+        <path class="mon-line" data-ref="line" d="" fill="none" />
+        <g data-ref="markers"></g>
+      </svg>
+
+      <p class="status-line" data-ref="status" role="status" aria-live="polite" aria-atomic="true">Monitor ready.</p>
+      <p class="motion-note" data-ref="note" hidden>Reduced motion is on, so the stream starts paused. Use Step to add one sample or Resume stream to go live.</p>
+
+      <div class="controls">
+        <button type="button" class="btn btn-primary" data-ref="toggle" aria-pressed="false">Resume stream</button>
+        <button type="button" class="btn" data-ref="step">Step one sample</button>
+        <button type="button" class="btn btn-alert" data-ref="spike">Inject calibration drift</button>
+        <label class="threshold">
+          <span>Anomaly threshold</span>
+          <input type="range" data-ref="threshold" min="2" max="6" step="0.5" value="3.5" />
+          <output data-ref="threshold-out">3.5 sigma</output>
+        </label>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Window statistics">
+      <div class="glass-card stat"><span class="stat-label">Latest</span><strong data-ref="stat-latest">0.0</strong><span class="stat-unit">err / 1k shots</span></div>
+      <div class="glass-card stat"><span class="stat-label">Min</span><strong data-ref="stat-min">0.0</strong><span class="stat-unit">err / 1k shots</span></div>
+      <div class="glass-card stat"><span class="stat-label">Max</span><strong data-ref="stat-max">0.0</strong><span class="stat-unit">err / 1k shots</span></div>
+      <div class="glass-card stat"><span class="stat-label">Average</span><strong data-ref="stat-avg">0.0</strong><span class="stat-unit">err / 1k shots</span></div>
+      <div class="glass-card stat stat-alert"><span class="stat-label">Anomalies</span><strong data-ref="stat-anomalies">0</strong><span class="stat-unit">in window</span></div>
+    </section>
+
+    <section class="glass-card" aria-labelledby="log-title">
+      <h2 id="log-title">Flagged samples</h2>
+      <ol class="anomaly-log" data-ref="log"><li class="log-empty">No anomalies in the current window.</li></ol>
+      <p class="fine-print">The data is a seeded simulation, not a real device. A sample counts as an anomaly when it is more than the chosen number of standard deviations from the previous 60 samples, by z-score or by the median absolute deviation. The first 10 samples are warm-up and are never flagged.</p>
+    </section>
+  </main>
+</body>
+</html>
