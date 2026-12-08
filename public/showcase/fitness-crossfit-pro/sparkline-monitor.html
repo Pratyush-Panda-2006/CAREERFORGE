@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PULSE-WOD // AMRAP heart-rate stream — CAREERFORGE Showcase</title>
+  <link rel="stylesheet" href="sparkline-monitor.css" />
+  <script type="module" src="sparkline-monitor.js"></script>
+</head>
+<body>
+  <main class="spark-page layout-hero" data-sparkline-root data-state="paused" data-anomalies="0">
+    <a class="back-link" href="index.html">&larr; Back to PULSE-WOD</a>
+    <header class="spark-header">
+      <p class="eyebrow">PULSE-WOD / HEART RATE</p>
+      <h1>AMRAP heart-rate stream</h1>
+      <p class="lead">A chest strap streams heart rate during a twelve minute AMRAP. Work and rest rounds move the line up and down in a steady rhythm, while a sudden burst or a dropout is marked so a sprint finish or a slipped strap is easy to tell apart from normal effort.</p>
+    </header>
+    <div class="hero-grid">
+      <section class="card hero-card" aria-labelledby="hero-title">
+        <h2 id="hero-title">Now</h2>
+        <p class="hero-value"><strong data-ref="stat-latest">0</strong><small>bpm</small></p>
+        <dl class="hero-minis">
+          <div><dt>Low</dt><dd data-ref="stat-min">0</dd></div>
+          <div><dt>Peak</dt><dd data-ref="stat-max">0</dd></div>
+          <div><dt>Average</dt><dd data-ref="stat-avg">0</dd></div>
+          <div class="stat-alert"><dt>Outliers</dt><dd data-ref="stat-anomalies">0</dd></div>
+        </dl>
+      </section>
+      <section class="card chart-card" aria-labelledby="chart-title">
+        <div class="card-head"><h2 id="chart-title">Heart rate per reading</h2><span class="state-pill"><span class="state-dot" aria-hidden="true"></span><span data-ref="state-text">Paused</span></span></div>
+        <div class="chart-frame" data-ref="frame" tabindex="0" role="group" aria-label="Heart rate line. Arrow keys step through readings." aria-describedby="ft-readout">
+          <svg class="spark-svg" data-ref="svg" viewBox="0 0 640 180" role="img" aria-label="Heart rate line for the AMRAP, no readings yet." focusable="false">
+          <defs>
+            <linearGradient id="ft-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f97316" stop-opacity="0.4" />
+              <stop offset="100%" stop-color="#f97316" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <line class="grid-line" x1="0" y1="45" x2="640" y2="45" />
+          <line class="grid-line" x1="0" y1="90" x2="640" y2="90" />
+          <line class="grid-line" x1="0" y1="135" x2="640" y2="135" />
+          <line class="avg-line" data-ref="avg-line" x1="0" x2="640" y1="90" y2="90" hidden />
+          <path class="spark-area" data-ref="area" d="" fill="url(#ft-fill)" />
+          <path class="spark-line" data-ref="line" d="" fill="none" />
+          <g data-ref="markers"></g>
+        </svg>
+        </div>
+        <p class="readout" id="ft-readout" data-ref="readout" aria-live="polite">Focus the line, then use the left and right arrow keys to read one beat at a time.</p>
+        <p class="status-line" data-ref="status" role="status" aria-live="polite" aria-atomic="true">Feed ready.</p>
+        <p class="motion-note" data-ref="note" hidden>Reduced motion is on, so the feed starts paused. Use Step once to add a sample, or switch on the feed to stream.</p>
+      </section>
+    </div>
+    <section class="card controls-card" aria-label="Stream controls">
+      <div class="controls" role="group" aria-label="Stream controls">
+          <button type="button" class="btn btn-primary" data-ref="toggle" aria-pressed="true">Heart-rate feed</button>
+          <button type="button" class="btn" data-ref="step">Step once</button>
+          <button type="button" class="btn btn-up" data-ref="spike">Inject sprint burst</button>
+          <button type="button" class="btn btn-down" data-ref="dip">Inject strap dropout</button>
+        </div>
+      <div class="tuning">
+          <label>
+            <span>Sensitivity</span>
+            <input type="range" data-ref="threshold" min="2" max="6" step="0.5" value="3.5" />
+            <output data-ref="threshold-out">3.5 sigma</output>
+          </label>
+          <label>
+            <span>Detector</span>
+            <select data-ref="mode">
+              <option value="either" selected>Z-score or MAD</option>
+              <option value="both">Z-score and MAD</option>
+              <option value="z">Z-score only</option>
+              <option value="mad">MAD only</option>
+            </select>
+          </label>
+        </div>
+    </section>
+    <section class="card log-card chips" aria-labelledby="log-title">
+        <h2 id="log-title">Marked readings</h2>
+        <ol class="anomaly-log" data-ref="log"><li class="log-empty">Heart rate is steady in the working zone.</li></ol>
+      </section>
+    <p class="fine-print">Demo data is a seeded simulation of one athlete, not medical advice. A beat is flagged when it sits more than the chosen number of standard deviations from the previous 48 readings, by z-score or by median absolute deviation. The first 20 readings are warm-up.</p>
+  </main>
+</body>
+</html>
