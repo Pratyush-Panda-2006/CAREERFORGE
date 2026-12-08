@@ -17,6 +17,8 @@ const [owner, repo] = repoEnv.split("/");
 const COLLABORATORS = new Set(["harshbok69-bit", "Pratyush-Panda-2006", "Pratyush-Panda"]);
 const EXCLUDED_ISSUE_LABELS = new Set(["claimed", "in-progress"]);
 const LEVEL_LABELS = new Set(["level1", "level2", "level3"]);
+const MAX_RUNTIME_MS = 20 * 60 * 1000; // 20-minute cap per run so cron never stalls
+const START_TIME = Date.now();
 const issueCache = new Map();
 
 async function ghRequest(endpoint, options = {}) {
@@ -37,7 +39,7 @@ async function ghRequest(endpoint, options = {}) {
     }
 
     if ((res.status === 403 || res.status === 429) && attempt < 4) {
-      const retryAfter = parseInt(res.headers.get("retry-after") || "15", 10);
+      const retryAfter = Math.min(parseInt(res.headers.get("retry-after") || "10", 10), 30);
       console.warn(`⏳ Rate limited (${res.status}) on ${url}. Waiting ${retryAfter}s...`);
       await new Promise(r => setTimeout(r, retryAfter * 1000));
       continue;
@@ -100,7 +102,7 @@ async function getIssue(issueNum) {
 async function listAllPrFiles(prNumber) {
   const allFiles = [];
   let page = 1;
-  while (page <= 30) {
+  while (page <= 10) {
     const files = await ghRequest(`/repos/${owner}/${repo}/pulls/${prNumber}/files?per_page=100&page=${page}`);
     if (!Array.isArray(files) || files.length === 0) break;
     allFiles.push(...files);
@@ -117,12 +119,15 @@ async function ensurePrLabels(pr, issueNumbers) {
       .filter(Boolean)
   );
 
-  const labelsToAdd = new Set();
-  if (!Array.from(currentLabels).some(l => l.toLowerCase() === "nsoc26")) {
-    labelsToAdd.add("nsoc26");
-  }
-
+  const hasNsoc = Array.from(currentLabels).some(l => l.toLowerCase() === "nsoc26");
   let foundLevel = Array.from(currentLabels).find(l => LEVEL_LABELS.has(l.toLowerCase()));
+  const hasEnhancement = Array.from(currentLabels).some(l => l.toLowerCase() === "enhancement");
+
+  // Fast skip if all core labels are already present
+  if (hasNsoc && foundLevel && hasEnhancement) return;
+
+  const labelsToAdd = new Set();
+  if (!hasNsoc) labelsToAdd.add("nsoc26");
 
   for (const issueNum of issueNumbers) {
     const issue = await getIssue(issueNum);
@@ -156,7 +161,7 @@ async function ensurePrLabels(pr, issueNumbers) {
     if (!currentLabels.has(foundLevel)) labelsToAdd.add(foundLevel);
   }
 
-  if (!Array.from(currentLabels).some(l => l.toLowerCase() === "enhancement") && !labelsToAdd.has("enhancement")) {
+  if (!hasEnhancement && !labelsToAdd.has("enhancement")) {
     labelsToAdd.add("enhancement");
   }
 
@@ -200,13 +205,14 @@ async function closeLinkedIssues(pr, issueNumbers) {
 }
 
 async function run() {
-  console.log(`\n🚀 Running Open PR Queue Processor for ${owner}/${repo}...`);
+  console.log(`\n🚀 Running Fast Open PR Queue Processor for ${owner}/${repo}...`);
   console.log(`   Mode: ${isDryRun || !token ? "DRY-RUN" : "LIVE"}\n`);
 
   const openPrs = [];
   let page = 1;
-  while (page <= 30) {
-    const prs = await ghRequest(`/repos/${owner}/${repo}/pulls?state=open&sort=created&direction=asc&per_page=100&page=${page}`);
+  while (page <= 15) {
+    // Process newest PRs first so fresh PRs merge immediately
+    const prs = await ghRequest(`/repos/${owner}/${repo}/pulls?state=open&sort=created&direction=desc&per_page=100&page=${page}`);
     if (!Array.isArray(prs) || prs.length === 0) break;
     openPrs.push(...prs);
     if (prs.length < 100) break;
@@ -220,6 +226,11 @@ async function run() {
   let skippedCount = 0;
 
   for (const pr of openPrs) {
+    if (Date.now() - START_TIME > MAX_RUNTIME_MS) {
+      console.log(`⏱️ Reached 20-minute time budget; stopping cleanly for next scheduled run.`);
+      break;
+    }
+
     if (pr.draft) {
       skippedCount++;
       continue;
@@ -270,38 +281,7 @@ async function run() {
       continue;
     }
 
-    // Fetch fresh PR to get mergeable_state
-    let freshPr = pr;
-    try {
-      freshPr = await ghRequest(`/repos/${owner}/${repo}/pulls/${pr.number}`);
-      if (freshPr.mergeable === null) {
-        await new Promise(r => setTimeout(r, 1500));
-        freshPr = await ghRequest(`/repos/${owner}/${repo}/pulls/${pr.number}`);
-      }
-    } catch (err) {
-      console.warn(`⚠️ Could not refresh PR #${pr.number}: ${err.message}`);
-    }
-
-    if (freshPr.mergeable === false || freshPr.mergeable_state === "dirty") {
-      console.log(`⚠️ PR #${pr.number} has merge conflicts (mergeable_state=${freshPr.mergeable_state}), skipping.`);
-      skippedCount++;
-      continue;
-    }
-
-    if (freshPr.mergeable_state === "behind") {
-      try {
-        await ghRequest(`/repos/${owner}/${repo}/pulls/${pr.number}/update-branch`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ expected_head_sha: freshPr.head.sha })
-        });
-        console.log(`🔄 Updated branch for PR #${pr.number}`);
-        await new Promise(r => setTimeout(r, 1500));
-      } catch (err) {
-        console.log(`ℹ️ Could not update branch for PR #${pr.number}: ${err.message}`);
-      }
-    }
-
+    // Fast path: attempt direct squash merge immediately without extra GET/sleep calls
     try {
       await ghRequest(`/repos/${owner}/${repo}/pulls/${pr.number}/merge`, {
         method: "PUT",
@@ -314,9 +294,24 @@ async function run() {
       console.log(`✅ Merged PR #${pr.number}: ${pr.title}`);
       mergedCount++;
       await closeLinkedIssues(pr, issueNumbers);
-      await new Promise(r => setTimeout(r, 500));
+      await new Promise(r => setTimeout(r, 300));
     } catch (err) {
-      console.log(`⏭️ PR #${pr.number} not merged yet (${err.status || "err"}): ${err.message}`);
+      // Only inspect mergeable_state if direct merge failed (e.g. behind or conflict)
+      try {
+        const freshPr = await ghRequest(`/repos/${owner}/${repo}/pulls/${pr.number}`);
+        if (freshPr.mergeable_state === "behind") {
+          await ghRequest(`/repos/${owner}/${repo}/pulls/${pr.number}/update-branch`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ expected_head_sha: freshPr.head.sha })
+          });
+          console.log(`🔄 Updated branch for PR #${pr.number} (will merge next pass)`);
+        } else {
+          console.log(`⏭️ PR #${pr.number} skipped (state=${freshPr.mergeable_state}, err=${err.status || "err"})`);
+        }
+      } catch (innerErr) {
+        console.log(`⏭️ PR #${pr.number} skipped (${err.status || "err"}): ${innerErr.message}`);
+      }
       skippedCount++;
     }
   }
