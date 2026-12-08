@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GENOME-LAB | Flow Cell Pore Monitor</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="sparkline-monitor.css" />
+  <script type="module" src="sparkline-monitor.js"></script>
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand"><span aria-hidden="true">&#9889;</span><span>GENOME-LAB</span></div>
+    <a class="back" href="index.html">Back to the workbench</a>
+  </header>
+
+  <main class="container" data-pore-monitor data-state="paused" data-anomalies="0">
+    <section class="hero">
+      <p class="eyebrow">Sequencer telemetry</p>
+      <h1>Flow cell pore monitor</h1>
+      <p>Every few seconds the sequencer reports how many nanopores are actively reading DNA. A sudden drop or jump, such as an air bubble or a re-mux, is scored against the recent window and circled on the chart.</p>
+    </section>
+
+    <div class="pm-layout">
+      <section class="pm-card pm-chart" aria-labelledby="pm-chart-title">
+        <div class="pm-card-head">
+          <h2 id="pm-chart-title">Active pores per sample</h2>
+          <span class="pm-pill" aria-hidden="true"><span class="pm-pill-dot"></span><span class="pm-pill-text"></span></span>
+        </div>
+
+        <svg class="pm-svg" data-ref="svg" viewBox="0 0 640 170" role="img" aria-label="Flow cell active pores sparkline, no samples yet." focusable="false">
+          <defs>
+            <linearGradient id="pm-area-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#10b981" stop-opacity="0.42" />
+              <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <rect class="pm-band" data-ref="band" x="0" y="0" width="640" height="0" />
+          <line class="pm-grid" x1="0" y1="43" x2="640" y2="43" />
+          <line class="pm-grid" x1="0" y1="85" x2="640" y2="85" />
+          <line class="pm-grid" x1="0" y1="128" x2="640" y2="128" />
+          <path class="pm-area" data-ref="area" d="" fill="url(#pm-area-fill)" />
+          <path class="pm-line" data-ref="line" d="" fill="none" />
+          <g data-ref="markers"></g>
+        </svg>
+        <p class="pm-legend"><i class="pm-key band"></i> expected range (mean plus or minus the threshold) <i class="pm-key hit"></i> flagged sample</p>
+
+        <p class="pm-status" data-ref="status" role="status" aria-live="polite" aria-atomic="true">Monitor ready.</p>
+        <p class="pm-note" data-ref="note" hidden>Reduced motion is on, so the monitor starts paused. Use Step to add a sample, or Resume to stream.</p>
+
+        <div class="pm-controls">
+          <button type="button" class="pm-btn pm-btn-main" data-ref="toggle" aria-pressed="false">Pause stream</button>
+          <button type="button" class="pm-btn" data-ref="step">Step</button>
+          <button type="button" class="pm-btn pm-btn-high" data-ref="spike">Inject re-mux surge</button>
+          <button type="button" class="pm-btn pm-btn-low" data-ref="dip">Inject air bubble</button>
+        </div>
+
+        <div class="pm-tuning">
+          <label>
+            <span>Threshold</span>
+            <input type="range" data-ref="threshold" min="2" max="6" step="0.5" value="3.5" />
+            <output data-ref="threshold-out" aria-live="off">3.5 sigma</output>
+          </label>
+          <label>
+            <span>Detector</span>
+            <select data-ref="method">
+              <option value="either" selected>Z-score or MAD</option>
+              <option value="both">Z-score and MAD</option>
+              <option value="z">Z-score only</option>
+              <option value="mad">MAD only</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <aside class="pm-side">
+        <section class="pm-stats" aria-label="Window statistics">
+          <div class="pm-card pm-stat"><span class="pm-stat-label">Latest</span><strong data-ref="stat-latest">0</strong><span class="pm-stat-unit">pores</span></div>
+          <div class="pm-card pm-stat"><span class="pm-stat-label">Minimum</span><strong data-ref="stat-min">0</strong><span class="pm-stat-unit">pores</span></div>
+          <div class="pm-card pm-stat"><span class="pm-stat-label">Maximum</span><strong data-ref="stat-max">0</strong><span class="pm-stat-unit">pores</span></div>
+          <div class="pm-card pm-stat"><span class="pm-stat-label">Average</span><strong data-ref="stat-avg">0</strong><span class="pm-stat-unit">pores</span></div>
+          <div class="pm-card pm-stat pm-stat-alert"><span class="pm-stat-label">Anomalies</span><strong data-ref="stat-anomalies">0</strong><span class="pm-stat-unit">in window</span></div>
+        </section>
+        <section class="pm-card pm-log-card" aria-labelledby="pm-log-title">
+          <h2 id="pm-log-title">Flagged samples</h2>
+          <ol class="pm-log" data-ref="log"><li class="log-empty">Nothing flagged in the current window.</li></ol>
+          <p class="pm-fine">Samples are a seeded simulation, not instrument output. A sample is flagged when it sits more than the chosen number of standard deviations from the previous 60 samples, by z-score or by median absolute deviation. The first 12 samples are warm-up.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
