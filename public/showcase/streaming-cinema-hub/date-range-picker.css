@@ -1,0 +1,133 @@
+/* Streaming Cinema Hub - festival pass planner (date range picker). Palette follows this showcase's styles.css. */
+:root {
+  --bg: #090a0f;
+  --text: #ece4e8;
+  --heading: #fff8fa;
+  --muted: #b3a5ab;
+  --accent: #fb7185;
+  --edge: #e11d48;
+  --ring: #fda4af;
+  --focus: #fecdd3;
+  --strip: rgba(244, 63, 94, 0.2);
+  --strip-preview: rgba(244, 63, 94, 0.1);
+  --hover: rgba(255, 255, 255, 0.08);
+  --hover-strong: rgba(255, 255, 255, 0.16);
+  --mark-a: #fcd34d;
+  --mark-b: #c4b5fd;
+  --glass: rgba(244, 63, 94, 0.05);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --radius: 18px;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.5; }
+
+.skip-link { position: absolute; left: 12px; top: -60px; padding: 8px 14px; background: var(--edge); color: #fff; border-radius: 8px; z-index: 10; font-weight: 600; }
+.skip-link:focus { top: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.picker { width: min(1060px, 100%); margin: 0 auto; padding: 28px 20px 56px; }
+.picker__back { color: var(--muted); font-size: 0.85rem; text-decoration: none; }
+.picker__back:hover, .picker__back:focus-visible { color: var(--accent); text-decoration: underline; }
+.picker__kicker { margin: 18px 0 6px; color: var(--accent); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.picker h1 { margin: 0 0 8px; font-size: clamp(1.45rem, 4.5vw, 2.2rem); line-height: 1.2; color: var(--heading); }
+.picker__lede { margin: 0 0 22px; max-width: 64ch; color: var(--muted); }
+
+.panel { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); backdrop-filter: blur(10px); }
+.panel__title { margin: 0 0 10px; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+
+button { font: inherit; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.preset { display: block; width: 100%; min-height: 40px; padding: 9px 14px; text-align: left; color: var(--text); background: transparent; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-size: 0.9rem; }
+.preset:hover { border-color: var(--accent); color: var(--heading); }
+.preset[aria-pressed="true"] { background: var(--edge); border-color: var(--edge); color: #fff; font-weight: 600; }
+
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.nav__title { margin: 0; font-size: 1rem; color: var(--heading); text-align: center; flex: 1; }
+.nav__btn { width: 40px; height: 40px; color: var(--text); background: transparent; border: 1px solid var(--border-strong); border-radius: 10px; cursor: pointer; font-size: 1.1rem; line-height: 1; }
+.nav__btn:hover:not(:disabled) { border-color: var(--accent); color: var(--heading); }
+.nav__btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.months { display: grid; gap: 22px; }
+.month { min-width: 0; }
+.month__title { margin: 0 0 6px; font-size: 0.92rem; color: var(--heading); text-align: center; }
+.month__grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.month__weekday { padding: 4px 0 8px; font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.month__cell { height: 44px; padding: 0; text-align: center; vertical-align: middle; }
+
+.day { position: relative; width: 40px; height: 40px; padding: 0; color: var(--text); background: transparent; border: 0; border-radius: 50%; cursor: pointer; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.day:hover { background: var(--hover); }
+.day.is-today { box-shadow: inset 0 0 0 2px var(--ring); }
+.day.is-disabled { color: var(--muted); opacity: 0.4; cursor: not-allowed; text-decoration: line-through; }
+.day.is-disabled:hover { background: transparent; }
+.is-weekend .day { color: var(--heading); }
+
+.month__cell.is-in-range { background: var(--strip); }
+.month__cell.is-preview { background: var(--strip-preview); }
+.month__cell.is-start { background: linear-gradient(to right, transparent 50%, var(--strip) 50%); }
+.month__cell.is-end { background: linear-gradient(to left, transparent 50%, var(--strip) 50%); }
+.month__cell.is-single { background: none; }
+.month__cell.is-start.is-preview { background: linear-gradient(to right, transparent 50%, var(--strip-preview) 50%); }
+.month__cell.is-end.is-preview { background: linear-gradient(to left, transparent 50%, var(--strip-preview) 50%); }
+.month__cell.is-start .day, .month__cell.is-end .day, .month__cell.is-single .day { background: var(--edge); color: #fff; font-weight: 700; }
+.month__cell.is-in-range .day:hover { background: var(--hover-strong); }
+
+.day[data-mark]::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--mark-a); }
+.day[data-mark="rain"]::after, .day[data-mark="special"]::after { background: var(--mark-b); }
+.is-start .day[data-mark]::after, .is-end .day[data-mark]::after, .is-single .day[data-mark]::after { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 0.78rem; color: var(--muted); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+.swatch--edge { background: var(--edge); }
+.swatch--strip { border-radius: 3px; background: var(--strip); }
+.swatch--today { box-shadow: inset 0 0 0 2px var(--ring); }
+.swatch--mark-a { width: 7px; height: 7px; background: var(--mark-a); }
+.swatch--mark-b { width: 7px; height: 7px; background: var(--mark-b); }
+
+.readout__iso { margin: 0; font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace; font-size: clamp(1.05rem, 3.4vw, 1.5rem); color: var(--heading); overflow-wrap: anywhere; }
+.readout__days { margin: 2px 0 0; font-size: 0.9rem; font-weight: 600; color: var(--accent); }
+.readout__summary { margin: 6px 0 0; font-size: 0.88rem; color: var(--muted); }
+
+.btn { min-height: 40px; padding: 8px 16px; color: var(--text); background: transparent; border: 1px solid var(--border-strong); border-radius: 10px; cursor: pointer; font-size: 0.88rem; }
+.btn:hover:not(:disabled) { border-color: var(--accent); color: var(--heading); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.footnote { margin: 14px 0 0; font-size: 0.78rem; color: var(--muted); }
+
+@media (max-width: 560px) {
+  .picker { padding: 18px 12px 40px; }
+  .month__cell { height: 42px; }
+  .day { width: 38px; height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+
+/* Lounge layout: shortcut chips above, one month on the left, a ticket-style summary on the right. */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.chips .preset { width: auto; min-width: 0; padding: 8px 16px; text-align: center; border-radius: 999px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+.calendar { padding: 16px 18px 18px; }
+.months { grid-template-columns: minmax(0, 1fr); }
+.ticket { padding: 20px; border-style: dashed; border-color: var(--border-strong); position: relative; }
+.ticket::before, .ticket::after { content: ""; position: absolute; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: var(--bg); border: 1px dashed var(--border-strong); }
+.ticket::before { left: -9px; border-left-color: transparent; }
+.ticket::after { right: -9px; border-right-color: transparent; }
+.ticket .readout__iso { margin-top: 4px; }
+.ticket__rule { margin: 14px 0; border: 0; border-top: 1px dashed var(--border-strong); }
+.segmented { display: inline-flex; gap: 6px; margin-top: 6px; }
+.segmented .btn[aria-pressed="true"] { background: var(--edge); border-color: var(--edge); color: #fff; }
+.ticket__label { margin: 0; font-size: 0.78rem; color: var(--muted); }
+.ticket__actions { margin-top: 14px; }
+
+@media (max-width: 860px) {
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  .ticket::before, .ticket::after { display: none; }
+}
+/* One month only: the heading above the grid already names it, keep this one for screen readers. */
+.month__title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.month { position: relative; }
