@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATLAS-METEO // Station pressure barograph — CAREERFORGE Showcase</title>
+  <link rel="stylesheet" href="sparkline-monitor.css" />
+  <script type="module" src="sparkline-monitor.js"></script>
+</head>
+<body>
+  <main class="spark-page layout-table" data-sparkline-root data-state="paused" data-anomalies="0">
+    <a class="back-link" href="index.html">&larr; Back to ATLAS-METEO</a>
+    <header class="spark-header">
+      <p class="eyebrow">ATLAS-METEO / BAROGRAPH</p>
+      <h1>Station pressure barograph</h1>
+      <p class="lead">A coastal radar station logs mean sea level pressure every observation. Gentle swings are normal, but a sharp jump or fall inside a few observations can mean a gust front or a squall line, so those observations are marked on the barograph.</p>
+    </header>
+    <section class="card chart-card" aria-labelledby="chart-title">
+      <div class="card-head"><h2 id="chart-title">Sea level pressure by observation</h2><span class="state-pill"><span class="state-dot" aria-hidden="true"></span><span data-ref="state-text">Paused</span></span></div>
+      <div class="chart-frame" data-ref="frame" tabindex="0" role="group" aria-label="Barograph. Arrow keys step through observations." aria-describedby="wx-readout">
+          <svg class="spark-svg" data-ref="svg" viewBox="0 0 640 220" role="img" aria-label="Barograph of sea level pressure, no observations yet." focusable="false">
+          <defs>
+            <linearGradient id="wx-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.4" />
+              <stop offset="100%" stop-color="#3b82f6" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <line class="grid-line" x1="0" y1="55" x2="640" y2="55" />
+          <line class="grid-line" x1="0" y1="110" x2="640" y2="110" />
+          <line class="grid-line" x1="0" y1="165" x2="640" y2="165" />
+          <line class="avg-line" data-ref="avg-line" x1="0" x2="640" y1="110" y2="110" hidden />
+          <path class="spark-area" data-ref="area" d="" fill="url(#wx-fill)" />
+          <path class="spark-line" data-ref="line" d="" fill="none" />
+          <g data-ref="markers"></g>
+        </svg>
+        </div>
+        <p class="readout" id="wx-readout" data-ref="readout" aria-live="polite">Tab to the barograph and use Left, Right, Home and End to read single observations.</p>
+      <p class="status-line" data-ref="status" role="status" aria-live="polite" aria-atomic="true">Feed ready.</p>
+        <p class="motion-note" data-ref="note" hidden>Reduced motion is on, so the feed starts paused. Use Step once to add a sample, or switch on the feed to stream.</p>
+    </section>
+    <div class="table-row">
+      <section class="card" aria-label="Window statistics">
+        <table class="stat-table">
+          <caption>Window statistics</caption>
+          <thead><tr><th scope="col">Latest</th><th scope="col">Lowest</th><th scope="col">Highest</th><th scope="col">Mean</th><th scope="col">Jumps</th></tr></thead>
+          <tbody><tr>
+            <td><strong data-ref="stat-latest">0</strong> <small>hPa</small></td>
+            <td><strong data-ref="stat-min">0</strong> <small>hPa</small></td>
+            <td><strong data-ref="stat-max">0</strong> <small>hPa</small></td>
+            <td><strong data-ref="stat-avg">0</strong> <small>hPa</small></td>
+            <td class="stat-alert"><strong data-ref="stat-anomalies">0</strong></td>
+          </tr></tbody>
+        </table>
+        <div class="controls" role="group" aria-label="Stream controls">
+          <button type="button" class="btn btn-primary" data-ref="toggle" aria-pressed="true">Barograph feed</button>
+          <button type="button" class="btn" data-ref="step">Step once</button>
+          <button type="button" class="btn btn-up" data-ref="spike">Inject gust-front jump</button>
+          <button type="button" class="btn btn-down" data-ref="dip">Inject squall-line drop</button>
+        </div>
+        <div class="tuning">
+          <label>
+            <span>Alert level</span>
+            <input type="range" data-ref="threshold" min="2" max="6" step="0.5" value="3.5" />
+            <output data-ref="threshold-out">3.5 sigma</output>
+          </label>
+          <label>
+            <span>Scoring</span>
+            <select data-ref="mode">
+              <option value="either" selected>Z-score or MAD</option>
+              <option value="both">Z-score and MAD</option>
+              <option value="z">Z-score only</option>
+              <option value="mad">MAD only</option>
+            </select>
+          </label>
+        </div>
+      </section>
+      <section class="card log-card timeline" aria-labelledby="log-title">
+        <h2 id="log-title">Marked observations</h2>
+        <ol class="anomaly-log" data-ref="log"><li class="log-empty">No sudden pressure changes marked.</li></ol>
+      </section>
+    </div>
+    <p class="fine-print">Demo data is a seeded simulation of a single station, not a forecast or a warning. An observation is flagged when it sits more than the chosen number of standard deviations from the previous 48 observations, by z-score or by median absolute deviation. The first 20 observations are warm-up.</p>
+  </main>
+</body>
+</html>
