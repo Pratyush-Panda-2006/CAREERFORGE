@@ -308,7 +308,7 @@ test('every default action has a practice effect, and every effect points at a r
   for (const action of DEFAULT_ACTIONS) {
     const effect = EFFECTS[action.id];
     assert.ok(effect, `${action.id} has an effect`);
-    if (effect.op !== 'focus') assert.ok(tileIds.has(effect.tile), `${action.id} targets tile ${effect.tile}`);
+    if (effect.op !== 'focus' && effect.op !== 'reset') assert.ok(tileIds.has(effect.tile), `${action.id} targets tile ${effect.tile}`);
     if (effect.op === 'reset') for (const tile of effect.tiles) assert.ok(tileIds.has(tile));
   }
   assert.deepEqual(Object.keys(EFFECTS).sort(), DEFAULT_ACTIONS.map((action) => action.id).sort());
@@ -331,8 +331,8 @@ test('applyEffect increments with a floor, toggles, cycles both ways, resets and
   assert.equal(applyEffect({ pick: 'c' }, { op: 'cycle', tile: 'pick', values }).pick, 'a');
   assert.equal(applyEffect({ pick: 'unknown' }, { op: 'cycle', tile: 'pick', values }).pick, 'a');
   assert.deepEqual(applyEffect(start, { op: 'focus', target: 'x' }), start);
-  const reset = applyEffect({ ...TILE_INITIAL, flips: 4 }, { op: 'reset', tiles: ['flips'] });
-  assert.equal(reset['flips'], TILE_INITIAL['flips']);
+  const reset = applyEffect({ ...TILE_INITIAL, viewing: 'Requested' }, { op: 'reset', tiles: ['viewing'] });
+  assert.equal(reset['viewing'], TILE_INITIAL['viewing']);
   assert.deepEqual(start, { n: 1, flag: 'Off', pick: 'a', other: 5 });
 });
 

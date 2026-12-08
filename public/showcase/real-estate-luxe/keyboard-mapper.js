@@ -559,11 +559,6 @@ export const TILES = [
     id: 'viewing',
     label: 'Viewing',
     initial: 'Not requested'
-  },
-  {
-    id: 'flips',
-    label: 'Photos viewed',
-    initial: 0
   }
 ];
 export const TILE_INITIAL = Object.freeze(Object.fromEntries(TILES.map((tile) => [tile.id, tile.initial])));
