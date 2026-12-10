@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AUTOMATA — From target point to joint angle: a worked tour</title>
+  <meta name="description" content="A long read that follows one reach through the AUTOMATA solver, from the goal on screen to the angles sent to each joint.">
+  <link rel="stylesheet" href="scroll-to-top.css">
+</head>
+<body>
+  <main class="stt-page">
+    <a class="stt-back" href="index.html">&larr; Back to AUTOMATA</a>
+    <p class="stt-eyebrow">AUTOMATA &middot; scroll-to-top progress ring</p>
+    <h1 class="stt-title">From target point to joint angle: a worked tour</h1>
+    <p class="stt-lede">A long read that follows one reach through the AUTOMATA solver, from the goal on screen to the angles sent to each joint.</p>
+
+    <section class="stt-panel stt-frame" data-scroll-top aria-labelledby="stt-top">
+      <div class="stt-viewport" data-stt-scroller tabindex="0" aria-label="Article, scrollable">
+        <article>
+          <h2 class="stt-article-title" id="stt-top" data-stt-top tabindex="-1">From target point to joint angle: a worked tour</h2>
+          <p class="stt-article-meta">8 sections &middot; about 3 min read</p>
+          <section class="stt-section" aria-labelledby="stt-s1">
+            <h3 id="stt-s1">Describing the arm</h3>
+            <p>Every arm in AUTOMATA is described by its links and joints. A link is a rigid segment with a length, and a joint is a pivot that rotates through a limited range. The first joint sits at a fixed base. By listing lengths and limits, the simulator knows everything it needs to compute where the tip will be for any set of angles, which is the starting point for solving the reverse problem.</p>
+          </section>
+          <section class="stt-section" aria-labelledby="stt-s2">
+            <h3 id="stt-s2">Setting a target</h3>
+            <p>You drag a target marker anywhere on the canvas. The simulator reads its position as coordinates relative to the base and checks the distance to the base. If the distance is longer than the combined link lengths or shorter than the minimum fold, the point cannot be reached. This quick check saves wasted effort, and it explains why the arm sometimes stops short of the marker. Dragging slowly lets you watch the arm follow, and the readout beside the canvas lists the exact coordinates and distance as you go.</p>
+          </section>
+          <section class="stt-section" aria-labelledby="stt-s3">
+            <h3 id="stt-s3">The geometry of two links</h3>
+            <p>With two links the solution comes from a triangle whose sides are the two links and the line from base to target. The law of cosines gives the elbow angle, and a little trigonometry then gives the shoulder angle. There are two valid triangles, one mirrored from the other, which is why elbow-up and elbow-down poses exist and why the simulator offers a toggle between them. Try dragging the target across the line between the two solutions to see the arm flip and to learn when each pose is useful.</p>
+          </section>
+          <section class="stt-section" aria-labelledby="stt-s4">
+            <h3 id="stt-s4">Handling longer chains</h3>
+            <p>For arms with three or more joints, the problem has infinitely many answers, so the solver improves a starting guess in small steps. Each step moves the joints slightly to reduce the gap between the tip and the target, using the Jacobian, a table of how tip motion responds to each joint. The loop stops when the error is small enough or after a set number of attempts. More joints give the arm extra freedom, which can be used to avoid obstacles, but they also make the solver&#x27;s job slower and less predictable.</p>
+          </section>
+          <section class="stt-section" aria-labelledby="stt-s5">
+            <h3 id="stt-s5">Respecting joint limits</h3>
+            <p>Real joints cannot spin freely. Motors, cables and housings limit the range. During each solver step the angles are clamped to their limits, and the solver tries a different direction if one joint is stuck against its stop. If every path leads to a limit, the status panel reports that the target is reachable in principle but not within the arm&#x27;s actual ranges. You can edit each limit in the settings panel and watch the reachable area shrink or grow, which makes the effect of a stiff joint obvious.</p>
+          </section>
+          <section class="stt-section" aria-labelledby="stt-s6">
+            <h3 id="stt-s6">Avoiding singularities</h3>
+            <p>A singularity occurs when the arm is stretched or folded so that some motions become impossible. Near it, the Jacobian becomes nearly useless, and the solver may command extreme joint speeds. AUTOMATA shows a warning ring around the tip as it nears such a pose and uses damping to soften the steps. In practice, programmers plan paths that keep the arm slightly bent. Even a small change, such as moving the base a few centimeters, can keep a frequently used target away from the awkward region.</p>
+          </section>
+          <section class="stt-section" aria-labelledby="stt-s7">
+            <h3 id="stt-s7">Planning a smooth path</h3>
+            <p>Moving between two points in a straight line in space requires solving the problem many times along the way. The simulator divides the path into small steps, finds angles for each and checks that neighboring solutions stay close together. If an elbow flip would be needed, it flags the segment. Smooth, small changes in angle mean quiet motors and a steady tool tip. The path preview draws the tip&#x27;s route as a thin line, so you can check clearance against fixtures before running the motion.</p>
+          </section>
+          <section class="stt-section" aria-labelledby="stt-s8">
+            <h3 id="stt-s8">From simulation to a real robot</h3>
+            <p>AUTOMATA is a learning tool, and its numbers describe a virtual arm. A real robot would add payload weight, motor torque limits, safety zones and calibration offsets. Always test new programs at low speed with the area clear and the emergency stop within reach. Treat the simulator as a way to understand the geometry, not as a safety certification. Learning to read the geometry in the simulator makes it easier to understand the numbers on a real controller later.</p>
+          </section>
+          <p class="stt-end">End of article. Use the round button to jump back to the top.</p>
+        </article>
+      </div>
+      <button type="button" class="stt-button" data-stt-button data-visible="false"
+        aria-label="Back to top, 0% read" aria-hidden="true" tabindex="-1">
+        <svg class="stt-ring" viewBox="0 0 52 52" aria-hidden="true" focusable="false">
+          <circle class="stt-ring-track" cx="26" cy="26" r="22"></circle>
+          <circle class="stt-ring-progress" data-stt-ring cx="26" cy="26" r="22"
+            stroke-dasharray="138.23" stroke-dashoffset="138.23"></circle>
+        </svg>
+        <svg class="stt-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <span class="stt-percent" data-stt-label aria-hidden="true">0%</span>
+      </button>
+    </section>
+  </main>
+  <script type="module" src="scroll-to-top.js"></script>
+</body>
+</html>
