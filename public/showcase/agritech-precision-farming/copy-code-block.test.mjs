@@ -37,3 +37,15 @@ test('AgritechPrecisionFarmingCodeBlockWidget - triggerCopyFeedback returns vali
   assert.equal(feedback.copied, true);
   assert.ok(feedback.message.includes('Copied'));
 });
+
+test('AgritechPrecisionFarmingCodeBlockWidget - tokenizeLine highlights keywords, builtins, strings, numbers, and comments', () => {
+  const widget = new AgritechPrecisionFarmingCodeBlockWidget();
+  const tokens = widget.tokenizeLine('if pct < 35.0: print("dry") # alert', 'python');
+
+  assert.ok(tokens.some((t) => t.type === 'keyword' && t.value === 'if'));
+  assert.ok(tokens.some((t) => t.type === 'number' && t.value === '35.0'));
+  assert.ok(tokens.some((t) => t.type === 'builtin' && t.value === 'print'));
+  assert.ok(tokens.some((t) => t.type === 'string' && t.value === '"dry"'));
+  assert.ok(tokens.some((t) => t.type === 'comment' && t.value === '# alert'));
+  assert.equal(tokens.map((t) => t.value).join(''), 'if pct < 35.0: print("dry") # alert');
+});
