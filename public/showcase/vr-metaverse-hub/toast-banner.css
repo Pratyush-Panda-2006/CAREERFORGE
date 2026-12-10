@@ -1,0 +1,251 @@
+/* METASPACE - toast notification stack. Self-contained: does not depend on the project styles.css. */
+:root {
+  color-scheme: dark;
+  --tst-bg: #090a0f;
+  --tst-bg-image: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.16), transparent 70%);
+  --tst-surface: rgba(255, 255, 255, 0.04);
+  --tst-surface-strong: rgba(255, 255, 255, 0.07);
+  --tst-field: rgba(0, 0, 0, 0.35);
+  --tst-border: rgba(255, 255, 255, 0.1);
+  --tst-accent: #6366f1;
+  --tst-accent-soft: #a5b4fc;
+  --tst-accent-tint: rgba(99, 102, 241, 0.16);
+  --tst-text: #f8fafc;
+  --tst-muted: #94a3b8;
+  --tst-safe: #10b981;
+  --tst-warn: #f59e0b;
+  --tst-danger: #f43f5e;
+  --tst-info: #38bdf8;
+  --tst-radius: 14px;
+  --tst-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --tst-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--tst-bg);
+  background-image: var(--tst-bg-image);
+  background-attachment: fixed;
+  color: var(--tst-text);
+  font-family: var(--tst-font);
+  line-height: 1.6;
+}
+
+.tst-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+
+.tst-back {
+  display: inline-block;
+  margin-bottom: 24px;
+  color: var(--tst-muted);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.tst-back:hover { color: var(--tst-accent-soft); }
+
+.tst-eyebrow {
+  margin: 0 0 6px;
+  color: var(--tst-accent-soft);
+  font-family: var(--tst-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.tst-title {
+  margin: 0 0 10px;
+  font-size: clamp(1.6rem, 4vw, 2.3rem);
+  line-height: 1.2;
+}
+
+.tst-lede {
+  margin: 0 0 28px;
+  max-width: 62ch;
+  color: var(--tst-muted);
+}
+
+.tst-panel {
+  background: var(--tst-surface);
+  border: 1px solid var(--tst-border);
+  border-radius: var(--tst-radius);
+  padding: 22px;
+  backdrop-filter: blur(12px);
+}
+
+.tst-btn {
+  appearance: none;
+  border: 1px solid var(--tst-border);
+  background: var(--tst-surface-strong);
+  color: var(--tst-text);
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.tst-btn:hover { border-color: var(--tst-accent); }
+.tst-btn[aria-pressed="true"],
+.tst-btn--primary { background: var(--tst-accent-tint); border-color: var(--tst-accent); }
+.tst-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+:where(.tst-page) :focus-visible {
+  outline: 2px solid var(--tst-accent-soft);
+  outline-offset: 3px;
+}
+
+.tst-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tst-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tst-btn--info { border-color: color-mix(in srgb, var(--tst-info) 55%, transparent); }
+.tst-btn--success { border-color: color-mix(in srgb, var(--tst-safe) 55%, transparent); }
+.tst-btn--warning { border-color: color-mix(in srgb, var(--tst-warn) 55%, transparent); }
+.tst-btn--error { border-color: color-mix(in srgb, var(--tst-danger) 55%, transparent); }
+
+.tst-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 0.88rem;
+  color: var(--tst-muted);
+}
+.tst-options select {
+  padding: 6px 10px;
+  border: 1px solid var(--tst-border);
+  border-radius: 8px;
+  background: var(--tst-field);
+  color: var(--tst-text);
+  font: inherit;
+}
+
+.tst-queue {
+  font-family: var(--tst-mono);
+  color: var(--tst-accent-soft);
+}
+
+.tst-note {
+  margin: 18px 0 0;
+  font-size: 0.85rem;
+  color: var(--tst-muted);
+}
+
+/* Fixed bottom-right stack; newest toast sits at the bottom. */
+.tst-stack {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, calc(100vw - 40px));
+  pointer-events: none;
+}
+
+.tst-toast {
+  --tst-variant: var(--tst-info);
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 14px 16px 16px;
+  overflow: hidden;
+  border: 1px solid var(--tst-border);
+  border-left: 4px solid var(--tst-variant);
+  border-radius: 12px;
+  background: rgba(17, 20, 28, 0.92);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+  animation: tst-slide-in 0.3s ease both;
+}
+.tst-toast--success { --tst-variant: var(--tst-safe); }
+.tst-toast--warning { --tst-variant: var(--tst-warn); }
+.tst-toast--error { --tst-variant: var(--tst-danger); }
+
+.tst-toast[data-leaving="true"] { animation: tst-fade-out 0.25s ease forwards; }
+
+@keyframes tst-slide-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tst-fade-out {
+  to { opacity: 0; transform: translateX(24px); }
+}
+
+.tst-label {
+  grid-column: 1;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tst-variant);
+}
+
+.tst-message {
+  grid-column: 1;
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.tst-close {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tst-muted);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.tst-close:hover { background: rgba(255, 255, 255, 0.08); color: var(--tst-text); }
+.tst-close:focus-visible { outline: 2px solid var(--tst-accent-soft); outline-offset: 1px; }
+
+/* Countdown bar shrinks over the toast's duration and pauses with it. */
+.tst-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--tst-variant);
+  transform-origin: left center;
+  animation: tst-countdown var(--tst-duration, 5000ms) linear forwards;
+}
+.tst-toast[data-paused="true"] .tst-timer { animation-play-state: paused; }
+
+@keyframes tst-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tst-toast, .tst-toast[data-leaving="true"] { animation: none; }
+}
