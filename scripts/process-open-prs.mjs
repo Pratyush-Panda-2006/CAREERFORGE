@@ -17,7 +17,7 @@ const [owner, repo] = repoEnv.split("/");
 const COLLABORATORS = new Set(["harshbok69-bit", "Pratyush-Panda-2006", "Pratyush-Panda"]);
 const EXCLUDED_ISSUE_LABELS = new Set(["claimed", "in-progress"]);
 const LEVEL_LABELS = new Set(["level1", "level2", "level3"]);
-const MAX_RUNTIME_MS = 20 * 60 * 1000; // 20-minute cap per run so cron never stalls
+const MAX_RUNTIME_MS = 330 * 60 * 1000; // 5.5-hour cap (under GitHub's 6h job limit) to clear large backlogs
 const START_TIME = Date.now();
 const issueCache = new Map();
 
@@ -281,21 +281,36 @@ async function run() {
       continue;
     }
 
-    // Fast path: attempt direct squash merge immediately without extra GET/sleep calls
-    try {
-      await ghRequest(`/repos/${owner}/${repo}/pulls/${pr.number}/merge`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          merge_method: "squash",
-          commit_title: `${pr.title} (#${pr.number})`
-        })
-      });
-      console.log(`✅ Merged PR #${pr.number}: ${pr.title}`);
-      mergedCount++;
-      await closeLinkedIssues(pr, issueNumbers);
-      await new Promise(r => setTimeout(r, 300));
-    } catch (err) {
+    // Fast path: attempt direct squash merge (with 1 retry on transient 405/409 base-branch-modified)
+    let mergedThisPr = false;
+    let lastMergeErr = null;
+    for (let mergeTry = 1; mergeTry <= 2; mergeTry++) {
+      try {
+        await ghRequest(`/repos/${owner}/${repo}/pulls/${pr.number}/merge`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            merge_method: "squash",
+            commit_title: `${pr.title} (#${pr.number})`
+          })
+        });
+        console.log(`✅ Merged PR #${pr.number}: ${pr.title}`);
+        mergedCount++;
+        mergedThisPr = true;
+        await closeLinkedIssues(pr, issueNumbers);
+        await new Promise(r => setTimeout(r, 800));
+        break;
+      } catch (err) {
+        lastMergeErr = err;
+        if ((err.status === 405 || err.status === 409) && mergeTry === 1) {
+          await new Promise(r => setTimeout(r, 2000));
+          continue;
+        }
+        break;
+      }
+    }
+
+    if (!mergedThisPr) {
       // Only inspect mergeable_state if direct merge failed (e.g. behind or conflict)
       try {
         const freshPr = await ghRequest(`/repos/${owner}/${repo}/pulls/${pr.number}`);
@@ -307,10 +322,10 @@ async function run() {
           });
           console.log(`🔄 Updated branch for PR #${pr.number} (will merge next pass)`);
         } else {
-          console.log(`⏭️ PR #${pr.number} skipped (state=${freshPr.mergeable_state}, err=${err.status || "err"})`);
+          console.log(`⏭️ PR #${pr.number} skipped (state=${freshPr.mergeable_state}, err=${lastMergeErr?.status || "err"})`);
         }
       } catch (innerErr) {
-        console.log(`⏭️ PR #${pr.number} skipped (${err.status || "err"}): ${innerErr.message}`);
+        console.log(`⏭️ PR #${pr.number} skipped (${lastMergeErr?.status || "err"}): ${innerErr.message}`);
       }
       skippedCount++;
     }
