@@ -133,3 +133,11 @@ test('chainFor and parentPath turn a hash into the list of parent paths', () => 
   assert.deepEqual(chainFor('#/no-such-page'), ['/']);
   assert.deepEqual(chainFor(''), ['/']);
 });
+
+test('getBreadcrumbSummary reports current trail depth and formatted path', () => {
+  const nav = new QuantumForgeBreadcrumbNav();
+  nav.pushRoute('Section', '#section');
+  const info = nav.getBreadcrumbSummary();
+  assert.equal(info.depth, nav.trail.length);
+  assert.ok(info.summary.includes('Section'));
+});
