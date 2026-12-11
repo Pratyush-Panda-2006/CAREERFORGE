@@ -31,17 +31,18 @@ async function ghRequest(endpoint, options = {}) {
     ...(options.headers || {})
   };
 
-  for (let attempt = 1; attempt <= 4; attempt++) {
+  for (let attempt = 1; attempt <= 6; attempt++) {
     const res = await fetch(url, { ...options, headers });
     if (res.ok) {
       const text = await res.text();
       return text ? JSON.parse(text) : {};
     }
 
-    if ((res.status === 403 || res.status === 429) && attempt < 4) {
-      const retryAfter = Math.min(parseInt(res.headers.get("retry-after") || "10", 10), 30);
-      console.warn(`⏳ Rate limited (${res.status}) on ${url}. Waiting ${retryAfter}s...`);
-      await new Promise(r => setTimeout(r, retryAfter * 1000));
+    if ((res.status === 403 || res.status === 429) && attempt < 6) {
+      const retryAfterHeader = parseInt(res.headers.get("retry-after") || "0", 10);
+      const waitSec = retryAfterHeader > 0 ? Math.min(retryAfterHeader + 2, 120) : 30 * attempt;
+      console.warn(`⏳ Rate limited (${res.status}) on ${url}. Waiting ${waitSec}s (attempt ${attempt}/6)...`);
+      await new Promise(r => setTimeout(r, waitSec * 1000));
       continue;
     }
 
@@ -237,13 +238,24 @@ async function run() {
     }
 
     const issueNumbers = extractIssueNumbers(pr);
-    await ensurePrLabels(pr, issueNumbers);
+    try {
+      await ensurePrLabels(pr, issueNumbers);
+    } catch (labelErr) {
+      console.warn(`⚠️ Label sync warning on PR #${pr.number}: ${labelErr.message}`);
+    }
 
     const author = pr.user?.login;
     const isCollaborator = COLLABORATORS.has(author);
 
     if (!isCollaborator) {
-      const files = await listAllPrFiles(pr.number);
+      let files = [];
+      try {
+        files = await listAllPrFiles(pr.number);
+      } catch (filesErr) {
+        console.warn(`⚠️ Could not list files for PR #${pr.number}: ${filesErr.message}`);
+        skippedCount++;
+        continue;
+      }
       if (files.length === 0) {
         console.log(`⏭️ PR #${pr.number}: 0 modified files, skipping.`);
         skippedCount++;
@@ -298,7 +310,7 @@ async function run() {
         mergedCount++;
         mergedThisPr = true;
         await closeLinkedIssues(pr, issueNumbers);
-        await new Promise(r => setTimeout(r, 800));
+        await new Promise(r => setTimeout(r, 1500));
         break;
       } catch (err) {
         lastMergeErr = err;
