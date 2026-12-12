@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApexVault - Transaction volume stream</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="sparkline-monitor.css" />
+  <script type="module" src="sparkline-monitor.js"></script>
+</head>
+<body>
+  <main class="spark-page" data-sparkline-root data-layout="default" data-state="paused" data-anomalies="0">
+    <a class="back-link" href="index.html">&larr; Back to ApexVault</a>
+
+    <header class="spark-header">
+      <p class="eyebrow">APEXVAULT / PAYMENT RAILS</p>
+      <h1>Transaction volume stream</h1>
+      <p class="lead">Settlement throughput as it lands, one reading per second. Bursts that look like bulk payouts or card testing, and drops that look like a degraded rail, are circled before they reach a customer.</p>
+    </header>
+
+    <section class="glass-card chart-card" aria-labelledby="chart-title">
+      <div class="card-head">
+        <h2 id="chart-title">Transactions per minute</h2>
+        <span class="state-pill" aria-hidden="true"><span class="state-dot"></span><span class="state-text"></span></span>
+      </div>
+
+      <svg class="spark-svg" data-ref="svg" viewBox="0 0 600 170" role="img" aria-label="Transaction volume sparkline, no samples yet." focusable="false">
+        <defs>
+          <linearGradient id="spark-area-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--spark-line)" stop-opacity="0.45" />
+            <stop offset="100%" stop-color="var(--spark-line)" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <line class="grid-line" x1="0" y1="43" x2="600" y2="43" />
+        <line class="grid-line" x1="0" y1="85" x2="600" y2="85" />
+        <line class="grid-line" x1="0" y1="128" x2="600" y2="128" />
+        <path class="spark-area" data-ref="area" d="" fill="url(#spark-area-fill)" />
+        <path class="spark-line" data-ref="line" d="" fill="none" />
+        <g data-ref="markers"></g>
+      </svg>
+
+      <p class="status-line" data-ref="status" role="status" aria-live="polite" aria-atomic="true">Stream ready.</p>
+      <p class="motion-note" data-ref="note" hidden>Reduced motion is on, so the stream starts paused. Use Step to add a sample, or Resume to stream.</p>
+
+      <div class="controls">
+        <button type="button" class="btn btn-primary" data-ref="toggle" aria-pressed="false">Pause volume stream</button>
+        <button type="button" class="btn" data-ref="step">Step</button>
+        <button type="button" class="btn btn-alert" data-ref="spike">Inject volume burst</button>
+        <label class="threshold">
+          <span>Anomaly threshold</span>
+          <input type="range" data-ref="threshold" min="2" max="6" step="0.5" value="4" />
+          <output data-ref="threshold-out" aria-live="off">4.0 sigma</output>
+        </label>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Transaction window statistics">
+      <div class="glass-card stat"><span class="stat-label">Latest</span><strong data-ref="stat-latest">0</strong><span class="stat-unit">tx/min</span></div>
+      <div class="glass-card stat"><span class="stat-label">Min</span><strong data-ref="stat-min">0</strong><span class="stat-unit">tx/min</span></div>
+      <div class="glass-card stat"><span class="stat-label">Max</span><strong data-ref="stat-max">0</strong><span class="stat-unit">tx/min</span></div>
+      <div class="glass-card stat"><span class="stat-label">Average</span><strong data-ref="stat-avg">0</strong><span class="stat-unit">tx/min</span></div>
+      <div class="glass-card stat stat-alert"><span class="stat-label">Anomalies</span><strong data-ref="stat-anomalies">0</strong><span class="stat-unit">in window</span></div>
+    </section>
+
+    <section class="glass-card log-card" aria-labelledby="log-title">
+      <h2 id="log-title">Flagged readings</h2>
+      <ol class="anomaly-log" data-ref="log"><li class="log-empty">No unusual volume in the current window.</li></ol>
+      <p class="fine-print">Demo data is a seeded simulation of settled transactions per minute on ApexVault. A reading is flagged when it sits more than the chosen number of standard deviations from the previous 60 readings, by z-score or by median absolute deviation. The default threshold is 4 sigma and the first 12 readings are warm-up.</p>
+    </section>
+  </main>
+</body>
+</html>
