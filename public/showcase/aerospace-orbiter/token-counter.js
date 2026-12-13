@@ -3,6 +3,12 @@ const PIECE = / ?\p{L}[\p{L}\p{M}']*| ?\p{N}{1,3}| ?[^\s\p{L}\p{M}\p{N}]|\s+/gu;
 // Scripts written without spaces tend to cost about one token per character.
 const DENSE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
 
+const SAMPLE_PRESETS = {
+  uplink: 'Telemetry check: apogee burn complete, altitude 35786 km.',
+  burn: 'ORBITER-X BURN PLAN // Stage-2 ignition T+00:14:22, delta-v 2410 m/s, inclination 28.5 deg, RCS nominal.',
+  anomaly: 'CAUTION: Star tracker B thermal drift +1.8 C above baseline; switching attitude reference to IMU-2.'
+};
+
 export class AerospaceOrbiterTokenAnalyzer {
   // A BPE-like approximation: long words are split into chunks of about four letters.
   tokenize(text) {
@@ -50,6 +56,22 @@ export class AerospaceOrbiterTokenAnalyzer {
     }
     return [...counts].sort((a, b) => b[1] - a[1]).slice(0, limit);
   }
+
+  getTokenDensity(text) {
+    const tokens = this.estimateTokens(text);
+    const words = this.getWordCount(text);
+    const characters = this.getCharacterCount(text);
+    const bytes = this.calculateByteSize(text);
+    return {
+      tokens,
+      words,
+      characters,
+      bytes,
+      charsPerToken: tokens > 0 ? Number((characters / tokens).toFixed(2)) : 0,
+      tokensPerWord: words > 0 ? Number((tokens / words).toFixed(2)) : 0,
+      bytesPerToken: tokens > 0 ? Number((bytes / tokens).toFixed(2)) : 0
+    };
+  }
 }
 
 if (typeof document !== 'undefined') {
@@ -57,32 +79,74 @@ if (typeof document !== 'undefined') {
   const $ = (id) => document.getElementById(id);
   const PILL_LIMIT = 600;
 
-  const element = (tag, text) => {
+  const element = (tag, text, className) => {
     const node = document.createElement(tag);
-    node.textContent = text;
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
     return node;
   };
 
   const render = () => {
     const text = $('text').value;
     const tokens = analyzer.tokenize(text);
+    const density = analyzer.getTokenDensity(text);
     const budget = Number($('budget').value);
-    $('tokens').textContent = tokens.length;
-    $('words').textContent = analyzer.getWordCount(text);
-    $('characters').textContent = analyzer.getCharacterCount(text);
-    $('bytes').textContent = analyzer.calculateByteSize(text);
 
-    const used = budget > 0 ? tokens.length / budget : 0;
-    $('tokens').closest('div').dataset.level = used > 1 ? 'over' : used > 0.8 ? 'near' : 'ok';
-    $('warning').textContent = used > 1 ? 'Over the token budget.' : used > 0.8 ? 'Close to the token budget.' : '';
+    $('tokens').textContent = density.tokens;
+    $('words').textContent = density.words;
+    $('characters').textContent = density.characters;
+    $('bytes').textContent = density.bytes;
+    $('chars-per-token').textContent = density.charsPerToken.toFixed(2);
+    $('tokens-per-word').textContent = density.tokensPerWord.toFixed(2);
+    $('bytes-per-token').textContent = density.bytesPerToken.toFixed(2);
+
+    const used = budget > 0 ? density.tokens / budget : 0;
+    const level = used > 1 ? 'over' : used > 0.8 ? 'near' : 'ok';
+    $('tokens').closest('div').dataset.level = level;
+    $('budget-bar').dataset.level = level;
+    $('budget-bar').style.width = `${Math.min(used * 100, 100).toFixed(1)}%`;
+    $('budget-pct').textContent = budget > 0 ? `${Math.round(used * 100)}% of budget` : 'No budget';
+
+    const warning = $('warning');
+    warning.dataset.level = level;
+    warning.textContent = used > 1 ? 'Over the token budget.' : used > 0.8 ? 'Close to the token budget.' : '';
 
     const pills = tokens.slice(0, PILL_LIMIT).map((token) => element('span', token.replace(/\n/g, '↵')));
     if (tokens.length > PILL_LIMIT) pills.push(element('em', `and ${tokens.length - PILL_LIMIT} more`));
     $('pills').replaceChildren(...pills);
+
+    const freq = analyzer.getCharacterFrequency(text);
+    const maxCount = freq.length > 0 ? freq[0][1] : 1;
     $('frequency').replaceChildren(
-      ...analyzer.getCharacterFrequency(text).map(([char, count]) => element('li', `${char} × ${count}`)),
+      ...freq.map(([char, count]) => {
+        const item = document.createElement('li');
+        const bar = element('span', '', 'freq-bar');
+        bar.style.width = `${Math.round((count / maxCount) * 100)}%`;
+        item.append(
+          bar,
+          element('span', char, 'freq-char'),
+          element('span', `× ${count}`, 'freq-count')
+        );
+        return item;
+      })
     );
   };
+
+  document.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const sample = SAMPLE_PRESETS[btn.dataset.preset];
+      if (sample !== undefined) {
+        $('text').value = sample;
+        render();
+      }
+    });
+  });
+
+  $('clear-btn')?.addEventListener('click', () => {
+    $('text').value = '';
+    render();
+    $('text').focus();
+  });
 
   $('text').addEventListener('input', render);
   $('budget').addEventListener('input', render);
