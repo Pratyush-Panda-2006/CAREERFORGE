@@ -30,13 +30,13 @@ const WEEKDAY_NAMES = [
     'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
 ];
 
-function escapeHtml(value) {
+export function escapeHtml(value) {
     return String(value)
-        .replaceAll('&', '&')
-        .replaceAll('<', '<')
-        .replaceAll('>', '>')
-        .replaceAll('"', '"')
-        .replaceAll("'", ''');
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
 }
 
 function parseTokenValue(raw, spec) {
@@ -55,7 +55,7 @@ function parseTokenValue(raw, spec) {
     return num;
 }
 
-function parseField(fieldStr, spec) {
+export function parseField(fieldStr, spec) {
     const trimmed = String(fieldStr || '').trim();
     if (!trimmed) {
         throw new Error(`Missing ${spec.name} field.`);
@@ -65,10 +65,11 @@ function parseField(fieldStr, spec) {
     const segments = trimmed.split(',');
 
     for (const segment of segments) {
-        const [rangePart, stepPart] = segment.split('/');
-        if (segment.split('/').length > 2) {
+        const split = segment.split('/');
+        if (split.length > 2) {
             throw new Error(`Invalid step syntax "${segment}" in ${spec.name}.`);
         }
+        const [rangePart, stepPart] = split;
 
         const step = stepPart !== undefined ? Number(stepPart) : 1;
         if (!Number.isInteger(step) || step <= 0) {
@@ -204,39 +205,62 @@ if (typeof document !== 'undefined') {
             month: document.getElementById('cron-month'),
             weekday: document.getElementById('cron-weekday'),
         };
+        const fieldKeys = ['minute', 'hour', 'day', 'month', 'weekday'];
         const presetSelectEl = document.getElementById('cron-preset');
         const tokenPillsEl = document.getElementById('cron-token-pills');
         const summaryEl = document.getElementById('human-explanation');
         const errorEl = document.getElementById('cron-error');
         const nextRunsEl = document.getElementById('next-runs-list');
+        const copyBtn = document.getElementById('copy-cron-btn');
 
         if (!inputs.minute || !summaryEl || !nextRunsEl) return;
 
         const parser = new BiotechGenomicsCronParser();
+        let copyTimer = null;
 
         function getCronString() {
-            return [
-                inputs.minute.value.trim() || '*',
-                inputs.hour.value.trim() || '*',
-                inputs.day.value.trim() || '*',
-                inputs.month.value.trim() || '*',
-                inputs.weekday.value.trim() || '*',
-            ].join(' ');
+            return fieldKeys
+                .map((key) => inputs[key]?.value.trim() || '*')
+                .join(' ');
+        }
+
+        function renderTokenPills(parts) {
+            if (!tokenPillsEl) return;
+            const labels = ['Minute', 'Hour', 'Day', 'Month', 'Weekday'];
+            tokenPillsEl.replaceChildren(
+                ...parts.map((token, idx) => {
+                    const pill = document.createElement('span');
+                    pill.className = 'token-pill';
+                    const em = document.createElement('em');
+                    em.textContent = labels[idx];
+                    const code = document.createElement('code');
+                    code.textContent = token;
+                    pill.append(em, code);
+                    return pill;
+                })
+            );
+        }
+
+        function highlightInvalidFields(parts) {
+            fieldKeys.forEach((key, idx) => {
+                const inputEl = inputs[key];
+                if (!inputEl) return;
+                try {
+                    parseField(parts[idx], FIELD_SPECS[idx]);
+                    inputEl.classList.remove('is-invalid');
+                    inputEl.removeAttribute('aria-invalid');
+                } catch {
+                    inputEl.classList.add('is-invalid');
+                    inputEl.setAttribute('aria-invalid', 'true');
+                }
+            });
         }
 
         function render() {
             const cronStr = getCronString();
             const parts = cronStr.split(' ');
-            const labels = ['Minute', 'Hour', 'Day', 'Month', 'Weekday'];
-
-            if (tokenPillsEl) {
-                tokenPillsEl.innerHTML = parts
-                    .map(
-                        (token, idx) =>
-                            `<span class="token-pill"><em>${labels[idx]}</em><code>${escapeHtml(token)}</code></span>`
-                    )
-                    .join('');
-            }
+            renderTokenPills(parts);
+            highlightInvalidFields(parts);
 
             try {
                 const explanation = parser.toHumanReadable(cronStr);
@@ -247,11 +271,23 @@ if (typeof document !== 'undefined') {
                 summaryEl.classList.remove('is-error');
 
                 if (nextDates.length === 0) {
-                    nextRunsEl.innerHTML = '<li class="empty-runs">No matching runs found within the next 2 years.</li>';
+                    const emptyLi = document.createElement('li');
+                    emptyLi.className = 'empty-runs';
+                    emptyLi.textContent = 'No matching runs found within the next 2 years.';
+                    nextRunsEl.replaceChildren(emptyLi);
                 } else {
-                    nextRunsEl.innerHTML = nextDates
-                        .map((date, idx) => {
-                            const formatted = date.toLocaleString([], {
+                    nextRunsEl.replaceChildren(
+                        ...nextDates.map((date, idx) => {
+                            const li = document.createElement('li');
+                            li.className = 'run-item';
+
+                            const indexSpan = document.createElement('span');
+                            indexSpan.className = 'run-index';
+                            indexSpan.textContent = `#${idx + 1}`;
+
+                            const timeEl = document.createElement('time');
+                            timeEl.dateTime = date.toISOString();
+                            timeEl.textContent = date.toLocaleString([], {
                                 weekday: 'short',
                                 year: 'numeric',
                                 month: 'short',
@@ -259,19 +295,17 @@ if (typeof document !== 'undefined') {
                                 hour: '2-digit',
                                 minute: '2-digit',
                             });
-                            return `
-                <li class="run-item">
-                  <span class="run-index">#${idx + 1}</span>
-                  <time datetime="${date.toISOString()}">${escapeHtml(formatted)}</time>
-                </li>`;
+
+                            li.append(indexSpan, timeEl);
+                            return li;
                         })
-                        .join('');
+                    );
                 }
             } catch (err) {
                 if (errorEl) errorEl.textContent = err.message;
                 summaryEl.textContent = 'Invalid cron expression — check highlighted field syntax.';
                 summaryEl.classList.add('is-error');
-                nextRunsEl.innerHTML = '';
+                nextRunsEl.replaceChildren();
             }
         }
 
@@ -288,6 +322,21 @@ if (typeof document !== 'undefined') {
             inputs.month.value = mo;
             inputs.weekday.value = w;
             render();
+        });
+
+        copyBtn?.addEventListener('click', async () => {
+            const cronStr = getCronString();
+            try {
+                await navigator.clipboard?.writeText(cronStr);
+                copyBtn.textContent = 'Copied!';
+                if (copyTimer) clearTimeout(copyTimer);
+                copyTimer = setTimeout(() => {
+                    copyBtn.textContent = 'Copy Expression';
+                    copyTimer = null;
+                }, 1800);
+            } catch {
+                // Ignore clipboard denial in restricted environments.
+            }
         });
 
         render();
