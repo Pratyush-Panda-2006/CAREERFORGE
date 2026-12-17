@@ -1,0 +1,174 @@
+:root {
+  --dpst-bg: #0d1117;
+  --dpst-card: rgba(22, 27, 34, 0.72);
+  --dpst-border: #30363d;
+  --dpst-accent: #3fb950;
+  --dpst-accent-bright: #56d364;
+  --dpst-text: #c9d1d9;
+  --dpst-muted: #8b949e;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--dpst-bg);
+  color: var(--dpst-text);
+  font-family: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92rem;
+  line-height: 1.7;
+}
+
+.dpst-page {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 32px 20px 48px;
+}
+
+.dpst-back {
+  color: var(--dpst-accent-bright);
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+.dpst-back:hover { text-decoration: underline; }
+
+.dpst-eyebrow {
+  margin: 24px 0 4px;
+  color: var(--dpst-accent);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+}
+
+.dpst-title {
+  margin: 0 0 8px;
+  color: #f0f6fc;
+  font-size: clamp(1.25rem, 3.6vw, 1.7rem);
+  line-height: 1.3;
+}
+
+.dpst-lede {
+  margin: 0 0 20px;
+  color: var(--dpst-muted);
+}
+
+/* The stage holds the scrollable case study and the floating button over its corner. */
+.dpst-stage {
+  position: relative;
+}
+
+.dpst-viewport {
+  height: min(60vh, 460px);
+  overflow-y: auto;
+  padding: 12px 20px;
+  background: var(--dpst-card);
+  border: 1px solid var(--dpst-border);
+  border-radius: 10px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.dpst-viewport:focus-visible {
+  outline: 2px solid var(--dpst-accent-bright);
+  outline-offset: 2px;
+}
+
+.dpst-article h2 {
+  margin: 24px 0 8px;
+  font-size: 1rem;
+  color: var(--dpst-accent-bright);
+}
+
+.dpst-article p {
+  margin: 0 0 12px;
+}
+
+/* Leave room at the end so the floating button never covers the last line. */
+.dpst-article {
+  padding-bottom: 56px;
+}
+
+/* Floating button: hidden until the viewport has scrolled past the threshold. */
+.dpst-fab {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: var(--dpst-text);
+  background: rgba(13, 17, 23, 0.78);
+  box-shadow: 0 6px 20px rgba(1, 4, 9, 0.6), 0 0 0 1px var(--dpst-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px) scale(0.9);
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s, box-shadow 0.2s ease;
+}
+
+.dpst-fab.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition-delay: 0s;
+}
+
+.dpst-fab:hover {
+  box-shadow: 0 8px 22px rgba(1, 4, 9, 0.7), 0 0 0 1px var(--dpst-accent);
+}
+
+.dpst-fab:focus-visible {
+  outline: 2px solid var(--dpst-accent-bright);
+  outline-offset: 3px;
+}
+
+.dpst-ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.dpst-ring-track,
+.dpst-ring-fill {
+  fill: none;
+  stroke-width: 3;
+}
+
+.dpst-ring-track {
+  stroke: rgba(139, 148, 158, 0.25);
+}
+
+.dpst-ring-fill {
+  stroke: var(--dpst-accent-bright);
+  stroke-linecap: round;
+  /* 2 * pi * 18, so the ring is empty before the script runs. */
+  stroke-dasharray: 113.1;
+  stroke-dashoffset: 113.1;
+  transition: stroke-dashoffset 0.1s linear;
+}
+
+.dpst-arrow {
+  position: relative;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+@media (max-width: 480px) {
+  .dpst-page { padding: 20px 14px 32px; }
+  .dpst-viewport { padding: 10px 14px; }
+  .dpst-fab { right: 12px; bottom: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dpst-fab,
+  .dpst-ring-fill {
+    transition: none;
+  }
+  .dpst-fab { transform: none; }
+}
