@@ -113,6 +113,16 @@ async function listAllPrFiles(prNumber) {
   return allFiles;
 }
 
+async function getPassingCheckCount(sha) {
+  try {
+    const data = await ghRequest(`/repos/${owner}/${repo}/commits/${sha}/check-runs?per_page=100`);
+    const runs = Array.isArray(data.check_runs) ? data.check_runs : [];
+    return runs.filter(c => c.conclusion === "success").length;
+  } catch {
+    return 0;
+  }
+}
+
 async function ensurePrLabels(pr, issueNumbers) {
   const currentLabels = new Set(
     (pr.labels || [])
@@ -289,7 +299,16 @@ async function run() {
     }
 
     if (isDryRun || !token) {
-      console.log(`[DRY-RUN] PR #${pr.number} (${pr.title}) is eligible for squash merge.`);
+      const passedChecks = await getPassingCheckCount(pr.head.sha);
+      console.log(`[DRY-RUN] PR #${pr.number} (${pr.title}) | passedChecks=${passedChecks}`);
+      continue;
+    }
+
+    // Require more than 5 passing checks before merging
+    const passedChecks = await getPassingCheckCount(pr.head.sha);
+    if (passedChecks <= 5) {
+      console.log(`⏭️ PR #${pr.number}: only ${passedChecks} passing check(s) (requires > 5), skipping.`);
+      skippedCount++;
       continue;
     }
 
@@ -306,11 +325,11 @@ async function run() {
             commit_title: `${pr.title} (#${pr.number})`
           })
         });
-        console.log(`✅ Merged PR #${pr.number}: ${pr.title}`);
+        console.log(`✅ Merged PR #${pr.number} (${passedChecks} checks passed): ${pr.title}`);
         mergedCount++;
         mergedThisPr = true;
         await closeLinkedIssues(pr, issueNumbers);
-        await new Promise(r => setTimeout(r, 1500));
+        await new Promise(r => setTimeout(r, 3000));
         break;
       } catch (err) {
         lastMergeErr = err;
