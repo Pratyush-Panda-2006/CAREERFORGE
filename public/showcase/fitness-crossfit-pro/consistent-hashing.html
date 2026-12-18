@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fitness Crossfit Pro - Consistent Hashing Ring</title>
+  <meta name="description" content="Consistent hashing ring with virtual nodes and a live key rebalance visualizer.">
+  <link rel="stylesheet" href="consistent-hashing.css">
+</head>
+<body>
+  <a class="skip" href="#controls">Skip to controls</a>
+  <header class="page-head">
+    <p class="eyebrow">Fitness Crossfit Pro / Core engine</p>
+    <h1>Consistent hashing ring</h1>
+    <p class="lede">Route athlete sessions across gym servers with virtual nodes. Add or remove a node and watch how few keys have to move.</p>
+  </header>
+
+  <main class="layout">
+    <section class="panel ring-panel" aria-labelledby="ring-title">
+      <h2 id="ring-title">Hash ring</h2>
+      <svg id="ring-svg" viewBox="0 0 400 400" role="img" aria-label="Circular hash ring showing virtual node positions and sample keys colored by owning node"></svg>
+      <ul id="legend" class="legend" aria-label="Node colors"></ul>
+      <p id="migration-badge" class="badge" role="status">No change yet</p>
+      <p id="migration-note" class="note"></p>
+    </section>
+
+    <div class="side">
+      <section id="controls" class="panel" aria-labelledby="ctl-title" tabindex="-1">
+        <h2 id="ctl-title">Nodes</h2>
+        <div class="field">
+          <label for="node-name">Node name</label>
+          <input id="node-name" type="text" maxlength="24" placeholder="Auto-named if empty" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="vnode-slider">Virtual nodes per node: <output id="vnode-value" for="vnode-slider">100</output></label>
+          <input id="vnode-slider" type="range" min="1" max="300" step="1" value="100">
+        </div>
+        <div class="row">
+          <button id="add-node" type="button" class="btn btn-primary">Add node</button>
+          <button id="rebuild-all" type="button" class="btn">Apply to all nodes</button>
+          <button id="reset-ring" type="button" class="btn">Reset</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="lookup-title">
+        <h2 id="lookup-title">Key lookup</h2>
+        <div class="field">
+          <label for="lookup-key">Key</label>
+          <input id="lookup-key" type="text" placeholder="athlete:42" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="replica-count">Replicas</label>
+          <select id="replica-count">
+            <option value="1">1 (primary only)</option>
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+          </select>
+        </div>
+        <p id="lookup-result" class="note" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <section class="panel table-panel" aria-labelledby="dist-title">
+      <h2 id="dist-title">Key distribution</h2>
+      <p id="balance-stats" class="note" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table>
+          <caption class="sr-only">Keys owned by each node</caption>
+          <thead>
+            <tr><th scope="col">Node</th><th scope="col">Vnodes</th><th scope="col">Keys</th><th scope="col">Share</th><th scope="col">Action</th></tr>
+          </thead>
+          <tbody id="dist-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="consistent-hashing.js"></script>
+</body>
+</html>
