@@ -56,3 +56,19 @@ test('parses JSON and names the input that is broken', () => {
   assert.deepEqual(validator.parseJson('[1]'), { value: [1] });
   assert.match(validator.parseJson('{\n"a": 1,\n}', 'Payload').error, /^Payload syntax error( on line 3)?:/);
 });
+
+test('validates numeric bounds, string length constraints, and formats JSON', () => {
+  const validator = new FintechVaultSchemaValidator();
+  const bounded = {
+    type: 'object',
+    properties: {
+      code: { type: 'string', minLength: 3, maxLength: 6 },
+      score: { type: 'number', minimum: 0, maximum: 100 },
+    },
+  };
+  assert.equal(validator.validate(bounded, { code: 'MOD', score: 95 }).valid, true);
+  assert.equal(validator.validate(bounded, { code: 'X', score: 150 }).valid, false);
+  assert.equal(validator.formatValidationErrors().length, 2);
+  assert.equal(validator.formatJson('{"a":1}'), '{\n  "a": 1\n}');
+  assert.equal(validator.formatJson('{bad'), null);
+});
