@@ -122,3 +122,11 @@ test('tree helpers map hashes to nodes and back', () => {
   assert.equal(findPath(MISSION_TREE, ['missions', 'nope']), null);
   assert.equal(pathUrl(['telemetry', 'thermal']), '#/telemetry/thermal');
 });
+
+test('getBreadcrumbSummary reports current trail depth and formatted path', () => {
+  const nav = new AerospaceOrbiterBreadcrumbNav();
+  nav.pushRoute('Section', '#section');
+  const info = nav.getBreadcrumbSummary();
+  assert.equal(info.depth, nav.trail.length);
+  assert.ok(info.summary.includes('Section'));
+});
