@@ -1,0 +1,71 @@
+/* Agritech Precision Farming - satellite vs NDVI comparator. Tokens mirror styles.css (--bg-color, --card-bg, --card-border, --accent, --text-main, --text-muted). */
+:root {
+  --bg-color: #090a0f;
+  --card-bg: rgba(255, 255, 255, 0.04);
+  --card-border: rgba(255, 255, 255, 0.1);
+  --accent: #15803d;
+  --accent-bright: #4ade80;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg-color); color: var(--text-main); font-family: var(--font-sans); min-height: 100vh; }
+.cmp-page { max-width: 980px; margin: 0 auto; padding: 30px 20px 48px; }
+.cmp-eyebrow { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-bright); }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-bright); box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6); animation: cmp-pulse 2s infinite; }
+@keyframes cmp-pulse { 70% { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); } 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); } }
+.cmp-head h1 { margin: 0 0 10px; font-size: clamp(1.3rem, 4.5vw, 1.95rem); letter-spacing: -0.02em; line-height: 1.2; }
+.cmp-lede { color: var(--text-muted); line-height: 1.65; font-size: 0.94rem; max-width: 66ch; margin: 0 0 20px; }
+
+.cmp-toolbar { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; margin-bottom: 12px; }
+.cmp-group { display: inline-flex; border: 1px solid var(--card-border); border-radius: 8px; background: var(--card-bg); overflow: hidden; }
+.cmp-btn { font: inherit; font-size: 0.78rem; font-weight: 500; color: var(--text-muted); background: transparent; border: 0; border-right: 1px solid var(--card-border); padding: 8px 12px; min-height: 36px; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.cmp-btn:last-child { border-right: 0; }
+.cmp-btn:hover { color: var(--text-main); }
+.cmp-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.cmp-check { font-size: 0.78rem; color: var(--text-muted); display: inline-flex; gap: 6px; align-items: center; }
+.cmp-check input { accent-color: var(--accent); }
+.cmp-btn:focus-visible, .cmp-handle:focus-visible, .cmp-check input:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+
+.cmp-status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-bottom: 10px; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.cmp-readout { font-weight: 600; }
+.cmp-stats { color: var(--accent-bright); }
+
+.cmp-frame { --frame-width: 100%; width: var(--frame-width); max-width: 100%; margin: 0 auto; transition: width 0.3s ease; }
+.cmp-stage { --split: 50%; position: relative; height: 420px; border: 1px solid var(--card-border); border-radius: 12px; overflow: hidden; user-select: none; -webkit-user-select: none; cursor: ew-resize; touch-action: pan-y; background: #07110a; }
+.cmp-stage[data-orientation="vertical"] { cursor: ns-resize; touch-action: pan-x; }
+.cmp-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cmp-field { position: absolute; inset: 0; }
+.cmp-field > svg { display: block; width: 100%; height: 100%; }
+.cmp-before { clip-path: inset(0 calc(100% - var(--split)) 0 0); transition: clip-path 0.2s ease-out; }
+.cmp-stage[data-orientation="vertical"] .cmp-before { clip-path: inset(0 0 calc(100% - var(--split)) 0); }
+.cmp-stage.is-dragging .cmp-before, .cmp-stage.is-dragging .cmp-divider { transition: none; }
+
+.cmp-tag { position: absolute; bottom: 10px; z-index: 1; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: 4px; }
+.cmp-tag-before { left: 10px; background: rgba(0, 0, 0, 0.6); color: #e7e5e4; border: 1px solid rgba(255, 255, 255, 0.35); }
+.cmp-tag-after { right: 10px; background: rgba(0, 0, 0, 0.6); color: var(--accent-bright); border: 1px solid var(--accent-bright); }
+.cmp-stage[data-orientation="vertical"] .cmp-tag-before { bottom: auto; top: 10px; }
+
+.cmp-divider { position: absolute; top: 0; bottom: 0; left: var(--split); width: 2px; margin-left: -1px; background: var(--accent-bright); box-shadow: 0 0 10px 2px rgba(74, 222, 128, 0.7); pointer-events: none; transition: left 0.2s ease-out; }
+.cmp-stage[data-orientation="vertical"] .cmp-divider { top: var(--split); bottom: auto; left: 0; right: 0; width: auto; height: 2px; margin: -1px 0 0; transition: top 0.2s ease-out; }
+.cmp-handle { position: absolute; top: 50%; left: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 50% 50% 50% 8px; transform: rotate(-45deg); display: grid; place-items: center; color: #052e16; background: var(--accent-bright); border: 2px solid #fff; box-shadow: 0 0 16px 3px rgba(74, 222, 128, 0.7); pointer-events: auto; cursor: grab; touch-action: none; }
+.cmp-handle svg { transform: rotate(45deg); }
+.cmp-stage[data-orientation="vertical"] .cmp-handle svg { transform: rotate(135deg); }
+.cmp-stage.is-dragging .cmp-handle { cursor: grabbing; }
+
+.cmp-legend { display: flex; align-items: center; gap: 10px; margin: 14px auto 0; font-size: 0.72rem; color: var(--text-muted); }
+.cmp-ramp { flex: 1; height: 10px; border-radius: 999px; background: linear-gradient(90deg, #7f1d1d, #b91c1c 12%, #f97316 28%, #facc15 42%, #a3e635 58%, #16a34a 78%, #14532d); }
+.cmp-help { color: var(--text-muted); font-size: 0.8rem; line-height: 1.9; margin-top: 16px; }
+kbd { font-family: inherit; font-size: 0.72rem; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 4px; padding: 1px 5px; }
+
+@media (max-width: 520px) {
+  .cmp-page { padding: 20px 14px 36px; }
+  .cmp-stage { height: 380px; }
+  .cmp-group { flex-wrap: wrap; }
+  .cmp-legend { font-size: 0.66rem; gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmp-before, .cmp-divider, .cmp-frame, .cmp-btn { transition: none !important; }
+  .pulse { animation: none; }
+}
