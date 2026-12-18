@@ -3,6 +3,164 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>MICRO-IMPACT // Regex-to-NFA/DFA State Machine Compiler &amp; Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="finite-automaton.css" />
+</head>
+<body>
+  <header class="glass-nav">
+    <a class="brand" href="index.html">
+      <span aria-hidden="true">⚡</span>
+      <span>MICRO-IMPACT</span>
+    </a>
+    <div class="nav-meta">
+      <span class="badge">FORMAL VERIFICATION ENGINE</span>
+      <span class="badge badge-secondary">THOMPSON NFA · POWERSET DFA</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">Charity Microloans // Token &amp; Reference Validator</p>
+      <h1>Regex-to-NFA/DFA State Machine Compiler</h1>
+      <p>
+        Compile formal regular expressions into Thompson NFAs with epsilon transitions, determinize via powerset subset construction, and step character-by-character through state transitions.
+      </p>
+    </section>
+
+    <section class="panel control-panel" aria-labelledby="compiler-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="compiler-heading">Compiler &amp; Step-by-Step Debugger</h2>
+          <p id="automaton-stats" class="stats-line">Ready to compile pattern…</p>
+        </div>
+        <div class="mode-switch" role="group" aria-label="Automaton graph view mode">
+          <button type="button" class="mode-btn is-selected" data-view-mode="dfa" aria-pressed="true">DFA (Powerset)</button>
+          <button type="button" class="mode-btn" data-view-mode="nfa" aria-pressed="false">NFA (Thompson ε)</button>
+        </div>
+      </div>
+
+      <div class="preset-bar" aria-label="Microloan domain regex presets">
+        <span class="preset-label">Presets:</span>
+        <button type="button" class="preset-chip" data-preset-pattern="LN-[0-9]+" data-preset-sample="LN-4821">Loan ID (LN-[0-9]+)</button>
+        <button type="button" class="preset-chip" data-preset-pattern="(USD|KES)-[0-9]+" data-preset-sample="KES-500">Currency ((USD|KES)-[0-9]+)</button>
+        <button type="button" class="preset-chip" data-preset-pattern="V(OUCH)?-(OK|PASS)" data-preset-sample="VOUCH-OK">Vouch Token (V(OUCH)?-(OK|PASS))</button>
+        <button type="button" class="preset-chip" data-preset-pattern="a(b|c)*d" data-preset-sample="abcbcd">Kleene Star (a(b|c)*d)</button>
+        <button type="button" class="preset-chip" data-preset-pattern="(0|1)*1(0|1)" data-preset-sample="0110">NFA Subset ((0|1)*1(0|1))</button>
+      </div>
+
+      <div class="inputs-grid">
+        <div class="field">
+          <label for="regex-input">Regular Expression Pattern</label>
+          <div class="input-action-row">
+            <input
+              id="regex-input"
+              type="text"
+              value="LN-[0-9]+"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="e.g. a(b|c)*d or LN-[0-9]+"
+            />
+            <button type="button" id="compile-btn" class="btn btn-primary">Compile Regex</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="test-string-input">Candidate Test String</label>
+          <input
+            id="test-string-input"
+            type="text"
+            value="LN-4821"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="Enter string to validate character-by-character"
+          />
+        </div>
+      </div>
+
+      <p id="compile-error" class="error-banner" role="alert" hidden></p>
+
+      <div class="debugger-bar">
+        <div class="debugger-buttons">
+          <button type="button" id="step-btn" class="btn btn-primary">Step Char →</button>
+          <button type="button" id="autoplay-btn" class="btn btn-secondary" aria-pressed="false">Auto-Play</button>
+          <button type="button" id="simulate-btn" class="btn btn-secondary">Simulate All</button>
+          <button type="button" id="reset-btn" class="btn btn-ghost">Reset</button>
+        </div>
+        <div class="tape-wrapper" aria-label="Character input tape">
+          <span class="tape-label">Input Tape:</span>
+          <div id="char-tape" class="char-tape"></div>
+        </div>
+      </div>
+
+      <div id="outcome-banner" class="outcome-banner" data-outcome="ready" role="status" aria-live="polite">
+        <div class="outcome-indicator" aria-hidden="true"></div>
+        <div class="outcome-copy">
+          <strong id="outcome-title">Ready to Step</strong>
+          <p id="outcome-detail">Compile a pattern and step through input characters.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel diagram-panel" aria-labelledby="diagram-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="diagram-heading">Interactive State Transition Diagram</h2>
+          <p class="panel-sub">Double circle indicates accepting state. Pulsing emerald halo marks active state(s).</p>
+        </div>
+        <div class="legend" aria-label="Diagram legend">
+          <span class="legend-item"><span class="dot dot-active"></span> Active</span>
+          <span class="legend-item"><span class="dot dot-accept"></span> Accepting</span>
+          <span class="legend-item"><span class="line-sample line-epsilon"></span> ε-Transition</span>
+        </div>
+      </div>
+
+      <div class="diagram-viewport">
+        <svg id="automaton-svg" role="img" aria-label="Finite Automaton State Transition Diagram"></svg>
+      </div>
+    </section>
+
+    <section class="details-grid">
+      <section class="panel" aria-labelledby="table-heading">
+        <h2 id="table-heading">DFA Transition Table</h2>
+        <p class="panel-sub">Powerset subset states mapped to Thompson NFA closures.</p>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead id="transition-thead"></thead>
+            <tbody id="transition-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="trace-heading">
+        <h2 id="trace-heading">Step-by-Step Execution Trace</h2>
+        <p class="panel-sub">Newest character transition appears at the top.</p>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Step</th>
+                <th scope="col">Char</th>
+                <th scope="col">DFA Transition</th>
+                <th scope="col">NFA Closure</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="trace-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 · Charity Microloans Formal Automaton Module</p>
+  </footer>
+
+
   <title>Regex to NFA/DFA State Machine Compiler — Charity Microloans (MICRO-IMPACT)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -137,6 +295,7 @@
       </aside>
     </div>
   </main>
+
 
   <script type="module" src="finite-automaton.js"></script>
 </body>
