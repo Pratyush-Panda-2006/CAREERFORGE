@@ -37,6 +37,48 @@ export class CybersecuritySentinelContrastAuditor {
   formatRatio(ratio) {
     return `${(Math.floor(ratio * 100) / 100).toFixed(2)}:1`;
   }
+
+  /** Returns a compliance summary object for a foreground/background hex pair. */
+  getComplianceSummary(fgHex, bgHex) {
+    const ratio = this.calculateRatio(fgHex, bgHex);
+    const checks = this.evaluateWcagCompliance(ratio);
+    const byId = Object.fromEntries(checks.map((c) => [c.id, c.passes]));
+    return {
+      ratio,
+      formatted: this.formatRatio(ratio),
+      aaNormal: Boolean(byId['aa-normal']),
+      aaaNormal: Boolean(byId['aaa-normal']),
+      aaLarge: Boolean(byId['aa-large']),
+      aaaLarge: Boolean(byId['aaa-large']),
+    };
+  }
+
+  /** Suggests the closest foreground hex along the black/white axis that reaches targetRatio. */
+  suggestAccessibleHex(fgHex, bgHex, targetRatio = 4.5) {
+    const current = this.normalizeHex(fgHex);
+    const bg = this.normalizeHex(bgHex);
+    if (this.calculateRatio(current, bg) >= targetRatio) return current;
+    const fgRgb = [1, 3, 5].map((i) => parseInt(current.slice(i, i + 2), 16));
+    const darkRatio = this.calculateRatio('#000000', bg);
+    const lightRatio = this.calculateRatio('#ffffff', bg);
+    const targetRgb = lightRatio >= darkRatio ? [255, 255, 255] : [0, 0, 0];
+    let best = targetRgb.map((v) => v.toString(16).padStart(2, '0')).join('');
+    let lo = 0;
+    let hi = 1;
+    for (let step = 0; step < 18; step += 1) {
+      const mid = (lo + hi) / 2;
+      const cand = fgRgb
+        .map((c, idx) => Math.round(c + (targetRgb[idx] - c) * mid).toString(16).padStart(2, '0'))
+        .join('');
+      if (this.calculateRatio(`#${cand}`, bg) >= targetRatio) {
+        best = cand;
+        hi = mid;
+      } else {
+        lo = mid;
+      }
+    }
+    return `#${best}`;
+  }
 }
 
 if (typeof document !== 'undefined') {
@@ -88,6 +130,16 @@ if (typeof document !== 'undefined') {
       [a.value, b.value] = [b.value, a.value];
     }
     render();
+  });
+  $('suggest-aa')?.addEventListener('click', () => {
+    try {
+      const fixed = auditor.suggestAccessibleHex($('fg-hex').value, $('bg-hex').value, 4.5);
+      $('fg-hex').value = fixed;
+      $('fg-picker').value = fixed;
+      render();
+    } catch {
+      // render() displays invalid hex input
+    }
   });
   render();
 }
