@@ -1,0 +1,234 @@
+/* Apex Dynamics build archive: virtual scroller. Tokens mirror styles.css (no external fonts). */
+:root {
+  --bg: #050505;
+  --panel: #0d0d10;
+  --red: #ef4444;
+  --red-soft: rgba(239, 68, 68, 0.14);
+  --red-line: rgba(239, 68, 68, 0.32);
+  --silver: #cbd5e1;
+  --amber: #f59e0b;
+  --muted: #9ca3af;
+  --line: rgba(255, 255, 255, 0.1);
+  --good: #4ade80;
+  --info: #60a5fa;
+  --display: Orbitron, 'Eurostile', 'Bank Gothic', 'Segoe UI', system-ui, sans-serif;
+  --body: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% -10%, rgba(239, 68, 68, 0.18), transparent 60%), var(--bg);
+  color: #fff;
+  font-family: var(--body);
+  line-height: 1.5;
+}
+
+.vs-page { width: min(1080px, 100%); margin: 0 auto; padding: 40px 20px 52px; }
+
+.vs-head { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--red-line); }
+.vs-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid var(--red-line);
+  border-radius: 2px;
+  background: var(--red-soft);
+  color: var(--red);
+  font-family: var(--display);
+  font-size: 0.7rem;
+  letter-spacing: 2.5px;
+  margin-bottom: 14px;
+}
+.vs-head h1 {
+  font-family: var(--display);
+  font-size: clamp(1.7rem, 5vw, 2.8rem);
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  line-height: 1.1;
+  margin-bottom: 12px;
+}
+.vs-lead { color: var(--muted); max-width: 66ch; }
+.vs-back { display: inline-block; margin-top: 10px; color: var(--red); font-size: 0.9rem; text-underline-offset: 3px; }
+
+.vs-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; margin-bottom: 16px; }
+.vs-field { display: flex; flex-direction: column; gap: 6px; }
+.vs-field label { font-family: var(--display); font-size: 0.68rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.vs-field select,
+.vs-field input {
+  height: 42px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  background: var(--panel);
+  color: #fff;
+  font: 600 1rem var(--body);
+}
+.vs-field select { min-width: 190px; }
+.vs-field input { width: 140px; }
+.vs-field input[aria-invalid="true"] { border-color: var(--red); }
+.vs-jump-row { display: flex; gap: 8px; }
+.vs-btn {
+  height: 42px;
+  padding: 0 20px;
+  border: 1px solid var(--red);
+  border-radius: 4px;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--display);
+  font-size: 0.78rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.vs-btn:hover { background: #dc2626; box-shadow: 0 0 20px rgba(239, 68, 68, 0.45); }
+.vs-hint { flex: 1 1 260px; color: var(--muted); font-size: 0.84rem; }
+
+:where(select, input, button, a, .vs-viewport):focus-visible { outline: 2px solid var(--silver); outline-offset: 2px; }
+
+/* Virtual viewport ------------------------------------------------- */
+.vs-viewport {
+  --row-h: 76px;
+  position: relative;
+  height: min(560px, 62vh);
+  min-height: 280px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  border: 1px solid var(--red-line);
+  border-left: 4px solid var(--red);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #0b0b0e, #070708);
+}
+.vs-spacer { position: relative; width: 100%; min-height: 1px; }
+
+.vs-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--row-h);
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 170px 150px 104px 92px;
+  align-items: center;
+  gap: 16px;
+  padding: 0 18px 0 16px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  will-change: transform;
+}
+.vs-row[hidden] { display: none; }
+.vs-row:hover { background: rgba(255, 255, 255, 0.04); }
+.vs-row.is-active { background: var(--red-soft); box-shadow: inset 0 -2px 0 var(--red); }
+.vs-viewport:focus-visible .vs-row.is-active { box-shadow: inset 0 -2px 0 var(--red), inset 0 0 0 1px var(--silver); }
+.vs-row[aria-selected="true"] .vs-id::after { content: '  FLAGGED'; color: var(--amber); letter-spacing: 1.5px; }
+.vs-row.is-landed { animation: vs-land 1.1s ease-out; }
+@keyframes vs-land {
+  0% { background: rgba(239, 68, 68, 0.5); }
+  100% { background: var(--red-soft); }
+}
+
+.vs-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.55), transparent 38%), var(--paint, var(--red));
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--paint, #ef4444) 45%, transparent);
+}
+
+.vs-main { display: flex; flex-direction: column; min-width: 0; }
+.vs-title, .vs-sub, .vs-id { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-title { font-family: var(--display); font-size: 0.9rem; font-weight: 700; letter-spacing: 0.8px; }
+.vs-sub { color: var(--muted); font-size: 0.8rem; }
+.vs-id { color: var(--red); font-size: 0.68rem; letter-spacing: 1.2px; font-variant-numeric: tabular-nums; }
+
+.vs-gauge { position: relative; height: 22px; border-radius: 2px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.vs-gauge-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: repeating-linear-gradient(90deg, var(--red) 0 6px, #b91c1c 6px 8px);
+}
+.vs-gauge-label {
+  position: absolute;
+  inset: 0 8px 0 auto;
+  display: flex;
+  align-items: center;
+  font-family: var(--display);
+  font-size: 0.68rem;
+  letter-spacing: 1px;
+  text-shadow: 0 0 4px #000, 0 0 8px #000;
+}
+
+.vs-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: right; }
+.vs-spec { font-family: var(--display); font-size: 0.8rem; white-space: nowrap; }
+.vs-spec::before { content: attr(data-unit); display: block; color: var(--muted); font-family: var(--body); font-size: 0.62rem; letter-spacing: 1px; text-transform: uppercase; }
+.vs-value { font-family: var(--display); font-weight: 800; font-size: 0.98rem; text-align: right; white-space: nowrap; }
+.vs-pill {
+  justify-self: end;
+  padding: 3px 9px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.vs-pill[data-tone="good"] { color: var(--good); }
+.vs-pill[data-tone="info"] { color: var(--info); }
+.vs-pill[data-tone="warn"] { color: var(--amber); }
+
+/* Telemetry as a dashboard strip under the list ------------------- */
+.vs-dash {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1px;
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid var(--red-line);
+  border-radius: 4px;
+  background: var(--red-line);
+}
+.vs-stat { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; background: var(--panel); min-width: 0; }
+.vs-stat span { font-size: 0.62rem; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); }
+.vs-stat output { font-family: var(--display); font-size: 0.82rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.vs-stat-key output { color: var(--red); font-weight: 800; }
+.vs-status { min-height: 1.5em; margin-top: 10px; color: var(--muted); font-size: 0.86rem; }
+
+/* Responsive -------------------------------------------------------- */
+@media (max-width: 960px) {
+  .vs-row { grid-template-columns: 38px minmax(0, 1fr) 150px 112px 96px; }
+  .vs-specs { display: none; }
+}
+
+@media (max-width: 700px) {
+  .vs-row { grid-template-columns: 38px minmax(0, 1fr) auto auto; }
+  .vs-gauge { display: none; }
+}
+
+@media (max-width: 560px) {
+  .vs-page { padding: 24px 14px 36px; }
+  .vs-field, .vs-field select { width: 100%; }
+  .vs-jump-row input { flex: 1; width: auto; }
+  .vs-viewport { --row-h: 88px; height: min(520px, 66vh); }
+  .vs-row {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    grid-template-areas: 'sw main value' 'sw main pill';
+    gap: 2px 10px;
+    padding: 0 12px 0 10px;
+  }
+  .vs-swatch { grid-area: sw; width: 30px; height: 30px; }
+  .vs-main { grid-area: main; }
+  .vs-value { grid-area: value; font-size: 0.86rem; align-self: end; }
+  .vs-pill { grid-area: pill; font-size: 0.6rem; padding: 1px 7px; align-self: start; }
+  .vs-title { font-size: 0.8rem; letter-spacing: 0.4px; }
+  .vs-sub { font-size: 0.74rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
