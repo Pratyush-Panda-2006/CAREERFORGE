@@ -172,6 +172,15 @@ export class SmartIotNexusSchemaValidator {
   getErrors() {
     return [...this.#lastErrors];
   }
+
+  /** Pretty-prints valid JSON strings; returns null when malformed. */
+  formatJson(text, spaces = 2) {
+    try {
+      return JSON.stringify(JSON.parse(text), null, spaces);
+    } catch {
+      return null;
+    }
+  }
 }
 
 // Pre-configured schema templates for Smart IoT Nexus
