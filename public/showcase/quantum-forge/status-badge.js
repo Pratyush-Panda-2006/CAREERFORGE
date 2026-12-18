@@ -81,6 +81,11 @@ export class QuantumForgeStatusIndicator {
       lastMs: this.pings.length ? this.pings[this.pings.length - 1].latencyMs : null,
     };
   }
+
+  /** Returns true when the service is currently in the operational state. */
+  isOperational() {
+    return (this.state ?? this.status) === 'operational';
+  }
 }
 
 // Demo pings, labelled as simulated on the page. Operational 12-30 ms, degraded 90-260 ms
