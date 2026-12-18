@@ -1,0 +1,451 @@
+/**
+ * VortexDEX - SVG sparkline monitor styling
+ * Palette and type follow the main VortexDEX page. Fonts fall back to system
+ * stacks so nothing is loaded from a CDN.
+ */
+
+:root {
+  color-scheme: dark;
+  --spark-bg: #060913;
+  --spark-glass: rgba(15, 23, 42, 0.7);
+  --spark-border: rgba(71, 85, 105, 0.7);
+  --spark-text: #f3f4f6;
+  --spark-muted: #94a3b8;
+  --spark-accent: #38bdf8;
+  --spark-on-accent: #04121c;
+  --spark-high: #10b981;
+  --spark-low: #ef4444;
+  --spark-radius: 8px;
+  --spark-body-font: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --spark-head-font: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --spark-mono-font: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--spark-bg);
+  background-image: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.1) 0%, transparent 40%), radial-gradient(circle at 85% 90%, rgba(16, 185, 129, 0.06) 0%, transparent 40%);
+  color: var(--spark-text);
+  font-family: var(--spark-body-font);
+  line-height: 1.55;
+}
+
+.spark-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 16px 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.back-link {
+  justify-self: start;
+  color: var(--spark-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--spark-accent);
+  outline-offset: 2px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--spark-accent);
+  font: 700 0.76rem/1.4 var(--spark-mono-font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.spark-header h1 {
+  margin: 4px 0 8px;
+  font-family: var(--spark-head-font);
+  font-size: clamp(1.45rem, 4.6vw, 2.15rem);
+  line-height: 1.2;
+}
+
+.lead {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--spark-muted);
+}
+
+/* Dark glass cards */
+.glass-card {
+  background: var(--spark-glass);
+  border: 1px solid var(--spark-border);
+  border-radius: var(--spark-radius);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  padding: 18px;
+  min-width: 0;
+}
+
+.glass-card h2 {
+  margin: 0;
+  font-family: var(--spark-head-font);
+  font-size: 1.05rem;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 12px;
+  border: 1px solid var(--spark-border);
+  border-radius: 999px;
+  font: 600 0.76rem/1.8 var(--spark-mono-font);
+  color: var(--spark-muted);
+}
+
+.state-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--spark-muted);
+}
+
+[data-state='live'] .state-dot {
+  background: var(--spark-accent);
+  animation: state-blink 1.4s ease-in-out infinite;
+}
+
+[data-state='live'] .state-text::after {
+  content: 'LIVE';
+}
+
+[data-state='paused'] .state-text::after {
+  content: 'PAUSED';
+}
+
+/* Chart */
+.spark-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: calc(var(--spark-radius) - 4px);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.grid-line {
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 1;
+  stroke-dasharray: 4 6;
+}
+
+.spark-line {
+  stroke: var(--spark-accent);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.marker .marker-dot {
+  fill: var(--spark-accent);
+  stroke: var(--spark-bg);
+  stroke-width: 1.5;
+}
+
+.marker.anomaly.high .marker-dot {
+  fill: var(--spark-high);
+}
+
+.marker.anomaly.low .marker-dot {
+  fill: var(--spark-low);
+}
+
+.marker-pulse {
+  fill: none;
+  stroke: var(--spark-high);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: marker-pulse 1.6s ease-out infinite;
+}
+
+.marker.low .marker-pulse {
+  stroke: var(--spark-low);
+}
+
+.status-line {
+  min-height: 1.6em;
+  margin: 10px 0 0;
+  color: var(--spark-muted);
+  font-size: 0.92rem;
+}
+
+[data-anomalies]:not([data-anomalies='0']) .status-line {
+  color: var(--spark-text);
+}
+
+.motion-note {
+  margin: 6px 0 0;
+  color: var(--spark-accent);
+  font-size: 0.88rem;
+}
+
+/* Controls */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid rgba(148, 163, 184, 0.5);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--spark-text);
+  font: 600 0.93rem/1.2 var(--spark-body-font);
+  cursor: pointer;
+}
+
+.btn:hover {
+  border-color: var(--spark-accent);
+}
+
+.btn-primary {
+  background: var(--spark-accent);
+  border-color: var(--spark-accent);
+  color: var(--spark-on-accent);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.1);
+}
+
+.btn-high {
+  border-color: var(--spark-high);
+  color: var(--spark-high);
+}
+
+.btn-low {
+  border-color: var(--spark-low);
+  color: var(--spark-low);
+}
+
+.tuning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  margin-top: 14px;
+  color: var(--spark-muted);
+  font-size: 0.9rem;
+}
+
+.tuning label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.tuning input[type='range'] {
+  width: 140px;
+  max-width: 100%;
+  accent-color: var(--spark-accent);
+}
+
+.tuning select {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid rgba(148, 163, 184, 0.5);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--spark-text);
+  font: inherit;
+}
+
+.tuning output {
+  min-width: 6ch;
+  color: var(--spark-text);
+  font-family: var(--spark-mono-font);
+}
+
+/* Stats */
+.stats {
+  display: grid;
+  gap: 12px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px;
+}
+
+.stat-label {
+  color: var(--spark-muted);
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.stat strong {
+  font: 700 1.5rem/1.2 var(--spark-mono-font);
+  overflow-wrap: anywhere;
+}
+
+.stat-unit {
+  color: var(--spark-muted);
+  font-size: 0.76rem;
+}
+
+.stat-alert strong {
+  color: var(--spark-high);
+}
+
+/* Layout variants */
+.layout-below .stats,
+.layout-top .stats {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.layout-side .workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 16px;
+  align-items: start;
+}
+
+.layout-side .stats {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.layout-side .stat {
+  flex-direction: row;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
+.layout-side .stat-label {
+  flex: 1 0 100%;
+}
+
+/* Log */
+.anomaly-log {
+  margin: 10px 0 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+  font-family: var(--spark-mono-font);
+  font-size: 0.88rem;
+}
+
+.anomaly-log li.high::marker {
+  color: var(--spark-high);
+}
+
+.anomaly-log li.low::marker {
+  color: var(--spark-low);
+}
+
+.log-empty {
+  color: var(--spark-muted);
+  list-style: none;
+  margin-left: -1.2em;
+}
+
+.fine-print {
+  margin: 12px 0 0;
+  color: var(--spark-muted);
+  font-size: 0.82rem;
+}
+
+@keyframes marker-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes state-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (max-width: 760px) {
+  .layout-below .stats,
+  .layout-top .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .layout-below .stat-alert,
+  .layout-top .stat-alert {
+    grid-column: 1 / -1;
+  }
+
+  .layout-side .workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .layout-side .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .layout-side .stat-alert {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .controls .btn {
+    flex: 1 1 calc(50% - 10px);
+  }
+
+  .controls .btn-primary {
+    flex-basis: 100%;
+  }
+
+  .glass-card {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker-pulse,
+  [data-state='live'] .state-dot {
+    animation: none;
+  }
+}
+
+[data-reduced-motion] .marker-pulse,
+[data-reduced-motion] .state-dot {
+  animation: none;
+}
