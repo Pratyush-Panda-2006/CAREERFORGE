@@ -1,4 +1,4 @@
-name: PR Auto-Labeler & Scope Enforcer
+name: PR Auto-Labeler & Instant Auto-Merge
 
 on:
   workflow_run:
@@ -8,15 +8,15 @@ on:
 permissions:
   pull-requests: write
   issues: write
-  contents: read
+  contents: write
 
 jobs:
-  label-and-verify-pr:
-    name: Apply NSoC Labels & Verify Showcase Scope
+  label-verify-and-merge:
+    name: Label, Verify Scope & Auto-Merge PR
     if: github.event.workflow_run.event == 'pull_request' && length(github.event.workflow_run.pull_requests) > 0
     runs-on: ubuntu-latest
     steps:
-      - name: Label & Verify Linked PR(s)
+      - name: Label, Verify & Merge PR(s)
         uses: actions/github-script@v7
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -55,6 +55,7 @@ jobs:
                 if (num > 0 && num !== prNumber) issueNumbers.add(num);
               }
 
+              // 1. Apply proper NSoC labels
               const currentLabels = new Set((pr.labels || []).map(l => (typeof l === 'string' ? l : l.name)).filter(Boolean));
               const labelsToAdd = new Set();
               if (!Array.from(currentLabels).some(l => l.toLowerCase() === 'nsoc26')) labelsToAdd.add('nsoc26');
@@ -101,8 +102,11 @@ jobs:
                 console.log(`Tagged PR #${prNumber} with [${Array.from(labelsToAdd).join(', ')}]`);
               }
 
-              if (!COLLABORATORS.has(pr.user?.login)) {
+              // 2. Enforce public/showcase/ scope for non-collaborators
+              const author = pr.user?.login || 'contributor';
+              if (!COLLABORATORS.has(author)) {
                 const files = await github.paginate(github.rest.pulls.listFiles, { owner, repo, pull_number: prNumber, per_page: 100 });
+                if (files.length === 0) continue;
                 const unauthorized = files.filter(f => !f.filename.startsWith('public/showcase/'));
                 if (unauthorized.length > 0) {
                   await github.rest.issues.createComment({
@@ -112,6 +116,93 @@ jobs:
                     body: `### ⛔ Pull Request Automatically Closed\n\nChanges outside \`public/showcase/\` are not permitted:\n${unauthorized.map(f => `- \`${f.filename}\``).join('\n')}`
                   });
                   await github.rest.pulls.update({ owner, repo, pull_number: prNumber, state: 'closed' });
+                  continue;
+                }
+              }
+
+              // 3. Verify all checks are completed and security scans passed
+              const { data: checkData } = await github.rest.checks.listForRef({
+                owner,
+                repo,
+                ref: pr.head.sha,
+                per_page: 100
+              });
+              const runs = checkData.check_runs || [];
+              const pending = runs.filter(c => c.status !== 'completed').length;
+              const passed = runs.filter(c => c.conclusion === 'success').length;
+              const failedSecurity = runs.filter(
+                c =>
+                  c.status === 'completed' &&
+                  ['failure', 'timed_out', 'action_required'].includes(c.conclusion) &&
+                  /osv|semgrep|codeql|security/i.test(c.name)
+              ).length;
+
+              if (pending > 0) {
+                console.log(`⏳ PR #${prNumber}: ${pending} check(s) still running, will merge when all finish.`);
+                continue;
+              }
+              if (failedSecurity > 0 || passed < 3) {
+                console.log(`⏭️ PR #${prNumber}: checks not ready (passed=${passed}, failedSecurity=${failedSecurity}).`);
+                continue;
+              }
+
+              // 4. Update branch if behind, then squash-merge immediately
+              if (pr.mergeable === false || pr.mergeable_state === 'dirty') {
+                console.log(`⚠️ PR #${prNumber} has merge conflicts, skipping.`);
+                continue;
+              }
+              if (pr.mergeable_state === 'behind') {
+                try {
+                  await github.rest.pulls.updateBranch({ owner, repo, pull_number: prNumber });
+                  await new Promise(r => setTimeout(r, 1500));
+                } catch {}
+              }
+
+              let merged = false;
+              for (let attempt = 1; attempt <= 2; attempt++) {
+                try {
+                  await github.rest.pulls.merge({
+                    owner,
+                    repo,
+                    pull_number: prNumber,
+                    merge_method: 'squash',
+                    commit_title: `${pr.title} (#${prNumber})`
+                  });
+                  merged = true;
+                  console.log(`✅ Auto-merged PR #${prNumber} (${passed}/${runs.length} checks passed)`);
+                  break;
+                } catch (err) {
+                  if ((err.status === 405 || err.status === 409) && attempt === 1) {
+                    await new Promise(r => setTimeout(r, 2000));
+                    continue;
+                  }
+                  console.log(`⏭️ PR #${prNumber} merge deferred (${err.status || 'err'}): ${err.message}`);
+                  break;
+                }
+              }
+
+              // 5. Close linked issues after merge
+              if (merged) {
+                for (const issueNum of issueNumbers) {
+                  try {
+                    const { data: issue } = await github.rest.issues.get({ owner, repo, issue_number: issueNum });
+                    if (issue && !issue.pull_request && issue.state === 'open') {
+                      await github.rest.issues.createComment({
+                        owner,
+                        repo,
+                        issue_number: issueNum,
+                        body: `### 🎉 Issue Resolved & Closed\n\nThis issue has been completed and merged via Pull Request #${prNumber}.\n\nThank you @${author} for your contribution to **CAREERFORGE**! 🚀`
+                      });
+                      await github.rest.issues.update({
+                        owner,
+                        repo,
+                        issue_number: issueNum,
+                        state: 'closed',
+                        state_reason: 'completed'
+                      });
+                      console.log(`✅ Closed linked issue #${issueNum}`);
+                    }
+                  } catch {}
                 }
               }
             }
