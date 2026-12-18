@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HyperLogLog Cardinality Estimator | Pulse Wave 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./hyperloglog.css" />
+  <script type="module" src="./hyperloglog.js"></script>
+</head>
+<body>
+  <main class="hll-shell" data-hll-lab>
+    <header class="hll-topbar">
+      <a class="back-link" href="./index.html">← PULSE WAVE 2026 // FESTIVAL HUB</a>
+      <span class="module-tag">HYPERLOGLOG CARDINALITY ENGINE</span>
+    </header>
+
+    <section class="hll-hero">
+      <p class="eyebrow">PROBABILISTIC STREAM TELEMETRY // 32 &amp; 64-BIT HASHING</p>
+      <h1>Distinct Attendee &amp; Stream Estimator</h1>
+      <p class="hero-desc">
+        Track unique RFID wristband scans, stage entry pings, and livestream viewers in constant
+        register memory. Inspect live leading-zero ranks across the 64-cell register matrix and
+        compare harmonic mean estimates against exact stream cardinality.
+      </p>
+    </section>
+
+    <section class="stats-grid" aria-label="Cardinality metrics">
+      <article class="stat-card stat-card-highlight">
+        <span class="stat-label">Estimated Distinct Count</span>
+        <output class="stat-value" id="estimated-count">0</output>
+        <span class="stat-sub" id="total-events-row">
+          Total events processed: <strong id="total-events">0</strong>
+        </span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Exact Distinct Count</span>
+        <div class="stat-value-row">
+          <output class="stat-value" id="exact-count">0</output>
+          <span class="comparison-badge" id="comparison-badge" data-state="neutral">
+            IDLE STREAM
+          </span>
+        </div>
+        <span class="stat-sub">Ground-truth Set cardinality</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Error Margin Readout</span>
+        <output class="stat-value" id="error-margin-value">0.00%</output>
+        <span class="stat-sub" id="error-bound-note">Theoretical SE: ±13.00% (m=64)</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Latest Hash &amp; Register</span>
+        <output class="stat-value stat-mono" id="last-hash">—</output>
+        <span class="stat-sub">
+          Bucket / Rank: <strong id="last-bucket">—</strong> · Populated:
+          <strong id="active-buckets">0 / 64</strong>
+        </span>
+      </article>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="panel" aria-labelledby="ingestion-heading">
+        <h2 id="ingestion-heading">Stream Ingestion</h2>
+        <form id="ingest-form">
+          <div class="field-group">
+            <label for="stream-input">Ingest Wristband / Stream IDs (comma or newline)</label>
+            <div class="input-row">
+              <input
+                id="stream-input"
+                type="text"
+                placeholder="e.g. wrist-1042, stage-a-99, vip-07"
+                autocomplete="off"
+              />
+              <button type="submit" class="btn-primary">Ingest</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="config-row">
+          <div class="field-group">
+            <label for="precision-select">Register Precision (p)</label>
+            <select id="precision-select">
+              <option value="6" selected>p = 6 (64 registers)</option>
+              <option value="10">p = 10 (1,024 registers)</option>
+              <option value="12">p = 12 (4,096 registers)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="hash-bits-select">Hash Width</label>
+            <select id="hash-bits-select">
+              <option value="64" selected>64-bit SplitMix</option>
+              <option value="32">32-bit Murmur3</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions-grid">
+          <button type="button" id="burst-100" class="btn-secondary">+100 Gate Scans</button>
+          <button type="button" id="burst-1000" class="btn-secondary">+1,000 Stage Pings</button>
+          <button type="button" id="burst-duplicates">+500 Duplicate Scans</button>
+          <button type="button" id="merge-stage">Merge Stage B Sketch</button>
+        </div>
+
+        <div class="field-group">
+          <button type="button" id="reset-btn" class="btn-danger btn-full">
+            Reset Registers &amp; Stream
+          </button>
+        </div>
+
+        <p class="status-readout" id="status-readout" role="status" aria-live="polite">
+          Ready to ingest festival telemetry stream.
+        </p>
+      </section>
+
+      <section class="panel" aria-labelledby="heatmap-heading">
+        <div class="heatmap-header">
+          <h2 id="heatmap-heading">64-Register Bucket Heatmap</h2>
+          <p class="heatmap-subtitle">Cell value = max leading-zero rank ρ(w)</p>
+        </div>
+
+        <div
+          id="heatmap-grid"
+          class="heatmap-grid"
+          role="region"
+          aria-label="64-register bucket heatmap matrix"
+        ></div>
+
+        <div class="ramp-legend" aria-label="Leading-zeros intensity color ramp">
+          <span>Intensity Ramp:</span>
+          <span class="legend-chip bucket-cell" data-intensity="0">0</span>
+          <span class="legend-chip bucket-cell" data-intensity="1">1–2</span>
+          <span class="legend-chip bucket-cell" data-intensity="2">3–4</span>
+          <span class="legend-chip bucket-cell" data-intensity="3">5–7</span>
+          <span class="legend-chip bucket-cell" data-intensity="4">8–11</span>
+          <span class="legend-chip bucket-cell" data-intensity="5">12+</span>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
