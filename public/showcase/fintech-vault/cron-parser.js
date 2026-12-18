@@ -50,9 +50,25 @@ function list(items) {
 
 const pad = (n) => String(n).padStart(2, '0');
 
+const MACROS = {
+  '@yearly': '0 0 1 1 *',
+  '@annually': '0 0 1 1 *',
+  '@monthly': '0 0 1 * *',
+  '@weekly': '0 0 * * 0',
+  '@daily': '0 0 * * *',
+  '@midnight': '0 0 * * *',
+  '@hourly': '0 * * * *',
+};
+
 export class FintechVaultCronParser {
+  /** Expands standard cron macro aliases such as @daily into 5-field expressions. */
+  normalizeExpression(cronStr) {
+    const trimmed = String(cronStr ?? '').trim().toLowerCase();
+    return MACROS[trimmed] ?? String(cronStr ?? '').trim();
+  }
+
   parseExpression(cronStr) {
-    const parts = String(cronStr).trim().split(/\s+/);
+    const parts = this.normalizeExpression(cronStr).split(/\s+/);
     if (parts.length !== 5) throw new Error('A cron expression needs exactly 5 fields');
     const [minute, hour, dayOfMonth, month, dayOfWeek] = parts.map((p, i) => parseField(p, FIELDS[i]));
     return {
@@ -78,6 +94,7 @@ export class FintechVaultCronParser {
 
   getNextExecutionDates(cronStr, count = 5, from = new Date()) {
     const cron = this.parseExpression(cronStr);
+    if (count <= 0) return [];
     const runs = [];
     const day = new Date(from.getFullYear(), from.getMonth(), from.getDate());
     // Eight years covers "29 February" even across a skipped leap year.
@@ -98,7 +115,7 @@ export class FintechVaultCronParser {
 
   toHumanReadable(cronStr) {
     const cron = this.parseExpression(cronStr);
-    const [minuteText, hourText] = String(cronStr).trim().split(/\s+/);
+    const [minuteText, hourText] = this.normalizeExpression(cronStr).split(/\s+/);
     let time;
     if (minuteText === '*' && hourText === '*') {
       time = 'Every minute';
@@ -153,5 +170,17 @@ if (typeof document !== 'undefined') {
       render();
     });
   });
+  const copyBtn = document.getElementById('copy-cron');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard?.writeText(tokens.textContent);
+        copyBtn.textContent = 'Copied!';
+      } catch {
+        copyBtn.textContent = tokens.textContent;
+      }
+      setTimeout(() => { copyBtn.textContent = 'Copy expression'; }, 1500);
+    });
+  }
   render();
 }
