@@ -50,6 +50,27 @@ export class FintechVaultTokenAnalyzer {
     }
     return [...counts].sort((a, b) => b[1] - a[1]).slice(0, limit);
   }
+
+  /** Computes average character and UTF-8 byte density per estimated token. */
+  getTokenDensity(text) {
+    const tokens = this.estimateTokens(text);
+    if (!tokens) return { charsPerToken: 0, bytesPerToken: 0 };
+    const chars = this.getCharacterCount(text);
+    const bytes = this.calculateByteSize(text);
+    return {
+      charsPerToken: Number((chars / tokens).toFixed(2)),
+      bytesPerToken: Number((bytes / tokens).toFixed(2)),
+    };
+  }
+
+  /** Evaluates token consumption against a numeric token budget threshold. */
+  getBudgetStatus(text, budget = 120) {
+    const tokens = this.estimateTokens(text);
+    const safeBudget = Number(budget) > 0 ? Number(budget) : 0;
+    const ratio = safeBudget > 0 ? tokens / safeBudget : 0;
+    const level = ratio > 1 ? 'over' : ratio > 0.8 ? 'near' : 'ok';
+    return { tokens, budget: safeBudget, ratio: Number(ratio.toFixed(3)), level };
+  }
 }
 
 if (typeof document !== 'undefined') {
@@ -67,14 +88,16 @@ if (typeof document !== 'undefined') {
     const text = $('text').value;
     const tokens = analyzer.tokenize(text);
     const budget = Number($('budget').value);
+    const status = analyzer.getBudgetStatus(text, budget);
+    const density = analyzer.getTokenDensity(text);
     $('tokens').textContent = tokens.length;
     $('words').textContent = analyzer.getWordCount(text);
     $('characters').textContent = analyzer.getCharacterCount(text);
     $('bytes').textContent = analyzer.calculateByteSize(text);
+    if ($('density')) $('density').textContent = `${density.charsPerToken} chars/tok · ${density.bytesPerToken} B/tok`;
 
-    const used = budget > 0 ? tokens.length / budget : 0;
-    $('tokens').closest('div').dataset.level = used > 1 ? 'over' : used > 0.8 ? 'near' : 'ok';
-    $('warning').textContent = used > 1 ? 'Over the token budget.' : used > 0.8 ? 'Close to the token budget.' : '';
+    $('tokens').closest('div').dataset.level = status.level;
+    $('warning').textContent = status.level === 'over' ? 'Over the token budget.' : status.level === 'near' ? 'Close to the token budget.' : '';
 
     const pills = tokens.slice(0, PILL_LIMIT).map((token) => element('span', token.replace(/\n/g, '↵')));
     if (tokens.length > PILL_LIMIT) pills.push(element('em', `and ${tokens.length - PILL_LIMIT} more`));
@@ -86,5 +109,10 @@ if (typeof document !== 'undefined') {
 
   $('text').addEventListener('input', render);
   $('budget').addEventListener('input', render);
+  $('clear-text')?.addEventListener('click', () => {
+    $('text').value = '';
+    render();
+    $('text').focus();
+  });
   render();
 }
