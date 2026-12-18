@@ -1,0 +1,117 @@
+name: PR Auto-Labeler & Scope Enforcer
+
+on:
+  workflow_run:
+    workflows: ["OSV-Scanner", "Semgrep SAST", "CodeQL Security Analysis"]
+    types: [completed]
+
+permissions:
+  pull-requests: write
+  issues: write
+  contents: read
+
+jobs:
+  label-and-verify-pr:
+    name: Apply NSoC Labels & Verify Showcase Scope
+    if: github.event.workflow_run.event == 'pull_request' && length(github.event.workflow_run.pull_requests) > 0
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label & Verify Linked PR(s)
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const prs = context.payload.workflow_run.pull_requests || [];
+            const EXCLUDED_ISSUE_LABELS = new Set(['claimed', 'in-progress']);
+            const LEVEL_LABELS = new Set(['level1', 'level2', 'level3']);
+            const COLLABORATORS = new Set(['harshbok69-bit', 'Pratyush-Panda-2006', 'Pratyush-Panda']);
+
+            for (const prRef of prs) {
+              const prNumber = prRef.number;
+              const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: prNumber });
+              if (!pr || pr.state !== 'open' || pr.draft) continue;
+
+              const textToScan = [pr.body || '', pr.title || '', pr.head?.ref || ''].join('\n');
+              const issueNumbers = new Set();
+
+              const kwRegex = /\b(?:close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved|issue|task)\b\s*:?\s*#?(\d+)/gi;
+              for (const m of textToScan.matchAll(kwRegex)) {
+                const num = parseInt(m[1], 10);
+                if (num > 0 && num !== prNumber) issueNumbers.add(num);
+              }
+              for (const m of textToScan.matchAll(/https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/(\d+)/gi)) {
+                const num = parseInt(m[1], 10);
+                if (num > 0 && num !== prNumber) issueNumbers.add(num);
+              }
+              for (const m of (pr.title || '').matchAll(/#(\d+)/g)) {
+                const num = parseInt(m[1], 10);
+                if (num > 0 && num !== prNumber) issueNumbers.add(num);
+              }
+              const branchMatch = (pr.head?.ref || '').match(/(?:^|[-_/])(\d+)$/);
+              if (branchMatch) {
+                const num = parseInt(branchMatch[1], 10);
+                if (num > 0 && num !== prNumber) issueNumbers.add(num);
+              }
+
+              const currentLabels = new Set((pr.labels || []).map(l => (typeof l === 'string' ? l : l.name)).filter(Boolean));
+              const labelsToAdd = new Set();
+              if (!Array.from(currentLabels).some(l => l.toLowerCase() === 'nsoc26')) labelsToAdd.add('nsoc26');
+
+              let foundLevel = Array.from(currentLabels).find(l => LEVEL_LABELS.has(l.toLowerCase()));
+              for (const issueNum of issueNumbers) {
+                try {
+                  const { data: issue } = await github.rest.issues.get({ owner, repo, issue_number: issueNum });
+                  if (!issue || issue.pull_request) continue;
+                  for (const l of (issue.labels || [])) {
+                    const name = typeof l === 'string' ? l : l.name;
+                    if (!name) continue;
+                    const lower = name.toLowerCase();
+                    if (EXCLUDED_ISSUE_LABELS.has(lower)) continue;
+                    if (LEVEL_LABELS.has(lower)) {
+                      if (!foundLevel) foundLevel = lower;
+                      if (!currentLabels.has(lower)) labelsToAdd.add(lower);
+                    } else if (!currentLabels.has(name)) {
+                      labelsToAdd.add(name);
+                    }
+                  }
+                } catch {}
+              }
+
+              if (!foundLevel) {
+                const lower = textToScan.toLowerCase();
+                if (/\blevel\s*3\b|\blevel3\b/.test(lower)) foundLevel = 'level3';
+                else if (/\blevel\s*1\b|\blevel1\b/.test(lower)) foundLevel = 'level1';
+                else foundLevel = 'level2';
+                if (!currentLabels.has(foundLevel)) labelsToAdd.add(foundLevel);
+              }
+
+              if (!Array.from(currentLabels).some(l => l.toLowerCase() === 'enhancement') && !labelsToAdd.has('enhancement')) {
+                labelsToAdd.add('enhancement');
+              }
+
+              if (labelsToAdd.size > 0) {
+                await github.rest.issues.addLabels({
+                  owner,
+                  repo,
+                  issue_number: prNumber,
+                  labels: Array.from(labelsToAdd)
+                });
+                console.log(`Tagged PR #${prNumber} with [${Array.from(labelsToAdd).join(', ')}]`);
+              }
+
+              if (!COLLABORATORS.has(pr.user?.login)) {
+                const files = await github.paginate(github.rest.pulls.listFiles, { owner, repo, pull_number: prNumber, per_page: 100 });
+                const unauthorized = files.filter(f => !f.filename.startsWith('public/showcase/'));
+                if (unauthorized.length > 0) {
+                  await github.rest.issues.createComment({
+                    owner,
+                    repo,
+                    issue_number: prNumber,
+                    body: `### ⛔ Pull Request Automatically Closed\n\nChanges outside \`public/showcase/\` are not permitted:\n${unauthorized.map(f => `- \`${f.filename}\``).join('\n')}`
+                  });
+                  await github.rest.pulls.update({ owner, repo, pull_number: prNumber, state: 'closed' });
+                }
+              }
+            }

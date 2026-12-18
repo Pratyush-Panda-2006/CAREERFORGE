@@ -113,13 +113,21 @@ async function listAllPrFiles(prNumber) {
   return allFiles;
 }
 
-async function getPassingCheckCount(sha) {
+async function getCheckSummary(sha) {
   try {
     const data = await ghRequest(`/repos/${owner}/${repo}/commits/${sha}/check-runs?per_page=100`);
     const runs = Array.isArray(data.check_runs) ? data.check_runs : [];
-    return runs.filter(c => c.conclusion === "success").length;
+    const pending = runs.filter(c => c.status !== "completed").length;
+    const passed = runs.filter(c => c.conclusion === "success").length;
+    const failedSecurity = runs.filter(
+      c =>
+        c.status === "completed" &&
+        ["failure", "timed_out", "action_required"].includes(c.conclusion) &&
+        /osv|semgrep|codeql|security/i.test(c.name)
+    ).length;
+    return { total: runs.length, pending, passed, failedSecurity };
   } catch {
-    return 0;
+    return { total: 0, pending: 1, passed: 0, failedSecurity: 0 };
   }
 }
 
@@ -299,15 +307,25 @@ async function run() {
     }
 
     if (isDryRun || !token) {
-      const passedChecks = await getPassingCheckCount(pr.head.sha);
-      console.log(`[DRY-RUN] PR #${pr.number} (${pr.title}) | passedChecks=${passedChecks}`);
+      const checks = await getCheckSummary(pr.head.sha);
+      console.log(`[DRY-RUN] PR #${pr.number} (${pr.title}) | checks=${checks.passed}/${checks.total} (pending=${checks.pending})`);
       continue;
     }
 
-    // Require more than 5 passing checks before merging
-    const passedChecks = await getPassingCheckCount(pr.head.sha);
-    if (passedChecks <= 5) {
-      console.log(`⏭️ PR #${pr.number}: only ${passedChecks} passing check(s) (requires > 5), skipping.`);
+    // Require all checks to be completed, no security scan failures, and at least 3 passing checks
+    const checks = await getCheckSummary(pr.head.sha);
+    if (checks.pending > 0) {
+      console.log(`⏳ PR #${pr.number}: ${checks.pending} check(s) still running/queued, skipping for now.`);
+      skippedCount++;
+      continue;
+    }
+    if (checks.failedSecurity > 0) {
+      console.log(`⛔ PR #${pr.number}: ${checks.failedSecurity} security check(s) failed, skipping.`);
+      skippedCount++;
+      continue;
+    }
+    if (checks.passed < 3) {
+      console.log(`⏭️ PR #${pr.number}: only ${checks.passed} passing check(s) (requires >= 3), skipping.`);
       skippedCount++;
       continue;
     }
@@ -325,7 +343,7 @@ async function run() {
             commit_title: `${pr.title} (#${pr.number})`
           })
         });
-        console.log(`✅ Merged PR #${pr.number} (${passedChecks} checks passed): ${pr.title}`);
+        console.log(`✅ Merged PR #${pr.number} (${checks.passed}/${checks.total} checks passed): ${pr.title}`);
         mergedCount++;
         mergedThisPr = true;
         await closeLinkedIssues(pr, issueNumbers);
