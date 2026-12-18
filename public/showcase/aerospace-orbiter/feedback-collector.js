@@ -93,6 +93,16 @@ export class AerospaceOrbiterFeedbackWidget {
       // Storage is full or blocked; the rating still counts until the page is closed.
     }
   }
+
+  /** Returns a breakdown map of submitted counts for ratings 1 through 5. */
+  getSentimentBreakdown() {
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    for (const item of this.entries ?? this.ratings ?? []) {
+      const score = Number(item?.score ?? item?.rating);
+      if (score >= 1 && score <= 5) counts[score] += 1;
+    }
+    return counts;
+  }
 }
 
 function initFeedbackPage() {

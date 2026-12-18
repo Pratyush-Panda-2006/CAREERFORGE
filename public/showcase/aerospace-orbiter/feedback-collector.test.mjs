@@ -101,3 +101,12 @@ test('clearRatings removes the saved key', () => {
   assert.equal(storage.data.has(KEY), false);
   assert.equal(new AerospaceOrbiterFeedbackWidget({ storage }).hasUserVoted(), false);
 });
+
+test('getSentimentBreakdown tallies ratings across 1 to 5', () => {
+  const widget = new AerospaceOrbiterFeedbackWidget();
+  widget.clearRatings();
+  widget.submitRating(5, 'Great');
+  widget.submitRating(3, 'Okay');
+  widget.submitRating(5, 'Solid');
+  assert.deepEqual(widget.getSentimentBreakdown(), { 1: 0, 2: 0, 3: 1, 4: 0, 5: 2 });
+});
