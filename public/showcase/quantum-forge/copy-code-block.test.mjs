@@ -112,3 +112,13 @@ test('triggerCopyFeedback resets to idle and a repeat copy cancels the old timer
   assert.deepEqual(log.feedback.at(-1), { status: 'idle', message: '' });
   assert.equal(widget.resetTimer, null);
 });
+
+test('getCodeStats counts total lines, non-empty lines, and characters', () => {
+  const widget = new QuantumForgeCodeBlockWidget();
+  assert.deepEqual(widget.getCodeStats(''), { lines: 0, nonEmptyLines: 0, characters: 0 });
+  assert.deepEqual(widget.getCodeStats('const a = 1;\n\nconst b = 2;'), {
+    lines: 3,
+    nonEmptyLines: 2,
+    characters: 26,
+  });
+});

@@ -146,6 +146,18 @@ export class QuantumForgeCodeBlockWidget {
     }, this.resetAfterMs);
     return message;
   }
+
+  /** Computes line, non-empty line, and character counts for a code snippet. */
+  getCodeStats(code) {
+    const normalized = String(code ?? '').replace(/\r\n?/g, '\n');
+    if (!normalized) return { lines: 0, nonEmptyLines: 0, characters: 0 };
+    const split = normalized.split('\n');
+    return {
+      lines: split.length,
+      nonEmptyLines: split.filter((l) => l.trim().length > 0).length,
+      characters: normalized.length,
+    };
+  }
 }
 
 function textareaCopy(text) {
