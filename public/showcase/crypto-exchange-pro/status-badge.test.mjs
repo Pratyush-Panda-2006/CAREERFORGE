@@ -112,3 +112,10 @@ test('simulateHeartbeat follows the profile for each state', () => {
   assert.equal(simulateHeartbeat('degraded', scripted(0.1)), null);
   assert.equal(simulateHeartbeat('maintenance', scripted(0.5)), undefined);
 });
+
+test('isOperational reflects current service state', () => {
+  const indicator = new CryptoExchangeProStatusIndicator();
+  assert.equal(indicator.isOperational(), true);
+  indicator.setStatus('degraded');
+  assert.equal(indicator.isOperational(), false);
+});

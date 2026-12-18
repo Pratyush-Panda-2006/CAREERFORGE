@@ -92,6 +92,11 @@ export class CryptoExchangeProStatusIndicator {
   clearHistory() {
     this.beats = [];
   }
+
+  /** Returns true when the service is currently in the operational state. */
+  isOperational() {
+    return (this.state ?? this.status) === 'operational';
+  }
 }
 
 function mount() {
