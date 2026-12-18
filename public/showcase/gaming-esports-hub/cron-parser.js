@@ -1,3 +1,4 @@
+// Implements #3304 - human-readable cron schedule expression builder & next-run visualizer
 const FIELDS = [
   { name: 'minute', min: 0, max: 59 },
   { name: 'hour', min: 0, max: 23 },
@@ -129,10 +130,25 @@ if (typeof document !== 'undefined') {
   const explanation = document.getElementById('explanation');
   const runs = document.getElementById('runs');
   const tokens = document.getElementById('tokens');
+  const tokenPills = document.getElementById('token-pills');
 
   const render = () => {
     const expression = inputs.map((input) => input.value.trim() || '*').join(' ');
     tokens.textContent = expression;
+    // Render token pills
+    tokenPills.innerHTML = inputs.map((input, i) => {
+      const value = input.value.trim() || '*';
+      const fieldName = input.dataset.field ? input.dataset.field : ['minute', 'hour', 'day of month', 'month', 'day of week'][i];
+      const classMap = {
+        minute: 'pill-minute',
+        hour: 'pill-hour',
+        'day of month': 'pill-day',
+        month: 'pill-month',
+        'day of week': 'pill-weekday'
+      };
+      return `<span class="token-pill ${classMap[fieldName] || ''}">${value}</span>`;
+    }).join('');
+
     runs.replaceChildren();
     try {
       explanation.textContent = parser.toHumanReadable(expression);
