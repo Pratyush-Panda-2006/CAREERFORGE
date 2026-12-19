@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="MICRO-IMPACT Suffix Array and Kasai LCP substring search engine with O(m log n) binary search, longest repeated substring discovery, and distinct substring counting." />
+  <title>MICRO-IMPACT — Suffix Array &amp; Kasai LCP Search Engine</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./suffix-array-lcp.css" />
+</head>
+
+<body>
+  <main class="sa-shell">
+    <a class="back-link" href="./index.html">&larr; Back to MICRO-IMPACT</a>
+
+    <header class="sa-header">
+      <div class="sa-title-group">
+        <p class="sa-eyebrow">MICRO-IMPACT &middot; Charity Microloans Core Substring Index (Level 3)</p>
+        <h1>Suffix Array &amp; Kasai LCP Search Engine</h1>
+        <p class="sa-subtitle">
+          <code>O(n log n)</code> prefix-doubling suffix indexing, <code>O(n)</code> Kasai LCP array construction, and <code>O(m log n)</code> binary-search matching across loan ledgers.
+        </p>
+      </div>
+      <div class="preset-strip" role="group" aria-label="Corpus Presets">
+        <button type="button" class="preset-btn is-active" data-preset="ledger">Loan Ledger</button>
+        <button type="button" class="preset-btn" data-preset="repayments">Repayment Log</button>
+        <button type="button" class="preset-btn" data-preset="banana">BANANA</button>
+        <button type="button" class="preset-btn" data-preset="mississippi">MISSISSIPPI</button>
+        <button type="button" class="preset-btn" data-preset="repeat">Repeating Tranche</button>
+      </div>
+    </header>
+
+    <section class="metrics-strip" aria-label="Suffix Index Metrics">
+      <article class="metric-card">
+        <span class="metric-label">Corpus Length (n)</span>
+        <strong id="metric-length" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Distinct Substrings</span>
+        <strong id="metric-distinct" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Total Substrings</span>
+        <strong id="metric-total" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Max LCP Length</span>
+        <strong id="metric-max-lcp" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Search Probes</span>
+        <strong id="metric-comparisons" class="metric-value">&mdash;</strong>
+      </article>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="panel controls-panel" aria-label="Corpus &amp; Pattern Controls">
+        <div class="panel-head">
+          <h2>01 / Corpus Input &amp; Pattern Search</h2>
+          <span class="panel-tag">O(m log n) INDEX</span>
+        </div>
+
+        <div class="field-block">
+          <div class="field-head">
+            <label for="corpus-input">Loan Disbursement Corpus Text</label>
+            <div class="field-actions">
+              <button type="button" id="build-index-btn" class="btn-secondary">Rebuild Index</button>
+              <button type="button" id="clear-corpus-btn" class="btn-ghost">Clear</button>
+            </div>
+          </div>
+          <textarea
+            id="corpus-input"
+            rows="3"
+            spellcheck="false"
+            placeholder="Enter loan ledger, borrower audit record, or arbitrary text to index..."
+          ></textarea>
+          <p id="corpus-status" class="status-note" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="field-block">
+          <label for="pattern-input">Substring Pattern Search Box</label>
+          <div class="search-row">
+            <input
+              id="pattern-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Search substring (e.g. TRANCHE-A1:DISBURSED, LOAN-KE-408, ANA)..."
+            />
+            <button type="button" id="search-btn" class="btn-primary">Search</button>
+            <button type="button" id="use-lrs-btn" class="btn-secondary">Use LRS</button>
+            <button type="button" id="clear-pattern-btn" class="btn-ghost">Clear</button>
+          </div>
+          <div id="search-status" class="search-status" role="status" aria-live="polite"></div>
+          <div id="search-positions" class="positions-strip" aria-label="Matched Corpus Offsets"></div>
+        </div>
+
+        <div class="preview-block">
+          <div class="preview-head">
+            <h3>Corpus Range Highlight View</h3>
+            <span class="legend-inline">
+              <span class="swatch swatch--pattern"></span> Pattern Match
+              <span class="swatch swatch--lrs"></span> LRS (when search empty)
+            </span>
+          </div>
+          <div id="corpus-preview" class="corpus-preview" aria-label="Highlighted Corpus Preview"></div>
+        </div>
+
+        <article id="lrs-card" class="lrs-card" aria-label="Longest Repeated Substring Card">
+          <div class="lrs-card__head">
+            <div>
+              <p class="lrs-card__eyebrow">Kasai LCP Discovery</p>
+              <h3>Longest Repeated Substring</h3>
+            </div>
+            <span id="lrs-length" class="lrs-badge">Length 0</span>
+          </div>
+          <div class="lrs-card__body">
+            <code id="lrs-substring" class="lrs-value">&mdash;</code>
+            <p id="lrs-occurrences" class="lrs-meta"></p>
+            <p id="lrs-ties" class="lrs-ties" hidden></p>
+          </div>
+          <div class="lrs-card__footer">
+            <span class="formula-note">Distinct Substrings = n(n + 1)/2 &minus; &Sigma; LCP[i]</span>
+            <button type="button" id="lrs-inspect-btn" class="btn-amber">Search This LRS</button>
+          </div>
+        </article>
+
+        <details class="probe-details">
+          <summary>Binary-Search Probe Trace (Lower &amp; Upper Bounds)</summary>
+          <ol id="probe-trace" class="probe-trace"></ol>
+        </details>
+      </section>
+
+      <section class="panel table-panel" aria-label="Sorted Suffix and LCP Table">
+        <div class="panel-head">
+          <div>
+            <h2>02 / Sorted Suffix &amp; Kasai LCP Array</h2>
+            <p id="table-status" class="table-status">0 sorted suffix rows</p>
+          </div>
+          <div class="table-controls">
+            <label class="toggle-field" for="only-matches-toggle">
+              <input id="only-matches-toggle" type="checkbox" />
+              <span>Matches Only</span>
+            </label>
+            <button type="button" id="show-all-rows-btn" class="btn-ghost" hidden>Show All</button>
+          </div>
+        </div>
+
+        <div class="table-legend">
+          <span class="legend-chip"><i class="dot dot--lcp"></i> Shared LCP[i] Prefix</span>
+          <span class="legend-chip"><i class="dot dot--match"></i> Matched Pattern Range</span>
+          <span class="legend-chip"><i class="dot dot--peak"></i> Max LCP Peak</span>
+        </div>
+
+        <div class="table-scroll">
+          <table id="suffix-table" class="suffix-table">
+            <thead>
+              <tr>
+                <th scope="col" title="Lexicographical rank i">i</th>
+                <th scope="col" title="Starting offset in corpus">SA[i]</th>
+                <th scope="col" title="Longest Common Prefix with SA[i - 1]">LCP[i]</th>
+                <th scope="col">Suffix T[SA[i]..]</th>
+              </tr>
+            </thead>
+            <tbody id="suffix-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./suffix-array-lcp.js"></script>
+</body>
+
+</html>
