@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MICRO-IMPACT // Dijkstra Microloan Corridor Router — CAREERFORGE Showcase</title>
+  <link rel="stylesheet" href="dijkstra-router.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <a href="index.html" class="brand" aria-label="Back to MICRO-IMPACT showcase">
+      <span class="brand-mark" aria-hidden="true">⚡</span>
+      <span>MICRO-IMPACT</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-sub">Dijkstra Router</span>
+    </a>
+    <div class="nav-badges">
+      <span class="badge badge-accent">LEVEL 3 // CORE ENGINE</span>
+      <span class="badge">BINARY MIN-HEAP</span>
+    </div>
+  </header>
+
+  <main id="dijkstra-app" class="app-shell">
+    <section class="hero">
+      <p class="eyebrow">Weighted Graph Shortest-Path &amp; Step-by-Step Visualizer</p>
+      <h1>Optimize Microloan Disbursement Corridors</h1>
+      <p class="hero-copy">
+        Trace Dijkstra&apos;s algorithm with a binary min-priority queue across global clearing hubs,
+        FX bridges, and mobile-money relays. Lower edge weight means lower transfer fees and FX spread—so
+        more capital reaches local entrepreneurs.
+      </p>
+    </section>
+
+    <!-- Top KPI Strip -->
+    <section class="kpi-grid" aria-label="Routing metrics">
+      <article class="kpi-card kpi-primary">
+        <span class="kpi-label">Optimal Route Cost</span>
+        <div class="kpi-value" id="kpi-cost">—</div>
+        <span class="kpi-sub" id="kpi-cost-sub">Fee + FX spread units</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Corridor Hops</span>
+        <div class="kpi-value" id="kpi-hops">—</div>
+        <span class="kpi-sub" id="kpi-hops-sub">Weighted vs min-hop</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Hubs Settled</span>
+        <div class="kpi-value" id="kpi-settled">0 / 0</div>
+        <span class="kpi-sub" id="kpi-settled-sub">0 frontier nodes queued</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Edge Relaxations</span>
+        <div class="kpi-value" id="kpi-ops">0</div>
+        <span class="kpi-sub" id="kpi-ops-sub">0 heap ops • 0 stale skips</span>
+      </article>
+    </section>
+
+    <!-- Main Interactive Workspace -->
+    <section class="workspace-grid">
+      <!-- Left: SVG Graph Stage + Playback -->
+      <div class="panel canvas-panel">
+        <div class="canvas-header">
+          <div class="canvas-title-group">
+            <h2>Corridor Graph Canvas</h2>
+            <span class="path-pill" id="path-pill">Loading route…</span>
+          </div>
+          <div class="tool-strip" role="group" aria-label="Canvas interaction tools">
+            <button type="button" class="tool-btn is-active" data-tool="select" aria-pressed="true">Select / Drag</button>
+            <button type="button" class="tool-btn" data-tool="source" aria-pressed="false">Set Source</button>
+            <button type="button" class="tool-btn" data-tool="target" aria-pressed="false">Set Target</button>
+            <button type="button" class="tool-btn" data-tool="add-node" aria-pressed="false">+ Add Hub</button>
+          </div>
+        </div>
+
+        <p class="canvas-hint" id="canvas-hint">Drag nodes to rearrange, or click any edge to edit its weight.</p>
+
+        <div class="svg-frame">
+          <svg id="graph-svg" viewBox="0 0 900 460" role="img" aria-label="Interactive weighted microloan network graph">
+            <defs>
+              <pattern id="grid-dots" width="28" height="28" patternUnits="userSpaceOnUse">
+                <circle cx="1.5" cy="1.5" r="1" fill="rgba(148, 163, 184, 0.16)" />
+              </pattern>
+
+              <filter id="glow-shortest" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="4.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              <filter id="glow-active" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              <marker id="arrow-default" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="rgba(148, 163, 184, 0.65)" />
+              </marker>
+              <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#38bdf8" />
+              </marker>
+              <marker id="arrow-relaxed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#fbbf24" />
+              </marker>
+              <marker id="arrow-shortest" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#34d399" />
+              </marker>
+            </defs>
+
+            <rect x="0" y="0" width="900" height="460" fill="url(#grid-dots)" />
+            <g id="svg-edges-layer"></g>
+            <g id="svg-labels-layer"></g>
+            <g id="svg-nodes-layer"></g>
+          </svg>
+        </div>
+
+        <div class="legend" aria-label="Graph state legend">
+          <span class="legend-item"><i class="swatch sw-source"></i>Source (S)</span>
+          <span class="legend-item"><i class="swatch sw-target"></i>Target (T)</span>
+          <span class="legend-item"><i class="swatch sw-current"></i>Active Pop</span>
+          <span class="legend-item"><i class="swatch sw-frontier"></i>Frontier (Queued)</span>
+          <span class="legend-item"><i class="swatch sw-settled"></i>Settled</span>
+          <span class="legend-item"><i class="swatch sw-shortest"></i>Optimal Path</span>
+          <span class="legend-item"><i class="swatch sw-unreachable"></i>Unreachable (∞)</span>
+        </div>
+
+        <!-- Step-by-Step Playback Controls -->
+        <div class="playback-bar">
+          <div class="playback-buttons">
+            <button type="button" class="btn btn-ghost" id="step-reset-btn" title="Reset to step 0">⏮ Reset</button>
+            <button type="button" class="btn btn-ghost" id="step-prev-btn" title="Previous step">◀ Back</button>
+            <button type="button" class="btn btn-primary" id="step-play-btn" aria-pressed="false">▶ Play</button>
+            <button type="button" class="btn btn-ghost" id="step-next-btn" title="Next step">Next ▶</button>
+            <button type="button" class="btn btn-ghost" id="step-end-btn" title="Jump to final optimal path">End ⏭</button>
+          </div>
+          <div class="playback-meta">
+            <label for="step-slider" class="sr-only">Step timeline</label>
+            <input type="range" id="step-slider" min="0" max="0" value="0" />
+            <span class="step-counter" id="step-counter">Step 0 / 0</span>
+            <label for="speed-select" class="speed-label">Speed</label>
+            <select id="speed-select" aria-label="Playback speed">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="step-banner" aria-live="polite">
+          <span class="step-badge" id="step-badge">INIT</span>
+          <p id="step-message">Initializing shortest-path corridor trace…</p>
+        </div>
+      </div>
+
+      <!-- Right: Controls & Edge Weight Editor -->
+      <aside class="panel controls-panel">
+        <div class="control-section">
+          <h3>Network Preset &amp; Mode</h3>
+          <div class="form-group">
+            <label for="preset-select">Preset Topology</label>
+            <select id="preset-select">
+              <option value="global" selected>Global Microloan Corridor (Weighted vs Hops)</option>
+              <option value="eastAfrica">East Africa Last-Mile Mesh (Directed)</option>
+              <option value="disconnected">Disconnected Relief Island (∞ Handling)</option>
+            </select>
+          </div>
+          <div class="segmented" role="group" aria-label="Graph directedness">
+            <button type="button" class="seg-btn is-active" id="mode-undirected" aria-pressed="true">Undirected</button>
+            <button type="button" class="seg-btn" id="mode-directed" aria-pressed="false">Directed</button>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <h3>Source &amp; Target Hubs</h3>
+          <div class="endpoint-row">
+            <div class="form-group">
+              <label for="source-select">Source (S)</label>
+              <select id="source-select"></select>
+            </div>
+            <button type="button" class="icon-btn" id="swap-nodes-btn" title="Swap source and target" aria-label="Swap source and target">⇄</button>
+            <div class="form-group">
+              <label for="target-select">Target (T)</label>
+              <select id="target-select"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <h3>Edge Weight Editor</h3>
+          <p class="section-note">Non-negative weights enforced (Dijkstra guard rejects &lt; 0).</p>
+          <div class="edge-pair">
+            <div class="form-group">
+              <label for="edge-from">From</label>
+              <select id="edge-from"></select>
+            </div>
+            <div class="form-group">
+              <label for="edge-to">To</label>
+              <select id="edge-to"></select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="edge-weight">Transfer Cost Weight (bps / USD fee)</label>
+            <input type="number" id="edge-weight" step="0.5" value="4" placeholder="e.g. 4.5" />
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="edge-apply-btn">Add / Update Edge</button>
+            <button type="button" class="btn btn-danger" id="edge-remove-btn">Remove</button>
+          </div>
+          <p class="feedback-msg" id="edge-feedback" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="control-section">
+          <h3>Manage Lending Hubs</h3>
+          <div class="edge-pair">
+            <div class="form-group">
+              <label for="node-id-input">Hub Code</label>
+              <input type="text" id="node-id-input" maxlength="6" placeholder="e.g. BKK" />
+            </div>
+            <div class="form-group">
+              <label for="node-label-input">City / Name</label>
+              <input type="text" id="node-label-input" maxlength="20" placeholder="e.g. Bangkok" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost" id="node-add-btn">Add / Rename Hub</button>
+            <button type="button" class="btn btn-danger" id="node-remove-btn">Delete Hub</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Bottom Data Inspection Grid -->
+    <section class="details-grid">
+      <div class="panel table-panel">
+        <div class="panel-heading">
+          <h3>Shortest-Path Distance Table</h3>
+          <span class="subtle-tag">Single-Source Result</span>
+        </div>
+        <div class="table-wrap">
+          <table class="distance-table">
+            <thead>
+              <tr>
+                <th>Hub</th>
+                <th>Dist</th>
+                <th>Prev</th>
+                <th>Reconstructed Path</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody id="distance-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel pq-panel">
+        <div class="panel-heading">
+          <h3>Binary Min-Priority Queue</h3>
+          <span class="subtle-tag">O(log n) Heap</span>
+        </div>
+        <ul id="pq-list" class="pq-list"></ul>
+      </div>
+
+      <div class="panel trace-panel">
+        <div class="panel-heading">
+          <h3>Step Execution Trace</h3>
+          <span class="subtle-tag">Click to Jump</span>
+        </div>
+        <div id="trace-log" class="trace-log"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 &mdash; MICRO-IMPACT Charity Microloans &bull; Nexus Spring of Code</p>
+  </footer>
+
+  <script type="module" src="dijkstra-router.js"></script>
+</body>
+</html>
