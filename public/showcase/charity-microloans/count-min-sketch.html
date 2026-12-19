@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MICRO-IMPACT // Count-Min Sketch Heavy-Hitter Tracker — CAREERFORGE Showcase</title>
+  <link rel="stylesheet" href="count-min-sketch.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <a href="index.html" class="brand" aria-label="Back to MICRO-IMPACT showcase">
+      <span class="brand-mark" aria-hidden="true">⚡</span>
+      <span>MICRO-IMPACT</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-sub">Count-Min Sketch</span>
+    </a>
+    <div class="nav-badges">
+      <span class="badge badge-accent">LEVEL 3 // CORE ENGINE</span>
+      <span class="badge">SUB-LINEAR STREAMING</span>
+    </div>
+  </header>
+
+  <main id="cms-app" class="app-shell">
+    <section class="hero">
+      <p class="eyebrow">Probabilistic Frequency Estimator &amp; Heavy-Hitter Tracker</p>
+      <h1>Track High-Volume Microloan Streams in Sub-Linear Space</h1>
+      <p class="hero-copy">
+        Estimate borrower, sector, and repayment corridor frequencies across live peer-to-peer
+        streams using pairwise-independent hash rows, conservative counter updates, bounded
+        min-heap Top-K tracking, and associative shard merging—with a deterministic
+        never-underestimate guarantee.
+      </p>
+    </section>
+
+    <!-- KPI Telemetry Strip -->
+    <section class="kpi-grid" aria-label="Sketch telemetry metrics">
+      <article class="kpi-card kpi-primary">
+        <span class="kpi-label">Total Stream Events (N)</span>
+        <div class="kpi-value" id="kpi-total">0</div>
+        <span class="kpi-sub" id="kpi-total-sub">0 unique keys</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Matrix Size (d × w)</span>
+        <div class="kpi-value" id="kpi-dims">—</div>
+        <span class="kpi-sub" id="kpi-dims-sub">Fixed counter footprint</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Avg Overestimation</span>
+        <div class="kpi-value" id="kpi-error">+0.00</div>
+        <span class="kpi-sub" id="kpi-error-sub">max +0 • 100% exact</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Error Bound (ε·N)</span>
+        <div class="kpi-value" id="kpi-bound">≤ 0.0</div>
+        <span class="kpi-sub" id="kpi-bound-sub">100% within bound</span>
+      </article>
+    </section>
+
+    <!-- Stream Event Injector & Point Query Row -->
+    <section class="workspace-two-col">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Stream Event Injector</h2>
+            <p class="panel-sub">Inject custom microloan events, Zipfian bursts, or resize ε/δ bounds.</p>
+          </div>
+          <span class="panel-tag">WRITE PATH</span>
+        </div>
+
+        <div class="form-row">
+          <div class="field field-grow">
+            <label for="event-key">Stream Key (sector / borrower / corridor)</label>
+            <input type="text" id="event-key" placeholder="e.g. sector:clean-water" value="sector:clean-water" />
+          </div>
+          <div class="field field-sm">
+            <label for="event-count">Count</label>
+            <input type="number" id="event-count" min="1" max="10000" value="5" />
+          </div>
+          <button type="button" id="inject-btn" class="btn btn-primary">Inject</button>
+        </div>
+
+        <div class="chip-section">
+          <span class="micro-label">Quick Microloan Events</span>
+          <div id="quick-chips" class="chip-row"></div>
+        </div>
+
+        <div class="config-grid">
+          <div class="field">
+            <label for="preset-select">Dimension Preset (ε, δ)</label>
+            <select id="preset-select">
+              <option value="tight">Tight (ε=0.08, δ=0.02)</option>
+              <option value="balanced" selected>Balanced (ε=0.12, δ=0.05)</option>
+              <option value="compact">Compact (ε=0.20, δ=0.05)</option>
+              <option value="stress">High Collision (ε=0.35, δ=0.15)</option>
+            </select>
+          </div>
+          <label class="toggle-card" for="conservative-toggle">
+            <input type="checkbox" id="conservative-toggle" checked />
+            <span>
+              <strong>Conservative Update</strong>
+              <small>Raise only min-value buckets</small>
+            </span>
+          </label>
+        </div>
+        <p id="mode-hint" class="mode-hint"></p>
+
+        <div class="action-bar">
+          <button type="button" id="burst-btn" class="btn btn-secondary">Burst +60 (Zipfian)</button>
+          <button type="button" id="stream-toggle-btn" class="btn btn-secondary">Start Live Stream</button>
+          <button type="button" id="reset-btn" class="btn btn-ghost">Reset Sketch</button>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Point Frequency Query</h2>
+            <p class="panel-sub">Verify upper-bound estimate <code>min(h_r)</code> against exact count (try unseen keys).</p>
+          </div>
+          <span class="panel-tag tag-sky">READ PATH</span>
+        </div>
+
+        <div class="form-row">
+          <div class="field field-grow">
+            <label for="query-input">Query Key</label>
+            <input type="text" id="query-input" placeholder="e.g. borrower:unseen-item" />
+          </div>
+          <button type="button" id="query-btn" class="btn btn-sky">Inspect</button>
+        </div>
+
+        <div id="query-result" class="query-result"></div>
+
+        <div class="shard-box">
+          <div class="shard-head">
+            <span class="micro-label">Associative Sketch Merge Lab</span>
+            <span class="badge-mini">SAME SEED</span>
+          </div>
+          <p id="shard-summary" class="shard-summary"></p>
+          <div class="shard-actions">
+            <button type="button" id="shard-inject-btn" class="btn btn-secondary btn-sm">+20 to Shard B</button>
+            <button type="button" id="shard-merge-btn" class="btn btn-primary btn-sm">Merge Shard B → Main</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Sketch Matrix Heatmap -->
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Counter Matrix Heatmap (d × w)</h2>
+          <p class="panel-sub" id="heatmap-meta">Pairwise-independent hash rows highlighting the active query lookup path.</p>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch swatch-zero"></span>0</span>
+          <span class="legend-item"><span class="swatch swatch-warm"></span>Active</span>
+          <span class="legend-item"><span class="swatch swatch-hit"></span>Hashed</span>
+          <span class="legend-item"><span class="swatch swatch-min"></span>Min Winner</span>
+        </div>
+      </div>
+
+      <div id="heatmap-container" class="heatmap-scroll" role="region" aria-label="Count-Min Sketch counter matrix heatmap"></div>
+      <div id="hash-params" class="hash-params" aria-label="Pairwise-independent hash row coefficients"></div>
+    </section>
+
+    <!-- Top-K Heavy Hitters Panel -->
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Top-K Heavy Hitters (Indexed Min-Heap)</h2>
+          <p class="panel-sub">Real-time rank cards comparing sketch estimates against exact counts and overestimation deltas.</p>
+        </div>
+        <div class="topk-controls">
+          <span id="heap-threshold" class="threshold-pill">Heap empty</span>
+          <label for="topk-range" class="topk-label-wrap">
+            K = <strong id="topk-label">5</strong>
+            <input type="range" id="topk-range" min="1" max="12" value="5" />
+          </label>
+        </div>
+      </div>
+
+      <div id="heavy-hitters-grid" class="hh-grid"></div>
+    </section>
+
+    <!-- Exact vs Estimated Frequency Table + Activity Log -->
+    <section class="workspace-table-col">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Exact vs Estimated Frequency Table</h2>
+            <p class="panel-sub">Click any row to highlight its <em>d</em> hashed buckets in the matrix above.</p>
+          </div>
+          <div class="table-controls">
+            <input type="search" id="table-filter" placeholder="Filter keys..." aria-label="Filter tracked keys" />
+            <select id="table-sort" aria-label="Sort frequency table">
+              <option value="estimate">Sort: Estimate</option>
+              <option value="exact">Sort: Exact</option>
+              <option value="delta">Sort: Overestimation Δ</option>
+              <option value="key">Sort: Key (A–Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="freq-table">
+            <thead>
+              <tr>
+                <th>Stream Key</th>
+                <th class="num">Exact</th>
+                <th class="num">Estimated</th>
+                <th>Delta Badge</th>
+                <th>Bound Check</th>
+                <th>Stream Share</th>
+              </tr>
+            </thead>
+            <tbody id="freq-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel panel-log">
+        <div class="panel-header">
+          <div>
+            <h2>Stream Telemetry Log</h2>
+            <p class="panel-sub">Recent mutations, queries, and shard merges.</p>
+          </div>
+        </div>
+        <div id="event-log" class="event-log" aria-live="polite"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 — <code>public/showcase/charity-microloans/count-min-sketch.*</code></p>
+  </footer>
+
+  <script type="module" src="count-min-sketch.js"></script>
+</body>
+</html>
