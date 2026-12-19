@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="MICRO-IMPACT Fenwick Tree (Binary Indexed Tree) engine supporting O(log n) point updates, prefix sums, range sums, and lowbit responsibility visualization for Charity Microloans."
+  />
+  <title>MICRO-IMPACT — Fenwick Tree (Binary Indexed Tree) Engine</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./fenwick-bit-tree.css" />
+</head>
+
+<body>
+  <main class="bit-shell">
+    <a class="back-link" href="./index.html">&larr; Back to MICRO-IMPACT</a>
+
+    <header class="bit-header">
+      <div class="bit-title-group">
+        <p class="bit-eyebrow">MICRO-IMPACT &middot; Charity Microloans Ledger Engine (Level 3)</p>
+        <h1>Fenwick Tree (Binary Indexed Tree) Engine</h1>
+        <p class="bit-subtitle">
+          1-based <code>O(log n)</code> cohort point updates (<code>i += i &amp; -i</code>), prefix sums, range sums
+          <code>[L, R]</code>, and lowbit responsibility spans across microloan disbursement pools.
+        </p>
+      </div>
+      <div class="preset-strip" role="group" aria-label="Microloan Cohort Presets">
+        <button type="button" class="preset-btn is-active" data-preset="tranches">Tranche Cohorts (8)</button>
+        <button type="button" class="preset-btn" data-preset="repayments">Monthly Inflows (12)</button>
+        <button type="button" class="preset-btn" data-preset="solidarity">Solidarity Pool (16)</button>
+        <button type="button" class="preset-btn" data-preset="seed">Seed Grant Impulse (8)</button>
+      </div>
+    </header>
+
+    <section class="metrics-strip" aria-label="Fenwick Tree Telemetry Metrics">
+      <article class="metric-card">
+        <span class="metric-label">Cohorts (n)</span>
+        <strong id="metric-size" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Total Pool [1..n]</span>
+        <strong id="metric-total" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Max Lowbit Span</span>
+        <strong id="metric-lowbit" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">O(log n) Nodes Touched</span>
+        <strong id="metric-depth" class="metric-value">0 nodes</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Last Output</span>
+        <strong id="metric-result" class="metric-value">Ready</strong>
+      </article>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="panel controls-panel" aria-label="Array Initializer and BIT Operations">
+        <div class="panel-head">
+          <h2>01 / Cohort Array &amp; BIT Controls</h2>
+          <span class="panel-tag">1-BASED O(log n)</span>
+        </div>
+
+        <div class="control-block">
+          <div class="block-head">
+            <label for="arr-input">Microloan Cohort Array (0-based input &rarr; 1-based BIT)</label>
+            <div class="inline-actions">
+              <button type="button" id="reset-btn" class="btn-secondary">Reset Preset</button>
+              <button type="button" id="clear-btn" class="btn-ghost">Clear</button>
+            </div>
+          </div>
+          <div class="input-row">
+            <input
+              id="arr-input"
+              type="text"
+              value="450, 320, -80, 610, 540, 290, -120, 480"
+              spellcheck="false"
+              placeholder="e.g. 450, 320, -80, 610, 540, 290, -120, 480"
+            />
+            <button type="button" id="build-btn" class="btn-primary">Build BIT</button>
+          </div>
+        </div>
+
+        <div class="control-grid">
+          <div class="control-card">
+            <div class="control-card__head">
+              <h3>Point Add Update</h3>
+              <code>i += i &amp; -i</code>
+            </div>
+            <div class="field-pair">
+              <label class="compact-field">
+                <span>Index (1..n)</span>
+                <input id="upd-idx" type="number" min="1" step="1" value="3" />
+              </label>
+              <label class="compact-field">
+                <span>Delta (&Delta;)</span>
+                <input id="upd-delta" type="number" step="any" value="200" />
+              </label>
+            </div>
+            <button type="button" id="upd-btn" class="btn-amber">Point Add</button>
+          </div>
+
+          <div class="control-card">
+            <div class="control-card__head">
+              <h3>Prefix Sum [1..K]</h3>
+              <code>i -= i &amp; -i</code>
+            </div>
+            <div class="field-pair">
+              <label class="compact-field compact-field--wide">
+                <span>Prefix Index K</span>
+                <input id="prefix-idx" type="number" min="0" step="1" value="6" />
+              </label>
+            </div>
+            <button type="button" id="prefix-btn" class="btn-emerald">Prefix Sum [1..K]</button>
+          </div>
+
+          <div class="control-card control-card--full">
+            <div class="control-card__head">
+              <h3>Range Sum [L, R]</h3>
+              <code>prefixSum(R) &minus; prefixSum(L &minus; 1)</code>
+            </div>
+            <div class="range-controls-row">
+              <label class="compact-field">
+                <span>L (1-based)</span>
+                <input id="q-l" type="number" min="1" step="1" value="2" />
+              </label>
+              <label class="compact-field">
+                <span>R (1-based)</span>
+                <input id="q-r" type="number" min="1" step="1" value="6" />
+              </label>
+              <button type="button" id="query-btn" class="btn-primary">Range Sum [L, R]</button>
+            </div>
+          </div>
+        </div>
+
+        <p id="bit-status" class="status-line" role="status" aria-live="polite"></p>
+
+        <section class="subpanel" aria-label="Logical 1-Based Cohort Array">
+          <div class="subpanel-head">
+            <h3>Logical 1-Based Cohorts <code>A[1..n]</code></h3>
+            <span class="hint-text">Click a cohort to trace its propagation chain</span>
+          </div>
+          <div id="raw-array-grid" class="raw-array-grid"></div>
+        </section>
+
+        <section class="subpanel trace-panel" aria-label="Lowbit Traversal Trace">
+          <div class="subpanel-head">
+            <h3>Lowbit Traversal Trace</h3>
+            <span class="hint-text">Step-by-step bitmask path</span>
+          </div>
+          <p id="trace-summary" class="trace-summary"></p>
+          <ol id="trace-list" class="trace-list"></ol>
+        </section>
+      </section>
+
+      <section class="panel visualizer-panel" aria-label="BIT Array and Lowbit Responsibility Visualizer">
+        <div class="panel-head">
+          <div>
+            <h2>02 / BIT Array &amp; Lowbit Responsibility Matrix</h2>
+            <p class="panel-subtitle">
+              Each cell <code>BIT[i]</code> stores the partial sum over <code>[i &minus; lowbit(i) + 1 .. i]</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="legend-strip" aria-label="Highlight Legend">
+          <span class="legend-chip"><i class="dot dot--update"></i> Update Path (<code>i += i &amp; -i</code>)</span>
+          <span class="legend-chip"><i class="dot dot--add"></i> Query +Add (<code>R</code> chain)</span>
+          <span class="legend-chip"><i class="dot dot--sub"></i> Query &minus;Sub (<code>L&minus;1</code> chain)</span>
+          <span class="legend-chip"><i class="dot dot--cancel"></i> Cancelled Common Prefix</span>
+        </div>
+
+        <p id="overflow-notice" class="overflow-notice" hidden></p>
+
+        <div class="viz-section">
+          <h3 class="viz-heading">BIT Index Cells (1-Based <code>tree[1..n]</code>)</h3>
+          <div id="bit-grid" class="bit-grid"></div>
+        </div>
+
+        <div class="viz-section">
+          <h3 class="viz-heading">Bitmask Range Bars (Lowbit Responsibility Spans)</h3>
+          <div class="bitmask-matrix">
+            <div class="bitmask-scale-row">
+              <span class="scale-spacer">Index / Bits</span>
+              <div id="bitmask-scale" class="bitmask-scale"></div>
+              <span class="scale-spacer scale-spacer--right">Lowbit</span>
+            </div>
+            <div id="bitmask-bars" class="bitmask-bars"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./fenwick-bit-tree.js"></script>
+</body>
+
+</html>
