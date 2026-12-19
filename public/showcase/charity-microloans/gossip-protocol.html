@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MICRO-IMPACT — Epidemic Gossip Protocol Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./gossip-protocol.css" />
+</head>
+
+<body>
+  <main class="gossip-shell">
+    <a class="back-link" href="./index.html">&larr; Back to MICRO-IMPACT</a>
+
+    <header class="gossip-header">
+      <div class="header-copy">
+        <p class="header-eyebrow">MICRO-IMPACT &middot; Charity Microloans Cluster Mesh</p>
+        <h1>Epidemic Gossip Protocol Simulator</h1>
+        <p class="header-subtitle">
+          Simulate decentralized push, pull, and push-pull state dissemination across regional microfinance nodes with configurable fanout, packet loss, and net-split partition recovery.
+        </p>
+      </div>
+
+      <div class="kpi-strip" aria-label="Cluster Summary Metrics">
+        <div class="kpi-pill">
+          <span class="kpi-label">Gossip Round</span>
+          <strong id="stat-round">0</strong>
+        </div>
+        <div class="kpi-pill">
+          <span class="kpi-label">Convergence</span>
+          <strong id="stat-convergence">0.0%</strong>
+        </div>
+        <div class="kpi-pill">
+          <span class="kpi-label">O(log₂ N) Bound</span>
+          <strong id="stat-log-bound">~3 rounds</strong>
+        </div>
+        <div class="kpi-pill">
+          <span class="kpi-label">Packet Delivery</span>
+          <strong id="stat-traffic">0 ok / 0 drop</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="controls-panel" aria-label="Epidemic Simulation Controls">
+      <div class="sliders-row">
+        <div class="slider-control">
+          <div class="slider-head">
+            <label for="cluster-size-slider">Cluster Size (N)</label>
+            <output id="cluster-size-value" for="cluster-size-slider">12 nodes</output>
+          </div>
+          <input id="cluster-size-slider" type="range" min="4" max="32" step="1" value="12" />
+        </div>
+
+        <div class="slider-control">
+          <div class="slider-head">
+            <label for="fanout-slider">Gossip Fanout (k)</label>
+            <output id="fanout-value" for="fanout-slider">3 peers/round</output>
+          </div>
+          <input id="fanout-slider" type="range" min="1" max="8" step="1" value="3" />
+        </div>
+
+        <div class="slider-control">
+          <div class="slider-head">
+            <label for="packet-loss-slider">Packet Loss Rate</label>
+            <output id="packet-loss-value" for="packet-loss-slider">0%</output>
+          </div>
+          <input id="packet-loss-slider" type="range" min="0" max="60" step="5" value="0" />
+        </div>
+
+        <div class="mode-control">
+          <span class="mode-label">Dissemination Mode</span>
+          <div class="mode-segmented" role="group" aria-label="Gossip dissemination mode">
+            <button type="button" class="mode-btn" data-gossip-mode="push" aria-pressed="false">Push</button>
+            <button type="button" class="mode-btn" data-gossip-mode="pull" aria-pressed="false">Pull</button>
+            <button type="button" class="mode-btn is-active" data-gossip-mode="push-pull" aria-pressed="true">Push-Pull</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <div class="inject-bar">
+          <label class="field-group">
+            <span>Seed Node</span>
+            <select id="seed-node-select" aria-label="Seed Node"></select>
+          </label>
+          <label class="field-group">
+            <span>State Key</span>
+            <input id="state-key-input" type="text" maxlength="48" value="loan:tranche-KE-408" />
+          </label>
+          <label class="field-group">
+            <span>State Value</span>
+            <input id="state-value-input" type="text" maxlength="48" value="DISBURSED_2500USD" />
+          </label>
+          <button type="button" id="inject-btn" class="btn btn-emerald">Inject Update</button>
+        </div>
+
+        <div class="round-controls">
+          <button type="button" id="step-btn" class="btn btn-sky">Step Round</button>
+          <button type="button" id="auto-btn" class="btn btn-teal">Auto-Gossip</button>
+          <button type="button" id="converge-btn" class="btn btn-ghost">Run to Convergence</button>
+          <button type="button" id="heal-btn" class="btn btn-ghost">Heal Partitions</button>
+          <button type="button" id="reset-btn" class="btn btn-ghost">Reset</button>
+        </div>
+      </div>
+
+      <div class="presets-row">
+        <span class="presets-label">Microfinance State Presets:</span>
+        <button type="button" class="preset-chip" data-preset-idx="0">Loan Disbursed</button>
+        <button type="button" class="preset-chip" data-preset-idx="1">Repayment Pool</button>
+        <button type="button" class="preset-chip" data-preset-idx="2">Reserve Quorum</button>
+        <button type="button" class="preset-chip" data-preset-idx="3">Audit Verified</button>
+      </div>
+    </section>
+
+    <section class="meters-panel" aria-label="Convergence Progress Meters">
+      <div class="meter-card">
+        <div class="meter-head">
+          <span class="meter-title">Cluster Infection Progress</span>
+          <span id="infection-state-pill" class="status-pill is-idle">IDLE</span>
+        </div>
+        <div class="meter-track" role="progressbar" aria-label="Cluster infection ratio">
+          <div id="infection-meter-fill" class="meter-fill meter-fill--emerald" style="width: 0%"></div>
+        </div>
+        <div class="meter-foot">
+          <span id="infection-meter-label">0 / 12 nodes synchronized (0.0%)</span>
+          <code id="active-key-readout">No cluster state injected yet</code>
+        </div>
+      </div>
+
+      <div class="meter-card">
+        <div class="meter-head">
+          <span class="meter-title">Packet Delivery Reliability</span>
+          <span class="meter-sub">Anti-Entropy Link Health</span>
+        </div>
+        <div class="meter-track" role="progressbar" aria-label="Packet delivery success rate">
+          <div id="delivery-meter-fill" class="meter-fill meter-fill--sky" style="width: 100%"></div>
+        </div>
+        <div class="meter-foot">
+          <span id="delivery-meter-label">100.0% link readiness (no packets sent yet)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="topology-panel" aria-label="Node Infection Grid">
+      <div class="stage-head">
+        <div>
+          <h2>Cluster Node Infection Grid</h2>
+          <p class="stage-hint">Click any node card or its Partition button to isolate or heal a regional relay during dissemination.</p>
+        </div>
+        <div class="legend" aria-label="Node and Message Legend">
+          <span class="legend-item"><i class="swatch swatch--infected"></i>Infected</span>
+          <span class="legend-item"><i class="swatch swatch--stale"></i>Stale</span>
+          <span class="legend-item"><i class="swatch swatch--partitioned"></i>Partitioned</span>
+          <span class="legend-item"><i class="swatch swatch--push"></i>Push Pulse</span>
+          <span class="legend-item"><i class="swatch swatch--pull"></i>Pull Pulse</span>
+          <span class="legend-item"><i class="swatch swatch--drop"></i>Dropped</span>
+        </div>
+      </div>
+
+      <div id="topology-stage" class="topology-stage">
+        <svg id="pulse-overlay" class="pulse-overlay" aria-hidden="true"></svg>
+        <div id="node-grid" class="node-grid"></div>
+      </div>
+    </section>
+
+    <section class="telemetry-grid">
+      <article class="panel chart-panel">
+        <div class="panel-head">
+          <h2>Round-by-Round Convergence Chart</h2>
+          <span id="chart-summary" class="chart-summary">Awaiting gossip rounds</span>
+        </div>
+        <div class="chart-wrap">
+          <svg id="convergence-chart" class="convergence-chart" viewBox="0 0 640 240" role="img" aria-label="Round by round gossip convergence chart"></svg>
+        </div>
+      </article>
+
+      <article class="panel log-panel">
+        <div class="panel-head">
+          <h2>Round Dissemination Telemetry</h2>
+          <span class="chart-summary">Latest 12 rounds</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Round</th>
+                <th>Mode</th>
+                <th>Converged</th>
+                <th>Sent</th>
+                <th>Dropped</th>
+              </tr>
+            </thead>
+            <tbody id="round-log-body"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script type="module" src="./gossip-protocol.js"></script>
+</body>
+
+</html>
