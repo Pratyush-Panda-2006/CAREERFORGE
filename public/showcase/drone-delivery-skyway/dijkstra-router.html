@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="SKYWAY-EXPRESS weighted directed/undirected Dijkstra shortest-path routing engine with binary min-priority queue, step-by-step execution trace, and interactive SVG visualization."
+  />
+  <title>SKYWAY-EXPRESS — Dijkstra Shortest-Path &amp; Step-by-Step Visualizer</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./dijkstra-router.css" />
+</head>
+
+<body>
+  <main class="router-shell">
+    <a class="back-link" href="./index.html">&larr; Back to SKYWAY-EXPRESS</a>
+
+    <header class="router-header">
+      <div class="router-title-group">
+        <p class="router-eyebrow">Drone Delivery Skyway &middot; Core Routing Engine (Level 3)</p>
+        <h1>Weighted Graph Dijkstra Shortest-Path &amp; Step-by-Step Visualizer</h1>
+        <p class="router-subtitle">
+          Binary min-priority queue <code>O((V + E) log V)</code> corridor solver supporting directed/undirected
+          skyways, live edge weight editing, min-heap frontier inspection, and glowing shortest-path reconstruction.
+        </p>
+      </div>
+      <div class="preset-strip" role="group" aria-label="Skyway Topology Presets">
+        <button type="button" class="preset-btn is-active" data-preset="metro">Metro Grid</button>
+        <button type="button" class="preset-btn" data-preset="tailwind">Tailwind &amp; Zero-Cost</button>
+        <button type="button" class="preset-btn" data-preset="isolated">Blackout Sector</button>
+        <button type="button" class="preset-btn" data-preset="mesh">8-Node Relay Mesh</button>
+      </div>
+    </header>
+
+    <section class="metrics-strip" aria-label="Dijkstra Routing Metrics">
+      <article class="metric-card">
+        <span class="metric-label">Waypoints (|V|)</span>
+        <strong id="metric-nodes" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Corridors (|E|)</span>
+        <strong id="metric-edges" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Graph Mode</span>
+        <strong id="metric-mode" class="metric-value">Directed</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Shortest Cost</span>
+        <strong id="metric-cost" class="metric-value">&infin;</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Path Hops / Settled</span>
+        <strong id="metric-hops" class="metric-value">0 hops</strong>
+      </article>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="panel controls-panel" aria-label="Routing Controls and Edge Weight Editor">
+        <div class="panel-head">
+          <h2>01 / Route Config &amp; Graph Mode</h2>
+          <span class="panel-tag">MIN-HEAP ENGINE</span>
+        </div>
+
+        <div class="control-block">
+          <div class="route-row">
+            <label class="field">
+              <span>Source Waypoint</span>
+              <select id="start-node"></select>
+            </label>
+            <button type="button" id="swap-nodes-btn" class="btn-secondary btn-icon" title="Swap source and target">
+              &harr; Swap
+            </button>
+            <label class="field">
+              <span>Target Dropzone</span>
+              <select id="end-node"></select>
+            </label>
+          </div>
+
+          <div class="mode-actions-row">
+            <div class="mode-toggle" role="group" aria-label="Graph Edge Directionality">
+              <button type="button" id="mode-directed-btn" class="mode-btn is-active" aria-pressed="true">
+                Directed (&rarr;)
+              </button>
+              <button type="button" id="mode-undirected-btn" class="mode-btn" aria-pressed="false">
+                Undirected (&harr;)
+              </button>
+            </div>
+            <div class="inline-actions">
+              <button type="button" id="solve-btn" class="btn-primary">Find Shortest Path</button>
+              <button type="button" id="reset-btn" class="btn-secondary">Reset Preset</button>
+              <button type="button" id="clear-btn" class="btn-ghost">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="subpanel stepper-panel" aria-label="Step-by-Step Playback Controls">
+          <div class="subpanel-head">
+            <h3>02 / Step-by-Step Visualizer</h3>
+            <span id="step-counter" class="step-badge">Step 0 / 0</span>
+          </div>
+
+          <div class="stepper-controls">
+            <button type="button" id="step-reset-btn" class="btn-secondary" title="Jump to initial step">|&larr; Start</button>
+            <button type="button" id="step-prev-btn" class="btn-secondary" title="Previous step">&larr; Prev</button>
+            <button type="button" id="step-play-btn" class="btn-emerald" title="Play or pause trace">&#9654; Play</button>
+            <button type="button" id="step-next-btn" class="btn-secondary" title="Next step">Next &rarr;</button>
+            <button type="button" id="step-end-btn" class="btn-secondary" title="Jump to final path">End &rarr;|</button>
+            <label class="speed-select-wrap">
+              <span>Speed</span>
+              <select id="step-speed">
+                <option value="1200">0.5x</option>
+                <option value="700" selected>1x</option>
+                <option value="320">2x</option>
+              </select>
+            </label>
+          </div>
+
+          <p id="step-narration" class="narration-box" aria-live="polite">
+            Ready to trace Dijkstra relaxation steps.
+          </p>
+
+          <div class="heap-box">
+            <div class="heap-head">
+              <span>Binary Min-Heap Priority Queue</span>
+              <code>peek() = min(d)</code>
+            </div>
+            <div id="heap-frontier" class="heap-chips"></div>
+          </div>
+        </section>
+
+        <section class="subpanel editor-panel" aria-label="Edge Weight Editor">
+          <div class="subpanel-head">
+            <h3>03 / Corridor Edge Weight Editor</h3>
+            <span class="hint-text">Non-negative weights (&ge; 0)</span>
+          </div>
+
+          <div class="edge-form-row">
+            <label class="field field--sm">
+              <span>From</span>
+              <input id="edge-u" type="text" value="HUB" placeholder="e.g. HUB" maxlength="10" spellcheck="false" />
+            </label>
+            <label class="field field--sm">
+              <span>To</span>
+              <input id="edge-v" type="text" value="DROP" placeholder="e.g. DROP" maxlength="10" spellcheck="false" />
+            </label>
+            <label class="field field--sm">
+              <span>Weight</span>
+              <input id="edge-w" type="number" min="0" step="any" value="12" placeholder="0+" />
+            </label>
+            <button type="button" id="add-edge-btn" class="btn-amber">Add / Update Edge</button>
+          </div>
+
+          <p id="path-status" class="status-line" role="status" aria-live="polite"></p>
+
+          <div class="edge-list-wrap">
+            <div id="edge-list" class="edge-list"></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="panel visualizer-panel" aria-label="Interactive SVG Graph and Distance Table">
+        <div class="panel-head">
+          <div>
+            <h2>04 / Interactive Air-Corridor Topology</h2>
+            <p class="panel-subtitle">
+              Drag waypoints to arrange &middot; Click edges to load weights into editor &middot; Click nodes per mode below.
+            </p>
+          </div>
+          <label class="click-mode-wrap">
+            <span>Node Click</span>
+            <select id="node-click-mode">
+              <option value="target" selected>Set Target</option>
+              <option value="source">Set Source</option>
+              <option value="inspect">Inspect Only</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="legend-strip" aria-label="Graph State Legend">
+          <span class="legend-chip"><i class="dot dot--source"></i> Source</span>
+          <span class="legend-chip"><i class="dot dot--target"></i> Target</span>
+          <span class="legend-chip"><i class="dot dot--active"></i> Active Pop</span>
+          <span class="legend-chip"><i class="dot dot--frontier"></i> Frontier (In Queue)</span>
+          <span class="legend-chip"><i class="dot dot--visited"></i> Settled</span>
+          <span class="legend-chip"><i class="dot dot--path"></i> Shortest Path</span>
+        </div>
+
+        <div class="svg-stage">
+          <svg
+            id="graph-svg"
+            class="graph-canvas"
+            viewBox="0 0 760 440"
+            role="img"
+            aria-label="Interactive Weighted Skyway Graph"
+          ></svg>
+        </div>
+
+        <div class="bottom-split">
+          <section class="subpanel table-panel" aria-label="Shortest-Path Distance Table">
+            <div class="subpanel-head">
+              <h3>05 / Shortest-Path Distance Table</h3>
+              <span class="hint-text">From source <code id="table-source-tag">—</code></span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Vertex</th>
+                    <th>State</th>
+                    <th>Dist</th>
+                    <th>Prev</th>
+                    <th>Path</th>
+                  </tr>
+                </thead>
+                <tbody id="dist-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="subpanel trace-panel" aria-label="Algorithmic Step Trace">
+            <div class="subpanel-head">
+              <h3>06 / Execution Step Trace</h3>
+              <span class="hint-text">Click a step to jump</span>
+            </div>
+            <ol id="trace-list" class="trace-list"></ol>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./dijkstra-router.js"></script>
+</body>
+
+</html>
