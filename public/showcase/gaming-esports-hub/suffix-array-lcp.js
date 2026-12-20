@@ -119,10 +119,19 @@ if (typeof document !== 'undefined') {
 
   const render = () => {
     const matches = new Set(index.search(patternEl.value));
-    saBody.innerHTML = index.sa.map((pos, rank) => {
-      const mark = matches.has(pos) ? ' style="color:var(--accent);font-weight:700"' : '';
-      return `<tr${mark}><td>${rank}</td><td>${pos}</td><td>${index.lcp[rank]}</td><td>${index.text.slice(pos)}</td></tr>`;
-    }).join('');
+    saBody.replaceChildren(...index.sa.map((pos, rank) => {
+      const tr = document.createElement('tr');
+      if (matches.has(pos)) {
+        tr.style.color = 'var(--accent)';
+        tr.style.fontWeight = '700';
+      }
+      [rank, pos, index.lcp[rank], index.text.slice(pos)].forEach((val) => {
+        const td = document.createElement('td');
+        td.textContent = String(val);
+        tr.appendChild(td);
+      });
+      return tr;
+    }));
     lrsCard.textContent = `Longest Repeated Substring: "${index.longestRepeatedSubstring()}" · Distinct Substrings: ${index.countDistinctSubstrings()}`;
     const list = Array.from(matches).sort((a, b) => a - b);
     searchStatus.textContent = list.length ? `Matches at indices: [${list.join(', ')}]` : 'No matches found';
