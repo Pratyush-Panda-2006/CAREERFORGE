@@ -13,7 +13,19 @@ if (typeof document !== 'undefined') {
   const widget = new CryptoExchangeProTagInput(); widget.addTag('realtime');
   const inEl = document.getElementById('tag-in'); const listEl = document.getElementById('tag-list'); const sugEl = document.getElementById('tag-sug');
   const render = () => {
-    listEl.innerHTML = widget.getTags().map((t, i) => `<span class="chip">${t} <button type="button" data-rm="${i}" class="secondary" style="padding:1px 6px">×</button></span>`).join('');
+    listEl.replaceChildren(...widget.getTags().map((t, i) => {
+      const span = document.createElement('span');
+      span.className = 'chip';
+      span.textContent = `${t} `;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.rm = String(i);
+      btn.className = 'secondary';
+      btn.style.padding = '1px 6px';
+      btn.textContent = '×';
+      span.appendChild(btn);
+      return span;
+    }));
     sugEl.textContent = `Suggestions: ${widget.filterSuggestions(inEl.value).join(', ')}`;
   };
   document.getElementById('tag-add').addEventListener('click', () => { if (widget.addTag(inEl.value)) inEl.value = ''; render(); });
