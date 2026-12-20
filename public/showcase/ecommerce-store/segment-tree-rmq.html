@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Store — Segment Tree RMQ / Sum &amp; Lazy Propagation Engine</title>
+  <meta
+    name="description"
+    content="In-memory Segment Tree data structure for E-Commerce Store supporting O(log n) range sum/min/max queries, lazy propagation range-add updates, and interactive level-by-level binary tree visualization."
+  />
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./segment-tree-rmq.css" />
+</head>
+<body>
+  <header class="store-navbar">
+    <div class="nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-icon" aria-hidden="true">&#9889;</span>
+        <span class="brand-name">NEXUS STORE</span>
+      </a>
+      <nav class="nav-meta" aria-label="Module navigation">
+        <span class="nav-pill">LEVEL 3 · SEGMENT TREE RMQ &amp; LAZY PROPAGATION</span>
+        <a class="nav-back" href="./index.html">&larr; Back to Store</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="st-shell" data-segment-tree-store>
+    <section class="st-hero">
+      <p class="st-eyebrow">// NEXUS STORE INVENTORY ANALYTICS · CORE RANGE QUERY ENGINE</p>
+      <h1>Segment Tree Range Min / Sum / Max &amp; Lazy Propagation</h1>
+      <p class="st-subtitle">
+        Manage contiguous SKU stock tiers and flash-sale price deltas in
+        <code>O(log n)</code> time. Pending <code>rangeUpdate(l, r, Δ)</code> mutations remain
+        deferred in internal <code>lazy</code> tags until an overlapping query or update forces a
+        cascading pushdown.
+      </p>
+    </section>
+
+    <!-- Summary Telemetry Cards -->
+    <section class="summary-grid" aria-label="Segment tree telemetry summary">
+      <article class="summary-card card-size">
+        <span class="card-kicker">Tree Structure</span>
+        <strong class="card-value" id="metric-size">0 Elements</strong>
+        <span class="card-sub" id="metric-size-sub">0 tree nodes · depth 0</span>
+      </article>
+
+      <article class="summary-card card-lazy">
+        <span class="card-kicker">Lazy Propagation Queue</span>
+        <strong class="card-value" id="metric-lazy">0 Pending</strong>
+        <span class="card-sub" id="metric-lazy-sub">All lazy tags flushed to subtrees</span>
+      </article>
+
+      <article class="summary-card card-query">
+        <span class="card-kicker">Active Query Result</span>
+        <strong class="card-value mono-val" id="metric-query">—</strong>
+        <span class="card-sub" id="metric-query-sub">Run a range query on [L, R]</span>
+      </article>
+
+      <article class="summary-card card-ops">
+        <span class="card-kicker">Engine Complexity Trace</span>
+        <strong class="card-value" id="metric-ops">0 Ops</strong>
+        <span class="card-sub" id="metric-ops-sub">0 visits · 0 lazy pushes</span>
+      </article>
+    </section>
+
+    <!-- Status Banner -->
+    <div class="status-banner" id="st-status-banner" data-tone="info" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="st-status-msg">Initializing Segment Tree engine...</span>
+    </div>
+
+    <!-- Control Panels -->
+    <section class="controls-grid" aria-label="Array initializer and range controls">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>1. Array Initializer</h2>
+            <p class="panel-sub">Enter comma or space separated finite numbers (up to 64 slots) or choose a preset.</p>
+          </div>
+          <span class="panel-tag">O(N) BUILD</span>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Sample datasets">
+          <button type="button" class="preset-chip" data-preset="classic">Classic [5,2,6,1,8,3]</button>
+          <button type="button" class="preset-chip" data-preset="inventory">Warehouse Stock (8)</button>
+          <button type="button" class="preset-chip" data-preset="flashsale">Flash-Sale Tiers (12)</button>
+          <button type="button" class="preset-chip" data-preset="margins">Negative Margins (7)</button>
+          <button type="button" class="preset-chip is-accent" id="st-random-btn">Randomize 8</button>
+        </div>
+
+        <label class="field-label" for="st-array-input">Base Array Elements (0-indexed)</label>
+        <div class="input-action-row">
+          <input
+            id="st-array-input"
+            type="text"
+            class="mono-input"
+            value="5, 2, 6, 1, 8, 3"
+            placeholder="e.g. 5, 2, 6, 1, 8, 3"
+            autocomplete="off"
+          />
+          <button type="button" id="st-build-btn" class="btn btn-primary">Build Tree</button>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>2. Range [L, R] Update &amp; RMQ Controls</h2>
+            <p class="panel-sub">Apply lazy range-add updates or query Sum, Min (RMQ), and Max in O(log n).</p>
+          </div>
+          <span class="panel-tag">O(LOG N) OPS</span>
+        </div>
+
+        <div class="range-inputs-row">
+          <label class="num-field">
+            <span>Left Index (L)</span>
+            <input id="st-l-input" type="number" min="0" value="1" class="mono-input" />
+          </label>
+          <label class="num-field">
+            <span>Right Index (R)</span>
+            <input id="st-r-input" type="number" min="0" value="4" class="mono-input" />
+          </label>
+          <label class="num-field">
+            <span>Delta (&#916;)</span>
+            <input id="st-delta-input" type="number" step="any" value="3" class="mono-input" />
+          </label>
+        </div>
+
+        <div class="button-cluster">
+          <button type="button" id="st-range-update-btn" class="btn btn-primary">
+            Range Add [L, R] +&#916;
+          </button>
+          <button type="button" id="st-point-update-btn" class="btn btn-secondary">
+            Point Update [L] +&#916;
+          </button>
+          <button type="button" id="st-query-all-btn" class="btn btn-sky">
+            Query Sum / Min / Max
+          </button>
+          <button type="button" id="st-query-sum-btn" class="btn btn-ghost">Query Sum</button>
+          <button type="button" id="st-query-min-btn" class="btn btn-ghost">Query Min (RMQ)</button>
+          <button type="button" id="st-query-max-btn" class="btn btn-ghost">Query Max</button>
+          <button type="button" id="st-flush-lazy-btn" class="btn btn-warn">Flush Lazy Tags</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Live Effective Array Strip -->
+    <section class="panel array-panel" aria-label="Effective array values">
+      <div class="panel-head">
+        <div>
+          <h2>Effective Array State (Non-Mutating Inspection)</h2>
+          <p class="panel-sub">Click any index cell to quickly set [L, R] bounds without flushing pending lazy tags.</p>
+        </div>
+        <span class="micro-note">Highlighted cells match active [L, R]</span>
+      </div>
+      <div id="st-array-strip" class="array-strip"></div>
+    </section>
+
+    <!-- Tree Level Visualizer -->
+    <section class="panel tree-panel" aria-label="Segment tree node level visualizer">
+      <div class="panel-head tree-head">
+        <div>
+          <h2>Binary Segment Tree Level Visualizer</h2>
+          <p class="panel-sub">
+            Nodes display 1-based heap ID <code>#id</code>, interval <code>[start..end]</code>,
+            aggregate <code>SUM / MIN / MAX</code>, and pending <code>LAZY</code> delta badges.
+          </p>
+        </div>
+        <div class="legend" aria-label="Node state legend">
+          <span class="legend-item"><i class="swatch swatch-lazy"></i>Pending Lazy Tag</span>
+          <span class="legend-item"><i class="swatch swatch-updated"></i>Lazy Tag Applied</span>
+          <span class="legend-item"><i class="swatch swatch-cover"></i>Query Cover Hit</span>
+          <span class="legend-item"><i class="swatch swatch-push"></i>Lazy Pushed Down</span>
+          <span class="legend-item"><i class="swatch swatch-split"></i>Partial Split</span>
+        </div>
+      </div>
+
+      <div id="st-tree-levels" class="tree-levels"></div>
+    </section>
+
+    <!-- Traversal Trace & History -->
+    <section class="diagnostics-grid" aria-label="Traversal trace and operation log">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Last Traversal Path &amp; Pushdown Trace</h2>
+            <p class="panel-sub">Exact recursive steps from root #1 across covered intervals and lazy pushes.</p>
+          </div>
+          <span class="panel-tag">TRACE</span>
+        </div>
+        <ol id="st-trace-list" class="trace-list"></ol>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Recent Operation History</h2>
+            <p class="panel-sub">Chronological log of builds, range/point updates, queries, and flushes.</p>
+          </div>
+          <span class="panel-tag">LOG</span>
+        </div>
+        <ul id="st-history-list" class="history-list"></ul>
+      </article>
+    </section>
+  </main>
+
+  <script type="module" src="./segment-tree-rmq.js"></script>
+</body>
+</html>
