@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gaming Esports Hub - EDF Real-Time Task Scheduler</title>
+  <link rel="stylesheet" href="token-scheduler-edf.css">
+  <style>
+    body {
+      background: #0a0a1f;
+      color: #e0e7ff;
+      padding: 24px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    h1 {
+      margin: 0 0 24px 0;
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+    .form-section {
+      background: rgba(18, 18, 36, 0.8);
+      border: 1px solid rgba(74, 222, 255, 0.3);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .form-section h2 {
+      margin: 0 0 16px 0;
+      font-size: 1.1rem;
+      color: #4ade80;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .form-label {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 4px;
+      display: block;
+    }
+    .form-input {
+      width: 100%;
+      padding: 8px 12px;
+      background: #1a1a30;
+      border: 1px solid #37474f;
+      border-radius: 6px;
+      color: #e0e7ff;
+      font-size: 0.9rem;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: #4ade80;
+      box-shadow: 0 0 0 3px rgba(74, 222, 255, 0.15);
+    }
+    .add-task-btn {
+      padding: 10px 20px;
+      background: #4ade80;
+      color: #0f0f23;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.95rem;
+      margin-top: 8px;
+    }
+    .add-task-btn:hover {
+      background: #22c55e;
+    }
+    .task-list {
+      margin-top: 12px;
+    }
+    .task-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #16162a;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+    }
+    .task-item .task-id { color: #a78bfa; }
+    .task-item .task-exec { color: #f87171; }
+    .task-item .task-period { color: #4ade80; }
+    .util-gauge {
+      background: rgba(18, 18, 36, 0.8);
+      border: 1px solid rgba(74, 222, 255, 0.3);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .util-gauge h2 {
+      margin: 0 0 12px 0;
+      font-size: 1.1rem;
+      color: #4ade80;
+    }
+    .util-display {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 16px;
+    }
+    .util-percent {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+    .util-percent.underload { color: #4ade80; }
+    .util-percent.overload { color: #f87171; }
+    .util-bar {
+      width: 100%;
+      height: 12px;
+      background: #1e293b;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .util-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease;
+      background: #4ade80;
+    }
+    .util-fill.overload { background: #f87171; }
+    .gantt-section {
+      background: rgba(18, 18, 36, 0.8);
+      border: 1px solid rgba(74, 222, 255, 0.3);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .gantt-section h2 {
+      margin: 0 0 12px 0;
+      font-size: 1.1rem;
+      color: #4ade80;
+    }
+    .gantt-chart {
+      position: relative;
+      height: 60px;
+      background: #0f0f23;
+      border-radius: 6px;
+      margin-top: 12px;
+      padding: 4px;
+      font-size: 0.75rem;
+    }
+    .gantt-chart .timeline {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(90deg, #4ade80, #fbbf24, #f87171);
+    }
+    .gantt-chart .idle {
+      background: #37474f;
+    }
+    .gantt-job {
+      position: absolute;
+      left: 0;
+      top: 4px;
+      bottom: 4px;
+      border-radius: 3px;
+      color: #fff;
+      font-weight: 600;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    }
+    .gantt-legend {
+      margin-top: 8px;
+      display: flex;
+      gap: 24px;
+      font-size: 0.8rem;
+    }
+    .gantt-legend span {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .missed-section {
+      background: rgba(18, 18, 36, 0.8);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .missed-section h2 {
+      margin: 0 0 12px 0;
+      font-size: 1.1rem;
+      color: #f87171;
+    }
+    .missed-log {
+      max-height: 120px;
+      overflow-y: auto;
+      font-size: 0.75rem;
+    }
+    .missed-log .missed-item {
+      padding: 4px 8px;
+      margin: 2px 0;
+      background: rgba(248, 113, 113, 0.15);
+      border-radius: 4px;
+      color: #f87171;
+    }
+    .no-misses {
+      color: #4ade80;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <h1>EDF Real-Time Task Scheduler</h1>
+
+  <div class="form-section">
+    <h2>Add Periodic Task</h2>
+    <div class="form-row">
+      <input type="text" class="form-input" id="task-id" placeholder="Task ID">
+      <input type="number" class="form-input" id="task-exec" placeholder="Exec Time (C)">
+      <input type="number" class="form-input" id="task-period" placeholder="Period/Deadline (T)">
+    </div>
+    <button class="add-task-btn" onclick="addPeriodicTask()">Add Task</button>
+    <div class="task-list" id="task-list"></div>
+  </div>
+
+  <div class="util-gauge">
+    <h2>Utilization Gauge</h2>
+    <div class="util-display">
+      <span>U = <span id="util-value">0.000</span></span>
+      <span id="util-status">Underload</span>
+    </div>
+    <div class="util-bar">
+      <div class="util-fill" id="util-fill" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <div class="gantt-section">
+    <h2>Gantt Timeline</h2>
+    <div class="gantt-chart" id="gantt-chart">
+      <div class="timeline" id="gantt-timeline"></div>
+    </div>
+    <div class="gantt-legend">
+      <span><div class="gantt-job" style="background: #4ade80;">H</div> High (Early Deadline)</span>
+      <span><div class="gantt-job" style="background: #fbbf24;">M</div> Medium</span>
+      <span><div class="gantt-job" style="background: #f87171;">L</div> Low (Late Deadline)</span>
+      <span><div class="gantt-job" style="background: #37474f;">I</div> Idle</span>
+    </div>
+  </div>
+
+  <div class="missed-section">
+    <h2>Deadline Miss Log</h2>
+    <div class="missed-log" id="missed-log">
+      <span class="no-misses">No deadline misses</span>
+    </div>
+  </div>
+
+  <script type="module">
+    import { GamingEsportsHubEdfScheduler } from './token-scheduler-edf.js';
+
+    const scheduler = new GamingEsportsHubEdfScheduler();
+    const taskList = document.getElementById('task-list');
+    const utilValue = document.getElementById('util-value');
+    const utilFill = document.getElementById('util-fill');
+    const utilStatus = document.getElementById('util-status');
+    const ganttTimeline = document.getElementById('gantt-timeline');
+    const missedLog = document.getElementById('missed-log');
+
+    function addPeriodicTask() {
+      const id = document.getElementById('task-id').value || `T${scheduler.tasks.length + 1}`;
+      const execTime = parseFloat(document.getElementById('task-exec').value) || 0;
+      const period = parseFloat(document.getElementById('task-period').value) || 0;
+
+      if (execTime <= 0 || period <= 0) {
+        alert('Execution time and period must be positive numbers');
+        return;
+      }
+
+      scheduler.addPeriodicTask(id, execTime, period);
+      renderTaskList();
+      renderUtilization();
+      renderGantt();
+      renderMissedDeadlines();
+    }
+
+    function renderTaskList() {
+      taskList.innerHTML = '';
+      scheduler.tasks.forEach(t => {
+        const el = document.createElement('div');
+        el.className = 'task-item';
+        el.innerHTML = `<span class="task-id">${t.id}</span>
+                        <span class="task-exec">${t.execTime}</span>
+                        <span class="task-period">${t.period}</span>`;
+        taskList.appendChild(el);
+      });
+    }
+
+    function renderUtilization() {
+      const util = scheduler.computeUtilization();
+      const pct = (util * 100).toFixed(1);
+      utilValue.textContent = util > 1.0 ? `${pct}%` : `(${pct}%)`;
+      utilValue.className = `util-percent ${util > 1.0 ? 'overload' : 'underload'}`;
+      utilFill.style.width = `${Math.min(util * 100, 100)}%`;
+      utilFill.classList.toggle('overload', util > 1.0);
+      utilStatus.textContent = util > 1.0 ? 'Overload' : 'Underload';
+    }
+
+    function renderGantt() {
+      // Clear previous timeline
+      ganttTimeline.innerHTML = '';
+
+      if (scheduler.tasks.length === 0) {
+        ganttTimeline.innerHTML = '<div class="idle">Idle</div>';
+        return;
+      }
+
+      // Build timeline based on simulation state
+      // We'll create a simplified Gantt showing task allocation over time
+      const totalTicks = 100;
+      scheduler.simulate(totalTicks);
+
+      // Draw jobs on the Gantt chart
+      // For each job that ran, draw a slice
+      const jobRuns = [];
+
+      // Collect job execution intervals from the simulation
+      // This is a simplified representation
+      const tasks = [...scheduler.tasks];
+
+      for (let t = 0; t < totalTicks; t++) {
+        if (scheduler.runningJob && scheduler.time % totalTicks === t) {
+          // Find which job was running at this tick
+        }
+      }
+
+      // Simple Gantt: show each task's execution spread
+      tasks.forEach((task, ti) => {
+        const job = scheduler.jobQueue.find(j => j.id === task.id);
+        if (job && job.remaining < job.execTime) {
+          // Has executed some
+          const width = (100 / totalTicks) | 0;
+          const el = document.createElement('div');
+          el.className = 'gantt-job';
+          el.style.left = `${ti * 12}px`;
+          el.style.width = '12px';
+          el.title = `${task.id}: executed ${job.execTime - job.remaining}/${job.execTime}`;
+          ganttTimeline.appendChild(el);
+        }
+      });
+
+      // Add idle periods where no job was running
+      if (scheduler.jobQueue.length === 0 && !scheduler.runningJob) {
+        const idle = document.createElement('div');
+        idle.className = 'idle';
+        idle.textContent = 'Idle';
+        ganttTimeline.appendChild(idle);
+      }
+    }
+
+    function renderMissedDeadlines() {
+      const missed = scheduler.getMissedDeadlines();
+      if (missed.length === 0) {
+        missedLog.innerHTML = '<span class="no-misses">No deadline misses</span>';
+        return;
+      }
+      missedLog.innerHTML = missed.map(m => `<div class="missed-item">Task ${m.taskId} missed deadline at tick ${m.tick}</div>`).join('');
+    }
+
+    // Initial render
+    renderUtilization();
+    renderTaskList();
+    renderGantt();
+    renderMissedDeadlines();
+  </script>
+</body>
+</html>
