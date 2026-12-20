@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CINE-STREAM // Count-Min Sketch Frequency Estimator &amp; Heavy-Hitter Tracker</title>
+  <link rel="stylesheet" href="./count-min-sketch.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+
+<body class="cms-body">
+  <header class="cms-nav">
+    <div class="cms-nav-left">
+      <a href="index.html" class="back-link">&larr; CINE-STREAM Hub</a>
+      <div class="cms-brand">
+        <span aria-hidden="true">⚡</span>
+        <span>CINE-STREAM</span>
+      </div>
+    </div>
+    <span class="cms-module-badge">COUNT-MIN SKETCH FREQUENCY ESTIMATOR</span>
+  </header>
+
+  <main class="cms-shell" data-cms-engine>
+    <section class="cms-header">
+      <div>
+        <div class="hero-kicker">STREAMING CINEMA HUB // CORE ENGINE</div>
+        <h1 class="cms-title">Count-Min Sketch Sub-Linear Frequency Estimator</h1>
+        <p class="cms-subtitle">
+          Probabilistic streaming frequency estimator using pairwise-independent hash rows,
+          conservative update mode, point frequency upper-bound queries, and Top-K heavy-hitter heap tracking.
+        </p>
+      </div>
+
+      <div class="header-badges">
+        <div class="comparison-badge" id="comparison-badge" aria-live="polite">
+          <span>Est: <strong id="badge-est-val">0</strong></span>
+          <span class="divider">vs</span>
+          <span>Exact: <strong id="badge-exact-val">0</strong></span>
+        </div>
+        <span class="status-pill is-nominal" id="error-status-pill">Error Margin: 0.00% (Bound &plusmn;13.00%)</span>
+      </div>
+    </section>
+
+    <section class="stats-grid" aria-label="Sketch dimension and stats display">
+      <article class="stat-card is-primary">
+        <span class="stat-label">Error Tolerance (ε)</span>
+        <span class="stat-value" id="eps-val">0.01</span>
+        <span class="stat-sub" id="eps-sub">ε controls overestimation width: w = ⌈e/ε⌉</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Failure Probability (δ)</span>
+        <span class="stat-value" id="delta-val">0.01</span>
+        <span class="stat-sub" id="delta-sub">δ controls depth: d = ⌈ln(1/δ)⌉ cells per item</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Counter Matrix Width</span>
+        <span class="stat-value" id="width-val">1024</span>
+        <span class="stat-sub" id="width-sub">w = ⌈e/ε⌉ = 1024 columns</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Counter Matrix Height</span>
+        <span class="stat-value" id="depth-val">64</span>
+        <span class="stat-sub" id="depth-sub">d = ⌈ln(1/δ)⌉ = 64 rows</span>
+      </article>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="glass-panel" aria-label="Stream event injector">
+        <div class="panel-header">
+          <h2>Stream Event Ingestion</h2>
+          <span class="status-pill" id="precision-pill">ε = 0.01 · δ = 0.01</span>
+        </div>
+
+        <form id="single-ingest-form" class="control-group">
+          <label class="field-label" for="stream-item-input">Stream Item / Viewer / Frame Key</label>
+          <div class="input-row">
+            <input
+              id="stream-item-input"
+              class="text-input"
+              type="text"
+              placeholder="e.g. VIEWER-4K-ROOM14-8821"
+              value="VIEWER-4K-ROOM14-8821"
+              autocomplete="off"
+              required
+            />
+            <button type="submit" class="btn btn-primary">Ingest</button>
+          </div>
+        </form>
+
+        <div class="control-group">
+          <label class="field-label" for="preset-select">Cinema Stream Presets</label>
+          <select id="preset-select" class="select-input">
+            <option value="" selected disabled>Load a cinema telemetry batch preset...</option>
+            <option value="VIEWER-4K-ROOM14-8821, VIEWER-EU-WEST-204, VIEWER-4K-ROOM14-8821, LOUNGE-4K-HOST-01, VIEWER-AP-SOUTH-09">4K Premiere Watch Party Viewers (with Duplicates)</option>
+            <option value="DRM-KEY-991, DRM-KEY-992, DRM-KEY-991, DRM-KEY-993, DRM-KEY-994, DRM-KEY-992">DRM Session Token Deduplication Batch</option>
+            <option value="HDR-FRAME-001, HDR-FRAME-002, HDR-FRAME-003, HDR-FRAME-004, HDR-FRAME-002, HDR-FRAME-005">Adaptive Bitrate Segment Identifiers</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label class="field-label" for="batch-stream-input">Batch Stream Input (comma or newline separated)</label>
+          <textarea
+            id="batch-stream-input"
+            class="textarea-input"
+            placeholder="VIEWER-ROOM14-01, VIEWER-ROOM14-02, VIEWER-ROOM14-01, STREAM-4K-88"
+          >VIEWER-ROOM14-01, VIEWER-ROOM14-02, VIEWER-ROOM14-01, STREAM-4K-88, CHUNK-HDR-04, STREAM-4K-88</textarea>
+          <div class="btn-grid">
+            <button type="button" class="btn btn-cyan" id="ingest-batch-btn">Ingest Batch Stream</button>
+            <button type="button" class="btn btn-secondary" id="+100-unique-btn">+100 Unique</button>
+            <button type="button" class="btn btn-secondary" id="+1k-mixed-btn">+1,000 Mixed (60% Dup)</button>
+            <button type="button" class="btn btn-danger" id="reset-cms-btn">Reset Sketch</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="field-label">Top-K Heavy Hitters</span>
+          <div class="input-row">
+            <input
+              id="k-input"
+              class="text-input-small"
+              type="number"
+              value="5"
+              min="1"
+              max="20"
+              step="1"
+              placeholder="K"
+            />
+            <span>top items</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass-panel" aria-label="Counter matrix heatmap grid">
+        <div class="panel-header">
+          <h2>Counter Matrix Heatmap (d × w = 64 × 1024)</h2>
+          <span class="status-pill" id="matrix-status-pill">Ready</span>
+        </div>
+
+        <div class="matrix-legend">
+          <span>Cell value = counter frequency after incremental ingests</span>
+          <div class="ramp-swatches" aria-label="Counter intensity color ramp">
+            <span>0</span>
+            <span class="swatch cms-lvl-0" title="0"></span>
+            <span class="swatch cms-lvl-1" title="1"></span>
+            <span class="swatch cms-lvl-2" title="2"></span>
+            <span class="swatch cms-lvl-3" title="3"></span>
+            <span class="swatch cms-lvl-4" title="4"></span>
+            <span class="swatch cms-lvl-5" title="5+"></span>
+          </div>
+        </div>
+
+        <div class="counter-matrix" id="counter-matrix" role="grid" aria-label="Count-min-sketch counter matrix cells"></div>
+      </section>
+    </div>
+
+    <section class="glass-panel" aria-label="Exact vs estimated frequency table">
+      <div class="panel-header">
+        <h2>Exact vs Estimated Frequency Table</h2>
+      </div>
+
+      <div id="frequency-table" class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Exact Count</th>
+              <th>Estimated Count</th>
+              <th>Overestimation Delta</th>
+              <th>Error %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="5" class="empty-state">Ingest stream items above to populate the table</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="glass-panel" aria-label="Top-K heavy hitters panel">
+      <div class="panel-header">
+        <h2>Top-K Heavy Hitters</h2>
+        <span class="hint-text">(K = <strong id="k-display">5</strong>)</span>
+      </div>
+
+      <div id="heavy-hitters-panel" class="heavy-hitters-empty">
+        <p>Ingest stream items and adjust K above to see heavy hitters</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="cms-footer">
+    <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 &middot; CINE-STREAM Count-Min Sketch Frequency Estimator</p>
+  </footer>
+
+  <script type="module">
+    import { StreamingCinemaHubCountMinSketch } from './count-min-sketch.js';
+
+    const cms = new StreamingCinemaHubCountMinSketch(0.01, 0.01);
+    let exactCounts = new Map(); // track exact frequencies for comparison
+
+    // UI element cache
+    const el = {
+      badgeEst: document.getElementById('badge-est-val'),
+      badgeExact: document.getElementById('badge-exact-val'),
+      errorPill: document.getElementById('error-status-pill'),
+      epsVal: document.getElementById('eps-val'),
+      deltaVal: document.getElementById('delta-val'),
+      widthVal: document.getElementById('width-val'),
+      depthVal: document.getElementById('depth-val'),
+      kInput: document.getElementById('k-input'),
+      kDisplay: document.getElementById('k-display'),
+      singleForm: document.getElementById('single-ingest-form'),
+      singleInput: document.getElementById('stream-item-input'),
+      presetSelect: document.getElementById('preset-select'),
+      batchInput: document.getElementById('batch-stream-input'),
+      ingestBatchBtn: document.getElementById('ingest-batch-btn'),
+      burstUniqueBtn: document.getElementById('+100-unique-btn'),
+      burstMixedBtn: document.getElementById('+1k-mixed-btn'),
+      resetBtn: document.getElementById('reset-cms-btn'),
+      matrix: document.getElementById('counter-matrix'),
+      frequencyTable: document.querySelector('#frequency-table tbody'),
+      heavyHitterPanel: document.getElementById('heavy-hitters-panel'),
+    };
+
+    // Initialize UI dimensions
+    el.epsVal.textContent = cms.epsilon;
+    el.deltaVal.textContent = cms.delta;
+    el.widthVal.textContent = cms.width;
+    el.depthVal.textContent = cms.depth;
+
+    // Render the counter matrix cells
+    function renderMatrix(highlightIndex = -1) {
+      const cellCount = cms.depth * cms.width;
+      let fragment = '';
+
+      for (let i = 0; i < cellCount; i += 1) {
+        const row = Math.floor(i / cms.width);
+        const col = i % cms.width;
+        const val = cms.counters[i];
+        const levelClass = `cms-lvl-${Math.min(5, Math.max(0, val))}`;
+        const isHighlighted = i === highlightIndex;
+
+        const classStr = [
+          'counter-cell',
+          levelClass,
+          isHighlighted ? 'is-updated' : '',
+        ].filter((c) => c.trim()).join(' ');
+
+        fragment += `
+          <div
+            class="${classStr}"
+            data-index="${i}"
+            role="gridcell"
+            title="Row ${String(row).padStart(2, '0')} · Col ${String(col).padStart(3, '0')}: count = ${val}"
+          ></div>
+        `;
+      }
+
+      el.matrix.innerHTML = fragment;
+    }
+
+    // Render the exact vs estimated frequency table rows
+    function renderFrequencyTable() {
+      const entries = Array.from(exactCounts.entries())
+        .map(([item, exact]) => {
+          const estimated = cms.estimate(item);
+          const delta = estimated - exact;
+          const errorPct = exact > 0 ? ((delta / exact) * 100).toFixed(2) : '0.00';
+          return {
+            item,
+            exact,
+            estimated,
+            delta,
+            errorPct,
+          };
+        })
+        .sort((a, b) => b.estimated - a.estimated);
+
+      if (entries.length === 0) {
+        el.frequencyTable.innerHTML = `<tr><td colspan="5" class="empty-state">Ingest stream items above to populate the table</td></tr>`;
+        return;
+      }
+
+      let rows = '';
+      for (const e of entries.slice(0, 20)) {
+        const deltaBadge = `
+          <span class="delta-badge" title="Overestimation delta: ${e.delta}">
+            +${e.delta}
+          </span>
+        `;
+        const errorColor = e.errorPct <= cms.epsilon * 100 ? 'is-nominal' : 'is-elevated';
+        rows += `
+          <tr>
+            <td><code>${e.item}</code></td>
+            <td>${e.exact}</td>
+            <td>${e.estimated}</td>
+            <td>${deltaBadge}</td>
+            <td><span class="status-pill ${errorColor}">${e.errorPct}%</span></td>
+          </tr>
+        `;
+      }
+
+      el.frequencyTable.innerHTML = rows;
+    }
+
+    // Render the heavy hitters panel
+    function renderHeavyHitters() {
+      const k = parseInt(el.kInput.value) || 5;
+      const heavyHitters = cms.getHeavyHitters(k);
+
+      el.kDisplay.textContent = k;
+
+      if (heavyHitters.length === 0) {
+        el.heavyHitterPanel.innerHTML = '<p>Ingest stream items and adjust K above to see heavy hitters</p>';
+        return;
+      }
+
+      let cards = '';
+      for (const entry of heavyHitters) {
+        const est = entry.estimate || cms.estimate(entry.item);
+        cards += `
+          <div class="hh-card">
+            <span class="hh-item"><code>${entry.item}</code></span>
+            <span class="hh-estimate">est: ${est}</span>
+          </div>
+        `;
+      }
+
+      el.heavyHitterPanel.innerHTML = `
+        <div class="hh-grid">
+          ${cards}
+        </div>
+      `;
+    }
+
+    // Ingest a single item
+    el.singleForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const val = el.singleInput.value.trim();
+      if (!val) return;
+
+      // Increment the sketch
+      cms.increment(val, 1);
+
+      // Track exact count
+      if (exactCounts.has(val)) {
+        exactCounts.set(val, exactCounts.get(val) + 1);
+      } else {
+        exactCounts.set(val, 1);
+      }
+
+      // Update UI
+      el.badgeEst.textContent = cms.estimate(val).toLocaleString();
+      el.badgeExact.textContent = exactCounts.get(val).toLocaleString();
+
+      const estimated = cms.estimate(val);
+      const exact = exactCounts.get(val);
+      const delta = estimated - exact;
+      const errorPct = exact > 0 ? ((delta / exact) * 100).toFixed(2) : '0.00';
+
+      el.errorPill.textContent = `Error Margin: ${errorPct}% (Bound ≤ ${cms.epsilon * 100.toFixed(2)}%)`;
+      el.errorPill.classList.remove('is-nominal', 'is-elevated', 'is-alert');
+      if (errorPct <= cms.epsilon * 100) {
+        el.errorPill.classList.add('is-nominal');
+      } else if (errorPct <= cms.epsilon * 100 * 2) {
+        el.errorPill.classList.add('is-elevated');
+      } else {
+        el.errorPill.classList.add('is-alert');
+      }
+
+      renderMatrix();
+      renderFrequencyTable();
+      renderHeavyHitters();
+
+      el.singleInput.value = '';
+      el.singleInput.select();
+    });
+
+    // Ingest batch from textarea
+    el.ingestBatchBtn.addEventListener('click', () => {
+      const tokens = el.batchInput.value.split(/[\n,]+/).map((s) => s.trim()).filter((s) => s.length > 0);
+      if (tokens.length === 0) return;
+
+      for (const token of tokens) {
+        if (exactCounts.has(token)) {
+          exactCounts.set(token, exactCounts.get(token) + 1);
+        } else {
+          exactCounts.set(token, 1);
+        }
+        cms.increment(token, 1);
+      }
+
+      el.badgeEst.textContent = cms.estimate(tokens[0]).toLocaleString();
+      el.badgeExact.textContent = Math.max(...Array.from(exactCounts.values())).toLocaleString();
+
+      const estimated = cms.estimate(tokens[0]);
+      const exact = Math.max(...Array.from(exactCounts.values()));
+      const delta = estimated - exact;
+      const errorPct = exact > 0 ? ((delta / exact) * 100).toFixed(2) : '0.00';
+
+      el.errorPill.textContent = `Error Margin: ${errorPct}% (Bound ≤ ${cms.epsilon * 100.toFixed(2)}%)`;
+      el.errorPill.classList.remove('is-nominal', 'is-elevated', 'is-alert');
+      if (errorPct <= cms.epsilon * 100) {
+        el.errorPill.classList.add('is-nominal');
+      } else if (errorPct <= cms.epsilon * 100 * 2) {
+        el.errorPill.classList.add('is-elevated');
+      } else {
+        el.errorPill.classList.add('is-alert');
+      }
+
+      renderMatrix();
+      renderFrequencyTable();
+      renderHeavyHitters();
+    });
+
+    // Preset select
+    el.presetSelect.addEventListener('change', () => {
+      if (el.presetSelect.value) {
+        el.batchInput.value = el.presetSelect.value;
+      }
+    });
+
+    // +100 Unique button
+    el.burstUniqueBtn.addEventListener('click', () => {
+      for (let i = 0; i < 100; i += 1) {
+        const syntheticCounter = i + 1;
+        const id = `CINE-VIEWER-${syntheticCounter}`;
+        if (exactCounts.has(id)) {
+          exactCounts.set(id, exactCounts.get(id) + 1);
+        } else {
+          exactCounts.set(id, 1);
+        }
+        cms.increment(id, 1);
+      }
+
+      el.badgeEst.textContent = cms.estimate('CINE-VIEWER-1').toLocaleString();
+      el.badgeExact.textContent = exactCounts.size.toLocaleString();
+
+      const estimated = cms.estimate('CINE-VIEWER-1');
+      const exact = exactCounts.size;
+      const delta = estimated - exact;
+      const errorPct = exact > 0 ? ((delta / exact) * 100).toFixed(2) : '0.00';
+
+      el.errorPill.textContent = `Error Margin: ${errorPct}% (Bound ≤ ${cms.epsilon * 100.toFixed(2)}%)`;
+      el.errorPill.classList.remove('is-nominal', 'is-elevated', 'is-alert');
+      if (errorPct <= cms.epsilon * 100) {
+        el.errorPill.classList.add('is-nominal');
+      } else if (errorPct <= cms.epsilon * 100 * 2) {
+        el.errorPill.classList.add('is-elevated');
+      } else {
+        el.errorPill.classList.add('is-alert');
+      }
+
+      renderMatrix();
+      renderFrequencyTable();
+      renderHeavyHitters();
+    });
+
+    // +1k Mixed button (60% dup)
+    el.burstMixedBtn.addEventListener('click', () => {
+      const batch = [];
+      const uniqueCount = 400;
+      const base = 1000; // syntheticCounter offset
+
+      for (let i = 0; i < uniqueCount; i += 1) {
+        const syntheticId = `CINE-MIX-${base + i + 1}`;
+        batch.push(syntheticId);
+      }
+      // Add 60% duplicates
+      for (let i = 0; i < 600; i += 1) {
+        const dupId = base + 1 + (i % uniqueCount);
+        batch.push(`CINE-MIX-${dupId}`);
+      }
+
+      for (const token of batch) {
+        if (exactCounts.has(token)) {
+          exactCounts.set(token, exactCounts.get(token) + 1);
+        } else {
+          exactCounts.set(token, 1);
+        }
+        cms.increment(token, 1);
+      }
+
+      el.badgeEst.textContent = cms.estimate('CINE-MIX-1').toLocaleString();
+      el.badgeExact.textContent = Math.max(...Array.from(exactCounts.values())).toLocaleString();
+
+      const estimated = cms.estimate('CINE-MIX-1');
+      const exact = Math.max(...Array.from(exactCounts.values()));
+      const delta = estimated - exact;
+      const errorPct = exact > 0 ? ((delta / exact) * 100).toFixed(2) : '0.00';
+
+      el.errorPill.textContent = `Error Margin: ${errorPct}% (Bound ≤ ${cms.epsilon * 100.toFixed(2)}%)`;
+      el.errorPill.classList.remove('is-nominal', 'is-elevated', 'is-alert');
+      if (errorPct <= cms.epsilon * 100) {
+        el.errorPill.classList.add('is-nominal');
+      } else if (errorPct <= cms.epsilon * 100 * 2) {
+        el.errorPill.classList.add('is-elevated');
+      } else {
+        el.errorPill.classList.add('is-alert');
+      }
+
+      renderMatrix();
+      renderFrequencyTable();
+      renderHeavyHitters();
+    });
+
+    // Reset sketch
+    el.resetBtn.addEventListener('click', () => {
+      cms.reset();
+      exactCounts.clear();
+      el.badgeEst.textContent = '0';
+      el.badgeExact.textContent = '0';
+      el.errorPill.textContent = `Error Margin: 0.00% (Bound ±${cms.epsilon * 100.toFixed(2)}%)`;
+      el.errorPill.classList.remove('is-nominal', 'is-elevated', 'is-alert');
+      el.kInput.value = '5';
+      renderMatrix();
+      renderFrequencyTable();
+      renderHeavyHitters();
+    });
+
+    // K input change
+    el.kInput.addEventListener('change', () => {
+      renderHeavyHitters();
+    });
+
+    // Initial render
+    renderMatrix();
+    renderFrequencyTable();
+    renderHeavyHitters();
+
+    // Mode: self-contained reset method on the class
+    // (exposed via the script for the reset button; see class definition)
+  </script>
+</body>
+</html>
