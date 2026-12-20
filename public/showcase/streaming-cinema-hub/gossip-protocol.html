@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Streaming Cinema Hub - Epidemic Gossip Protocol Simulator</title>
+  <link rel="stylesheet" href="./gossip-protocol.css">
+  <style>
+    /* Root overrides for this isolated module */
+    body.gossip-protocol {
+      background: var(--bg-color);
+    }
+    .gossip-root {
+      max-width: 100%;
+      width: 100%;
+      padding: 2rem;
+      box-sizing: border-box;
+    }
+  </style>
+</head>
+<body class="gossip-protocol">
+  <div class="gossip-root">
+    <!-- Control Panel -->
+    <div class="gossip-control-panel" role="region" aria-label="Gossip Protocol Controls">
+      <div class="gossip-control-row">
+        <label for="num-nodes">Cluster Size:</label>
+        <input type="range" id="num-nodes" min="2" max="20" value="6"
+          aria-label="Number of cluster nodes">
+        <span id="num-nodes-value">6</span>
+      </div>
+      <div class="gossip-control-row">
+        <label for="fanout">Fanout:</label>
+        <input type="range" id="fanout" min="1" max="5" value="3"
+          aria-label="Number of peers per round per node">
+        <span id="fanout-value">3</span>
+      </div>
+      <div class="gossip-control-row">
+        <label for="packet-loss">Packet Loss %:</label>
+        <input type="range" id="packet-loss" min="0" max="30" value="10"
+          aria-label="Packet loss probability percentage">
+        <span id="packet-loss-value">10%</span>
+      </div>
+      <div class="gossip-control-row">
+        <button id="inject-btn" class="gossip-btn" aria-label="Inject update into random node">
+          Inject Update
+        </button>
+        <button id="step-btn" class="gossip-btn" aria-label=" Advance one gossip round">
+          Step Round
+        </button>
+        <button id="reset-btn" class="gossip-btn" aria-label="Reset the simulator">
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Node Grid -->
+    <div class="gossip-node-grid" role="region" aria-label="Node State Grid" id="node-grid">
+      <!-- Dynamically generated node cards -->
+    </div>
+
+    <!-- Convergence Chart -->
+    <div class="gossip-convergence-panel" role="region" aria-label="Convergence Telemetry" id="convergence-panel">
+      <h3>Convergence Progress <span id="convergence-ratio">0%</span></h3>
+      <div class="gossip-progress-bar">
+        <div class="gossip-progress-fill" id="convergence-fill" style="width: 0%"></div>
+      </div>
+      <small id="convergence-status">Round: <span id="current-round">0</span></small>
+    </div>
+
+    <!-- Debug / State Info -->
+    <div class="gossip-debug-panel" role="region" aria-label="Debug Information" id="debug-panel" style="display: none;">
+      <h3>State Debug</h3>
+      <pre id="state-debug">Initializing...</pre>
+    </div>
+  </div>
+
+  <script type="module">
+    import { StreamingCinemaHubGossipCluster } from './gossip-protocol.js';
+
+    // Bootstrap the cluster
+    const cluster = new StreamingCinemaHubGossipCluster({
+      numNodes: 6,
+      fanout: 3,
+      packetLossProb: 0.1
+    });
+
+    const nodeIds = cluster.initNodeIds([
+      'node-1', 'node-2', 'node-3', 'node-4', 'node-5', 'node-6'
+    ]);
+
+    // DOM Elements
+    const numNodesInput = document.getElementById('num-nodes');
+    const numNodesValue = document.getElementById('num-nodes-value');
+    const fanoutInput = document.getElementById('fanout');
+    const fanoutValue = document.getElementById('fanout-value');
+    const packetLossInput = document.getElementById('packet-loss');
+    const packetLossValue = document.getElementById('packet-loss-value');
+    const injectBtn = document.getElementById('inject-btn');
+    const stepBtn = document.getElementById('step-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const nodeGrid = document.getElementById('node-grid');
+    const convergenceRatio = document.getElementById('convergence-ratio');
+    const convergenceFill = document.getElementById('convergence-fill');
+    const currentRound = document.getElementById('current-round');
+    const convergenceStatus = document.getElementById('convergence-status');
+    const debugPanel = document.getElementById('debug-panel');
+    const stateDebug = document.getElementById('state-debug');
+
+    // Render node cards
+    function renderNodeCards() {
+      nodeGrid.innerHTML = '';
+      const nodes = cluster.getConvergenceHistory().length > 0
+        ? cluster.getConvergenceHistory()[cluster.getConvergenceHistory().length - 1].stateSummaries
+        : cluster._summarizeStatePerNode();
+
+      nodeIds.forEach((id, i) => {
+        const nodeState = nodes[i] || { nodeId: id, keys: [] };
+        const hasFullState = nodeState.keys.length > 0;
+        const card = document.createElement('div');
+        card.className = `gossip-node-card ${hasFullState ? 'infected' : 'stale'}`;
+        card.setAttribute('aria-label', `${id}: ${nodeState.keys.join(', ') || 'empty'}`);
+        card.innerHTML = `
+          <div class="gossip-node-id">${id}</div>
+          <div class="gossip-node-keys">${nodeState.keys.map(k => `<span class="gossip-key-badge">${k}</span>`).join(' ')}</div>
+        `;
+        nodeGrid.appendChild(card);
+      });
+    }
+
+    // Update convergence display
+    function updateConvergenceDisplay() {
+      const ratio = cluster.getConvergenceRatio();
+      const ratioPercent = Math.round(ratio * 100);
+      convergenceRatio.textContent = `${ratioPercent}%`;
+      convergenceFill.style.width = `${ratioPercent}%`;
+
+      if (ratioPercent >= 100) {
+        convergenceStatus.textContent = `Fully Converged! Round: ${cluster.getCurrentRound()}`;
+        convergenceFill.style.background = 'linear-gradient(90deg, #22c55e, #16a34a)';
+      } else if (ratioPercent > 0) {
+        convergenceStatus.textContent = `Partial Convergence — ${ratioPercent}% of keys`;
+        convergenceFill.style.background = 'linear-gradient(90deg, #f6e05e, #eab308)';
+      } else {
+        convergenceStatus.textContent = `No convergence yet — Round: ${cluster.getCurrentRound()}`;
+        convergenceFill.style.background = 'linear-gradient(90deg, #ef4444, #dc2626)';
+      }
+    }
+
+    // Inject update into a random node
+    function handleInject() {
+      // Inject a new key 'rating' with version 1 into a random node
+      const randomIdx = Math.floor(Math.random() * nodeIds.length);
+      const randomNodeId = nodeIds[randomIdx];
+      const success = cluster.injectState(randomNodeId, 'rating', '5 stars', 1);
+      if (success) {
+        // eslint-disable-next-line no-restricted-syntax
+        // debug update
+      }
+      renderNodeCards();
+      updateConvergenceDisplay();
+    }
+
+    // Step one round
+    function handleStepRound() {
+      cluster.stepRound();
+      renderNodeCards();
+      updateConvergenceDisplay();
+    }
+
+    // Reset the simulator
+    function handleReset() {
+      cluster = new StreamingCinemaHubGossipCluster({
+        numNodes: 6,
+        fanout: 3,
+        packetLossProb: 0.1
+      });
+      const newNodeIds = cluster.initNodeIds([
+        'node-1', 'node-2', 'node-3', 'node-4', 'node-5', 'node-6'
+      ]);
+      nodeIds = newNodeIds;
+      renderNodeCards();
+      updateConvergenceDisplay();
+    }
+
+    // Event listeners
+    numNodesInput.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      numNodesValue.textContent = val;
+      // Recreate cluster with new size — simplify by resetting
+      handleReset();
+    });
+
+    fanoutInput.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      fanoutValue.textContent = val;
+      // Fanout is already set on the cluster; for this demo we restart
+      handleReset();
+    });
+
+    packetLossInput.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value) / 100;
+      packetLossValue.textContent = `${(val * 100).toFixed(0)}%`;
+      handleReset();
+    });
+
+    injectBtn.addEventListener('click', handleInject);
+    stepBtn.addEventListener('click', handleStepRound);
+    resetBtn.addEventListener('click', handleReset);
+
+    // Initial render
+    renderNodeCards();
+    updateConvergenceDisplay();
+  </script>
+</body>
+</html>
