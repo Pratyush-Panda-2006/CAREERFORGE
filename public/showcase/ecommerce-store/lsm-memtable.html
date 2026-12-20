@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Store — LSM MemTable, WAL &amp; SSTable Compactor</title>
+  <meta
+    name="description"
+    content="Interactive Log-Structured Merge-Tree (LSM) storage engine simulator for E-Commerce Store featuring an append-only Write-Ahead Log, sorted MemTable flushes, tombstones, and leveled SSTable compaction."
+  />
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./lsm-memtable.css" />
+</head>
+<body>
+  <header class="store-navbar">
+    <div class="nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-icon" aria-hidden="true">&#9889;</span>
+        <span class="brand-name">NEXUS STORE</span>
+      </a>
+      <nav class="nav-meta" aria-label="Module navigation">
+        <span class="nav-pill">LEVEL 3 · LSM STORAGE ENGINE</span>
+        <a class="nav-back" href="index.html">&larr; Back to Store</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="lsm-shell" data-lsm-store>
+    <section class="lsm-hero">
+      <p class="hero-eyebrow">// NEXUS STORE INVENTORY &amp; CATALOG STORAGE ENGINE</p>
+      <h1>LSM MemTable, WAL &amp; Leveled SSTable Compactor</h1>
+      <p class="hero-subtitle">
+        Every catalog price, SKU stock, and cart mutation appends durably to the
+        <code>WAL</code> and lands sorted in the active <code>MemTable</code>. Reaching capacity
+        flushes an immutable <code>L0 SSTable</code>; reads resolve newest-wins across
+        <code>MemTable &rarr; L0 &rarr; L1 &rarr; L2</code> with tombstone masking and fence-pointer pruning.
+      </p>
+    </section>
+
+    <!-- Telemetry Summary Strip -->
+    <section class="telemetry-strip" aria-label="LSM storage engine metrics">
+      <article class="telemetry-card card-mem">
+        <span class="card-kicker">Active MemTable</span>
+        <strong class="card-value" id="stat-mem-fill">0 / 4</strong>
+        <div class="mem-progress-track" aria-hidden="true">
+          <div class="mem-progress-fill" id="mem-progress-fill"></div>
+        </div>
+        <span class="card-sub" id="stat-mem-sub">Sorted in-memory buffer</span>
+      </article>
+
+      <article class="telemetry-card card-wal">
+        <span class="card-kicker">Write-Ahead Log</span>
+        <strong class="card-value" id="stat-wal-count">0</strong>
+        <span class="card-sub" id="stat-wal-sub">0 unflushed · 0 checkpointed</span>
+      </article>
+
+      <article class="telemetry-card card-sst">
+        <span class="card-kicker">Immutable SSTables</span>
+        <strong class="card-value" id="stat-sstable-count">0</strong>
+        <span class="card-sub" id="stat-sstable-sub">L0:0 L1:0 L2:0</span>
+      </article>
+
+      <article class="telemetry-card card-live">
+        <span class="card-kicker">Effective Keyspace</span>
+        <strong class="card-value" id="stat-live-keys">0</strong>
+        <span class="card-sub" id="stat-tombstone-sub">0 active tombstone(s)</span>
+      </article>
+
+      <article class="telemetry-card card-compact">
+        <span class="card-kicker">Compaction Reclaimed</span>
+        <strong class="card-value" id="stat-compacted">0</strong>
+        <span class="card-sub" id="stat-compacted-sub">0 tombstones purged · 0 run(s)</span>
+      </article>
+
+      <article class="telemetry-card card-read">
+        <span class="card-kicker">Last Read Resolution</span>
+        <strong class="card-value" id="stat-last-read">&mdash;</strong>
+        <span class="card-sub" id="stat-last-read-sub">Run GET lookup to inspect path</span>
+      </article>
+    </section>
+
+    <div id="lsm-status" class="status-banner status-info" role="status" aria-live="polite">
+      Initializing Nexus Store LSM engine...
+    </div>
+
+    <!-- Main Split Workspace -->
+    <section class="lsm-workspace">
+      <!-- Left Column: Engine Operations, Compaction, Crash Recovery & Read Trace -->
+      <aside class="panel controls-panel" aria-label="LSM operations and read diagnostics">
+        <div class="panel-section">
+          <div class="section-head">
+            <h2>Key / Value Operations</h2>
+            <span class="section-tag">WAL + MEMTABLE</span>
+          </div>
+
+          <form id="lsm-write-form" class="kv-form" novalidate>
+            <div class="input-grid">
+              <label class="field-group" for="lsm-key">
+                <span>Key</span>
+                <input
+                  id="lsm-key"
+                  type="text"
+                  value="sku:p1-cyberdeck"
+                  maxlength="64"
+                  autocomplete="off"
+                  placeholder="e.g. sku:p1-cyberdeck"
+                />
+              </label>
+              <label class="field-group" for="lsm-val">
+                <span>Value</span>
+                <input
+                  id="lsm-val"
+                  type="text"
+                  value="in-stock (50)"
+                  maxlength="96"
+                  autocomplete="off"
+                  placeholder="e.g. $249.00"
+                />
+              </label>
+            </div>
+
+            <div class="action-row">
+              <button type="submit" id="lsm-put-btn" class="btn btn-primary">PUT (Write)</button>
+              <button type="button" id="lsm-del-btn" class="btn btn-danger">DELETE (Tombstone)</button>
+              <button type="button" id="lsm-get-btn" class="btn btn-secondary">GET (Lookup)</button>
+            </div>
+          </form>
+
+          <div class="presets-row" aria-label="Quick store operations">
+            <span class="presets-label">Quick Presets:</span>
+            <button
+              type="button"
+              class="btn btn-chip"
+              data-preset-op="PUT"
+              data-preset-key="price:horizon-oled"
+              data-preset-val="$799.00"
+            >
+              Flash Sale OLED
+            </button>
+            <button
+              type="button"
+              class="btn btn-chip"
+              data-preset-op="DEL"
+              data-preset-key="sku:p2-acoustic"
+            >
+              Delete Acoustic SKU
+            </button>
+            <button
+              type="button"
+              class="btn btn-chip"
+              data-preset-op="GET"
+              data-preset-key="promo:legacy-vip"
+            >
+              Read Tombstoned Promo
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-head">
+            <h2>Flush &amp; Leveled Compaction</h2>
+            <span class="section-tag">SSTABLE ENGINE</span>
+          </div>
+
+          <div class="config-row">
+            <label class="inline-field" for="lsm-mem-limit">
+              <span>MemLimit</span>
+              <select id="lsm-mem-limit">
+                <option value="2">2 keys</option>
+                <option value="3">3 keys</option>
+                <option value="4" selected>4 keys</option>
+                <option value="6">6 keys</option>
+                <option value="8">8 keys</option>
+              </select>
+            </label>
+            <label class="toggle-field" for="lsm-auto-compact">
+              <input id="lsm-auto-compact" type="checkbox" />
+              <span>Auto-Compact L0 (&ge;3)</span>
+            </label>
+          </div>
+
+          <div class="action-grid">
+            <button type="button" id="lsm-flush-btn" class="btn btn-accent-soft">Flush MemTable &rarr; L0</button>
+            <button type="button" id="lsm-compact-l0-btn" class="btn btn-secondary">Compact L0 &rarr; L1</button>
+            <button type="button" id="lsm-compact-l1-btn" class="btn btn-secondary">Compact L1 &rarr; L2</button>
+            <button type="button" id="lsm-compact-all-btn" class="btn btn-compact">Compact All SSTables</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-head">
+            <h2>Crash Simulation &amp; WAL Replay</h2>
+            <span class="section-tag">DURABILITY</span>
+          </div>
+          <div class="action-row">
+            <button type="button" id="lsm-crash-btn" class="btn btn-warn">Simulate Crash (Drop MemTable)</button>
+            <button type="button" id="lsm-recover-btn" class="btn btn-emerald">Recover from WAL</button>
+          </div>
+          <div class="action-row utility-row">
+            <button type="button" id="lsm-seed-btn" class="btn btn-ghost">Re-seed Catalog</button>
+            <button type="button" id="lsm-reset-btn" class="btn btn-ghost">Clear Engine</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-head">
+            <h2>Read Resolution Trace</h2>
+            <span class="section-tag">NEWEST-WINS</span>
+          </div>
+          <div id="lsm-read-trace" class="trace-list"></div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-head">
+            <h2>Live Sorted Range Scan</h2>
+            <span class="section-tag">MERGE ITERATOR</span>
+          </div>
+          <div class="scan-controls">
+            <input id="lsm-scan-start" type="text" placeholder="Start key (e.g. p)" aria-label="Range scan start key" />
+            <input id="lsm-scan-end" type="text" placeholder="End key (e.g. s)" aria-label="Range scan end key" />
+            <button type="button" id="lsm-scan-btn" class="btn btn-secondary">Scan</button>
+          </div>
+          <div id="lsm-scan-results" class="scan-results"></div>
+        </div>
+      </aside>
+
+      <!-- Right Column: WAL Log Viewer, Sorted MemTable & SSTable Compaction Visualizer -->
+      <section class="visualizer-column" aria-label="Storage engine visualization">
+        <div class="top-viz-grid">
+          <!-- Append-Only WAL Viewer -->
+          <section class="panel wal-panel">
+            <div class="section-head">
+              <h2>Write-Ahead Log (WAL)</h2>
+              <span class="section-tag" id="wal-meta-badge">0 RECORDS</span>
+            </div>
+            <p class="panel-hint">Append-only durable log ordered newest-first; entries stay live until flushed to L0.</p>
+            <div id="lsm-wal-list" class="scroll-list wal-list"></div>
+          </section>
+
+          <!-- Sorted MemTable Viewer -->
+          <section class="panel mem-panel">
+            <div class="section-head">
+              <h2>Active MemTable (Sorted)</h2>
+              <span class="section-tag" id="mem-meta-badge">0 / 4 SORTED</span>
+            </div>
+            <p class="panel-hint">In-memory write buffer sorted lexicographically for O(N) sequential SSTable flushes.</p>
+            <div id="lsm-memtable-list" class="scroll-list mem-list"></div>
+          </section>
+        </div>
+
+        <!-- Leveled SSTable Compaction Visualizer -->
+        <section class="panel sst-panel">
+          <div class="section-head">
+            <h2>Immutable SSTable Level Tiers</h2>
+            <span class="section-tag" id="sst-meta-badge">0 TABLES</span>
+          </div>
+          <p class="panel-hint">
+            Fence pointers <code>[minKey .. maxKey]</code> prune non-overlapping SSTables during lookups;
+            compaction deduplicates stale versions and purges safe tombstones.
+          </p>
+          <div id="lsm-sstables-tiers" class="tiers-stack"></div>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="./lsm-memtable.js"></script>
+</body>
+</html>
