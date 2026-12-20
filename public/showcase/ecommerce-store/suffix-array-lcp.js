@@ -108,7 +108,9 @@ if (typeof document !== 'undefined') {
     const pat = document.getElementById('sa-pat').value;
     idx.buildSuffixArray(text);
     const hits = idx.search(pat);
-    stage.innerHTML = `<div>Matches for "${pat}": [${hits.join(', ')}] | LRS: "${idx.longestRepeatedSubstring()}" | Distinct: ${idx.countDistinctSubstrings()}</div>`;
+    const div = document.createElement('div');
+    div.textContent = `Matches for "${pat}": [${hits.join(', ')}] | LRS: "${idx.longestRepeatedSubstring()}" | Distinct: ${idx.countDistinctSubstrings()}`;
+    stage.replaceChildren(div);
   };
   document.getElementById('sa-run')?.addEventListener('click', render);
   render();
