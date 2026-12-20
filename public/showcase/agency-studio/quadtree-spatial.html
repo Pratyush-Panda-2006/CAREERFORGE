@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aetheria Studio — 2D Quadtree Spatial Index &amp; Range Query Engine</title>
+  <meta name="description" content="Interactive 2D Quadtree spatial partitioning, range query, circular radius, and k-nearest-neighbor engine for Agency Studio." />
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="quadtree-spatial.css" />
+</head>
+<body>
+  <header class="studio-nav">
+    <a class="studio-brand" href="index.html">AETHERIA &#10022; STUDIO</a>
+    <nav class="studio-nav-meta" aria-label="Module navigation">
+      <span class="nav-pill nav-pill-level">LEVEL 3 · SPATIAL ENGINE</span>
+      <a class="nav-back" href="index.html">&larr; Back to Studio</a>
+    </nav>
+  </header>
+
+  <main class="qt-shell">
+    <section class="qt-hero">
+      <p class="qt-eyebrow">// SPATIAL PARTITIONING &amp; NEAREST-NEIGHBOR ENGINE</p>
+      <h1>2D Quadtree Spatial Index &amp; Range Query Visualizer</h1>
+      <p class="qt-subtitle">
+        Partition 2D coordinates into recursive <code>NW / NE / SW / SE</code> quadrants. Click the canvas to insert points, drag the query rectangle, circle, or k-NN target, and compare Quadtree pruning against an <code>O(N)</code> brute-force scan in real time.
+      </p>
+    </section>
+
+    <!-- Spatial Query Telemetry Badges -->
+    <section class="telemetry-badges" aria-label="Spatial query telemetry">
+      <article class="telemetry-badge badge-quadtree">
+        <span class="badge-kicker">Quadtree Nodes Visited</span>
+        <strong class="badge-value" id="stat-nodes-visited">0 / 1</strong>
+        <span class="badge-sub" id="stat-nodes-pruned">0 pruned</span>
+      </article>
+
+      <article class="telemetry-badge badge-quadtree">
+        <span class="badge-kicker">Quadtree Point Checks</span>
+        <strong class="badge-value" id="stat-qt-checks">0</strong>
+        <span class="badge-sub">Pruned subtree comparisons</span>
+      </article>
+
+      <article class="telemetry-badge badge-bruteforce">
+        <span class="badge-kicker">Brute-Force Scan</span>
+        <strong class="badge-value" id="stat-bf-checks">0</strong>
+        <span class="badge-sub">Full O(N) point checks</span>
+      </article>
+
+      <article class="telemetry-badge badge-savings">
+        <span class="badge-kicker">Pruning Efficiency</span>
+        <strong class="badge-value" id="stat-savings">0.0% saved</strong>
+        <span class="badge-sub">Check reduction vs brute-force</span>
+      </article>
+
+      <article class="telemetry-badge badge-matches">
+        <span class="badge-kicker">Query Matches</span>
+        <strong class="badge-value" id="stat-matches">0</strong>
+        <span class="badge-sub">Hits inside active region</span>
+      </article>
+
+      <article class="telemetry-badge">
+        <span class="badge-kicker">Index Topology</span>
+        <strong class="badge-value"><span id="stat-total-points">0</span> pts</strong>
+        <span class="badge-sub"><span id="stat-total-nodes">1</span> nodes · depth <span id="stat-max-depth">0</span></span>
+      </article>
+    </section>
+
+    <!-- Main Interactive Workspace -->
+    <section class="qt-workspace">
+      <!-- Left: Interactive Canvas with Glow & Quadrant Grid Overlays -->
+      <article class="panel canvas-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Interactive 2D Spatial Canvas</h2>
+            <p class="panel-caption" id="canvas-hud-mode">
+              Click empty space to insert point · Drag blue box or corner handle to query
+            </p>
+          </div>
+          <div class="quadrant-overlay-hud">
+            <span class="quadrant-badge" id="grid-overlay-badge">CAP 4 · DEPTH 0</span>
+          </div>
+        </div>
+
+        <div class="canvas-frame">
+          <div class="quadrant-grid-overlay" aria-hidden="true">
+            <span class="q-tag q-nw">NW</span>
+            <span class="q-tag q-ne">NE</span>
+            <span class="q-tag q-sw">SW</span>
+            <span class="q-tag q-se">SE</span>
+          </div>
+          <canvas id="qt-canvas" class="spatial-canvas" width="760" height="480" aria-label="2D Quadtree spatial partitioning canvas"></canvas>
+        </div>
+
+        <div class="canvas-footer">
+          <div class="grid-legend" aria-label="Canvas color legend">
+            <span class="legend-item"><i class="swatch swatch-grid"></i>Quadrant Grid</span>
+            <span class="legend-item"><i class="swatch swatch-visited"></i>Visited Nodes</span>
+            <span class="legend-item"><i class="swatch swatch-pruned"></i>Pruned Subtrees</span>
+            <span class="legend-item"><i class="swatch swatch-hit"></i>Matched Points</span>
+          </div>
+          <div class="overlay-toggles">
+            <label class="toggle-chip"><input type="checkbox" id="toggle-grid" checked /><span>Grid</span></label>
+            <label class="toggle-chip"><input type="checkbox" id="toggle-visited" checked /><span>Visited</span></label>
+            <label class="toggle-chip"><input type="checkbox" id="toggle-labels" /><span>Depth</span></label>
+          </div>
+        </div>
+
+        <p class="status-line" id="qt-status" role="status" aria-live="polite">Initializing Quadtree spatial engine…</p>
+      </article>
+
+      <!-- Right: Query Controls, Brute-Force Comparison & Match Inspector -->
+      <aside class="panel controls-panel">
+        <div class="panel-section">
+          <h2>Query Mode</h2>
+          <div class="mode-tabs" role="tablist" aria-label="Spatial query mode">
+            <button type="button" id="mode-rect" class="mode-btn is-active">Rectangle Range</button>
+            <button type="button" id="mode-radius" class="mode-btn">Circle Radius</button>
+            <button type="button" id="mode-nearest" class="mode-btn">k-Nearest</button>
+          </div>
+
+          <div id="rect-controls" class="slider-group">
+            <label class="slider-row" for="rect-width">
+              <span>Query Box Width <strong id="rect-width-val">200 px</strong></span>
+              <input type="range" id="rect-width" min="40" max="420" value="200" />
+            </label>
+            <label class="slider-row" for="rect-height">
+              <span>Query Box Height <strong id="rect-height-val">150 px</strong></span>
+              <input type="range" id="rect-height" min="40" max="320" value="150" />
+            </label>
+          </div>
+
+          <div id="radius-controls" class="slider-group" hidden>
+            <label class="slider-row" for="query-radius">
+              <span>Search Radius (r) <strong id="query-radius-val">95 px</strong></span>
+              <input type="range" id="query-radius" min="20" max="240" value="95" />
+            </label>
+          </div>
+
+          <div id="nearest-controls" class="slider-group" hidden>
+            <label class="slider-row" for="nearest-k">
+              <span>Neighbors (k) <strong id="nearest-k-val">5</strong></span>
+              <input type="range" id="nearest-k" min="1" max="15" value="5" />
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2>Partitioning &amp; Dataset</h2>
+          <label class="slider-row" for="qt-capacity">
+            <span>Node Capacity (K) <strong id="qt-capacity-val">4</strong></span>
+            <input type="range" id="qt-capacity" min="1" max="16" value="4" />
+          </label>
+          <div class="action-grid">
+            <button type="button" id="seed-cluster-btn" class="btn btn-primary">+96 Clustered</button>
+            <button type="button" id="seed-random-btn" class="btn btn-secondary">+60 Uniform</button>
+            <button type="button" id="clear-btn" class="btn btn-ghost">Clear Canvas</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2>Brute-Force vs Quadtree Checks</h2>
+          <div class="comparison-bars">
+            <div class="comp-row">
+              <div class="comp-meta">
+                <span>Quadtree Traversal</span>
+                <strong id="qt-bar-label">0 checks</strong>
+              </div>
+              <div class="comp-track">
+                <div class="comp-fill comp-fill-qt" id="qt-bar-fill"></div>
+              </div>
+            </div>
+            <div class="comp-row">
+              <div class="comp-meta">
+                <span>Brute-Force O(N)</span>
+                <strong id="bf-bar-label">0 checks</strong>
+              </div>
+              <div class="comp-track">
+                <div class="comp-fill comp-fill-bf" id="bf-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section results-section">
+          <h2>Matched Points (Top 12)</h2>
+          <div class="table-wrap">
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ID</th>
+                  <th>Coords</th>
+                  <th>Dist</th>
+                </tr>
+              </thead>
+              <tbody id="qt-results-body">
+                <tr><td colspan="4" class="empty-row">Waiting for spatial query…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module" src="quadtree-spatial.js"></script>
+</body>
+</html>
