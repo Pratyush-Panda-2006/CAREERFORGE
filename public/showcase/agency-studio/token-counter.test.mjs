@@ -33,3 +33,12 @@ test('counts characters, words and UTF-8 bytes', () => {
 test('ranks character frequency ignoring case and whitespace', () => {
   assert.deepEqual(analyzer.getCharacterFrequency('Aa b a', 2), [['a', 3], ['b', 1]]);
 });
+
+test('agency-studio creative brief tokenization & byte telemetry (#3540)', () => {
+  const brief = 'Launch global rebrand campaign Q3 \u{1F680}';
+  const tokens = analyzer.estimateTokens(brief);
+
+  assert.ok(tokens >= 6);
+  assert.equal(analyzer.getWordCount(brief), 5);
+  assert.ok(analyzer.calculateByteSize(brief) > brief.length);
+});
