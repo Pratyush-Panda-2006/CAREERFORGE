@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gaming Esports Hub - Count-Min Sketch Frequency Estimator</title>
+  <link rel="stylesheet" href="count-min-sketch.css">
+</head>
+<body>
+  <div class="cm-app-container" data-gaming-cmm-sketch-app>
+    <!-- Navigation & Header -->
+    <header class="cm-header">
+      <div class="header-nav-row">
+        <a href="index.html" class="back-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Back to Gaming Esports Hub
+        </a>
+        <div class="header-badge">
+          <span class="badge-pulse"></span>
+          PROBABILISTIC FREQUENCY ESTIMATOR
+        </div>
+      </div>
+
+      <div class="header-content">
+        <h1>Count-Min Sketch &amp; Heavy-Hitter Tracker</h1>
+        <p>
+          Sub-linear streaming frequency estimator for esports events. Uses pairwise-independent hash
+          rows with conservative update mode. Provides upper-bound frequency estimates and Top-K heavy-hitter
+          detection with (ε, δ)-differential guarantees.
+        </p>
+      </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="cm-workspace">
+
+      <!-- Left Column: Controls & exact vs estimated table -->
+      <section class="cm-card control-card" aria-labelledby="control-heading">
+        <div class="card-header">
+          <div class="header-icon-wrap icon-cyan">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </div>
+          <div>
+            <h2 id="control-heading">Event Ingestion &amp; Dimensioning</h2>
+            <p class="card-subtitle">Configure sketch dimensions and inject stream events</p>
+          </div>
+        </div>
+
+        <div class="input-form-group">
+          <label for="stream-dim-m" class="form-label">Sketch Width (w)</label>
+          <div class="input-action-row">
+            <input
+              type="number"
+              id="stream-dim-m"
+              class="cyber-input font-mono"
+              value="2048"
+              min="16" max="65536" step="16"
+              placeholder="Number of counter columns"
+            />
+            <span class="font-mono text-muted" id="dim-m-value">2048</span>
+          </div>
+        </div>
+
+        <div class="input-form-group">
+          <label for="stream-dim-d" class="form-label">Sketch Depth (d)</label>
+          <div class="input-action-row">
+            <input
+              type="type"
+              id="stream-dim-d"
+              class="cyber-input font-mono"
+              value="10"
+              min="1" max="64" step="1"
+              placeholder="Number of hash rows"
+            />
+            <span class="font-mono text-muted" id="dim-d-value">10</span>
+          </div>
+        </div>
+
+        <div class="input-form-group">
+          <label for="stream-epsilon" class="form-label">Error Parameter ε</label>
+          <div class="input-action-row">
+            <input
+              type="number"
+              id="stream-epsilon"
+              class="cyber-input font-mono"
+              value="0.01"
+              min="0.001" max="0.1" step="0.001"
+              placeholder="Relative error guarantee"
+            />
+            <span class="font-mono text-muted" id="eps-value">0.01</span>
+          </div>
+        </div>
+
+        <div class="input-form-group">
+          <label for="stream-delta" class="form-label">Error Parameter δ</label>
+          <div class="input-action-row">
+            <input
+              type="number"
+              id="stream-delta"
+              class="cyber-input font-mono"
+              value="0.01"
+              min="0.001" max="0.1" step="0.001"
+              placeholder="Failure probability guarantee"
+            />
+            <span class="font-mono text-muted" id="delta-value">0.01</span>
+          </div>
+        </div>
+
+        <!-- Preset Event Rates -->
+        <div class="presets-container">
+          <span class="preset-label">Stream Event Presets:</span>
+          <div class="preset-chips">
+            <button type="button" class="preset-chip chip-orange" data-preset-rate="low">Low Rate (10/sec)</button>
+            <button type="button" class="preset-chip chip-orange" data-preset-rate="medium">Medium Rate (50/sec)</button>
+            <button type="button" class="preset-chip chip-orange" data-preset-rate="high">High Rate (200/sec)</button>
+            <button type="button" class="preset-chip chip-orange" data-preset-rate="burst">Burst (1000/sec)</button>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button id="start-stream-btn" class="btn btn-cyan" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            Start Simulated Stream
+          </button>
+          <button id="stop-stream-btn" class="btn btn-secondary" type="button" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+            </svg>
+            Stop Stream
+          </button>
+          <button id="reset-btn" class="btn btn-danger" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="1 4 1 10 7 10"></polyline>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+            Reset Sketch
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Column: Counter Matrix Heatmap -->
+      <section class="cm-card matrix-card" aria-labelledby="matrix-heading">
+        <div class="card-header">
+          <div class="header-icon-wrap icon-purple">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+              <line x1="8" y1="6" x2="16" y2="6"></line>
+              <line x1="16" y1="14" x2="16" y2="18"></line>
+              <path d="M16 10h.01"></path>
+              <path d="M12 10h.01"></path>
+              <path d="M8 10h.01"></path>
+              <path d="M12 14h.01"></path>
+              <path d="M8 14h.01"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 id="matrix-heading">Counter Matrix Heatmap (d × w)</h2>
+            <p class="card-subtitle">d = depth rows, w = width columns. Heatmap colored by counter values.</p>
+          </div>
+        </div>
+
+        <div class="matrix-controls">
+          <div class="control-select-group">
+            <label for="matrix-vis-mode" class="control-label">View Mode:</label>
+            <select id="matrix-vis-mode" class="cyber-select font-mono">
+              <option value="heatmap">Heatmap (value magnitude)</option>
+              <option value="exact">Exact Frequency (bar scale)</option>
+              <option value="overestimate">Overestimation Delta</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Bit Legend -->
+        <div class="grid-legend-bar">
+          <div class="legend-item"><span class="legend-box legend-zero"></span> 0</div>
+          <div class="legend-item"><span class="legend-box legend-low"></span> Low</div>
+          <div class="legend-item"><span class="legend-box legend-medium"></span> Medium</div>
+          <div class="legend-item"><span class="legend-box legend-high"></span> High</div>
+          <div id="cell-inspector" class="cell-inspector font-mono">Hover over any counter cell to inspect</div>
+        </div>
+
+        <!-- Interactive Grid Container -->
+        <div id="counter-grid" class="cm-counter-grid" role="grid" aria-label="Count-Min Sketch Counter Matrix"></div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Split: Frequency Table & Top-K Heavy Hitters -->
+    <div class="bottom-split-grid">
+
+      <!-- Frequency Table -->
+      <section class="cm-card freq-table-card" aria-labelledby="freq-heading">
+        <div class="card-header">
+          <div class="header-icon-wrap icon-green">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="3" x2="21" y2="21"></line>
+              <line x1="21" y1="3" x2="3" y2="21"></line>
+            </svg>
+          </div>
+          <div>
+            <h2 id="freq-heading">Exact vs Estimated Frequency Table</h2>
+            <p class="card-subtable">Item | Exact Count | Est. Count | Overestimation Delta | Error Badge</p>
+          </div>
+        </div>
+
+        <div id="freq-table" class="freq-table-container">
+          <p class="empty-state">No items queried yet. Add events to the stream and query items below.</p>
+        </div>
+      </section>
+
+      <!-- Top-K Heavy Hitters -->
+      <section class="cm-card heavyhitters-card" aria-labelledby="heavy-heading">
+        <div class="card-header">
+          <div class="header-icon-wrap icon-orange">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 22 8 2 8 12 2"></polygon>
+            </svg>
+          </div>
+          <div>
+            <h2 id="heavy-heading">Top-K Heavy-Hitter Tracker</h2>
+            <p class="card-subtable">Items exceeding frequency threshold with rank and estimated count</p>
+          </div>
+        </div>
+
+        <div class="input-form-group">
+          <label for="heavy-k" class="form-label">Top K Hitters</label>
+          <div class="input-action-row">
+            <input
+              type="number"
+              id="heavy-k"
+              class="cyber-input font-mono"
+              value="5"
+              min="1" max="20" step="1"
+              placeholder="Number of heavy hitters"
+            />
+            <span class="font-mono text-muted" id="k-value">5</span>
+          </div>
+        </div>
+
+        <div id="heavy-hitters-list" class="heavy-hitters-list">
+          <p class="empty-state">No heavy hitters detected. Increment events and query heavy hitters.</p>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Footer: Guarantees -->
+    <footer class="cm-footer">
+      <div class="footer-card">
+        <h3>Probabilistic Guarantees</h3>
+        <p>
+          For each item <em>x</em> with true frequency <em>f</em>((x)), the Count-Min Sketch estimate
+          <em>Ĥ</em>((x)) satisfies: <strong>&#965;f((x)) ≥ f((x))</strong> (never underestimates).
+          With width <em>w = ⌈e/ε⌉</em> and depth <em>d = ⌈ln(1/δ)⌉</em>, the estimate exceeds
+          the true frequency by at most <em>ε · n</em> with probability at least <em>1 − δ</em>,
+          where <em>n</em> is the total number of stream events ingested.
+        </p>
+        <div class="math-code-box font-mono">
+          Ĥ(x) = min<sub>i∈{0,…,d−1}</sub> C[i][h_i(x) mod w]  ≥  f(x)
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="count-min-sketch.js"></script>
+  </div>
+</body>
+</html>
