@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aetheria Studio — Aho-Corasick Multi-Pattern Search Automaton &amp; Highlighter</title>
+  <meta
+    name="description"
+    content="Single-pass O(n + m + z) Aho-Corasick multi-pattern string matching automaton with BFS failure links, dictionary-suffix compression, color-coded overlap highlighting, and state telemetry for Agency Studio."
+  />
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./aho-corasick-matcher.css" />
+</head>
+<body>
+  <header class="studio-nav">
+    <a class="studio-brand" href="./index.html">AETHERIA &#10022; STUDIO</a>
+    <nav class="studio-nav-meta" aria-label="Module navigation">
+      <span class="nav-pill">LEVEL 3 · AHO-CORASICK AUTOMATON</span>
+      <a class="nav-back" href="./index.html">&larr; Back to Studio</a>
+    </nav>
+  </header>
+
+  <main class="ac-shell" data-aho-corasick-studio>
+    <section class="ac-hero">
+      <p class="ac-eyebrow">// CORE STRING ENGINE · MULTI-PATTERN FINITE AUTOMATON</p>
+      <h1>Aho-Corasick Multi-Pattern Search &amp; Overlap Highlighter</h1>
+      <p class="ac-subtitle">
+        Compile hundreds of dictionary keywords into a shared prefix trie with
+        <code>BFS failure links</code> and <code>dictionary-suffix links</code>, matching every
+        exact, overlapping, and nested occurrence across target text in a single
+        <code>O(n + m + z)</code> pass.
+      </p>
+    </section>
+
+    <!-- Automaton State Summary Cards -->
+    <section class="summary-grid" aria-label="Automaton state summary cards">
+      <article class="summary-card card-states">
+        <span class="card-kicker">Trie Automaton</span>
+        <strong class="card-value" id="metric-states">0 States</strong>
+        <span class="card-sub" id="metric-states-sub">0 goto edges · max depth 0</span>
+      </article>
+
+      <article class="summary-card card-patterns">
+        <span class="card-kicker">Keyword Dictionary</span>
+        <strong class="card-value" id="metric-patterns">0 Keywords</strong>
+        <span class="card-sub" id="metric-patterns-sub">m = 0 chars · 0 terminals</span>
+      </article>
+
+      <article class="summary-card card-failure">
+        <span class="card-kicker">Failure / Dict-Suffix Links</span>
+        <strong class="card-value mono-val" id="metric-failure-links">0 / 0</strong>
+        <span class="card-sub" id="metric-failure-links-sub">0 non-root fail · 0 dict-suffix</span>
+      </article>
+
+      <article class="summary-card card-matches">
+        <span class="card-kicker">Single-Pass Scan</span>
+        <strong class="card-value" id="metric-matches">0 Hits</strong>
+        <span class="card-sub" id="metric-matches-sub">n = 0 · 0 overlaps · 0 hops</span>
+      </article>
+    </section>
+
+    <!-- Live Automaton Status Banner -->
+    <div class="status-banner" id="ac-status-banner" data-tone="info" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="ac-status-msg">Initializing Aho-Corasick trie automaton...</span>
+    </div>
+
+    <!-- Main Dual Workspace: Dictionary Editor + Target Text & Highlighter -->
+    <section class="workspace-grid" aria-label="Dictionary editor and highlighted output">
+      <!-- Keyword Dictionary Editor Panel -->
+      <article class="panel panel-dict">
+        <div class="panel-header">
+          <div>
+            <h2>Keyword Dictionary Editor</h2>
+            <p class="panel-sub">Comma or newline separated keywords. Empty patterns are guarded automatically.</p>
+          </div>
+          <span class="panel-tag">TRIE BUILDER</span>
+        </div>
+
+        <div class="quick-add-row">
+          <label class="sr-only" for="ac-quick-add">Add single keyword</label>
+          <input
+            id="ac-quick-add"
+            type="text"
+            placeholder="Quick-add keyword (e.g. zero-latency)"
+            autocomplete="off"
+          />
+          <button type="button" id="ac-quick-add-btn" class="btn btn-secondary">+ Add Keyword</button>
+        </div>
+
+        <label class="field-label" for="ac-dict-input">Active Dictionary Patterns (m)</label>
+        <textarea
+          id="ac-dict-input"
+          class="mono-textarea dict-textarea"
+          rows="5"
+          spellcheck="false"
+          placeholder="he, she, hers, his"
+        ></textarea>
+
+        <div class="preset-bar" role="group" aria-label="Dictionary presets">
+          <span class="micro-label">Presets</span>
+          <button type="button" class="btn btn-chip" data-preset="classic">Classic (he/she/hers)</button>
+          <button type="button" class="btn btn-chip" data-preset="nested">Prefix/Suffix Chain</button>
+          <button type="button" class="btn btn-chip" data-preset="agency">Agency Copy Guard</button>
+          <button type="button" class="btn btn-chip" data-preset="stress250">260 Keywords Stress</button>
+        </div>
+
+        <div class="options-row">
+          <label class="check-pill" for="ac-case-sensitive">
+            <input type="checkbox" id="ac-case-sensitive" checked />
+            <span>Case-Sensitive</span>
+          </label>
+          <label class="check-pill" for="ac-live-scan">
+            <input type="checkbox" id="ac-live-scan" checked />
+            <span>Live Rebuild &amp; Scan</span>
+          </label>
+          <button type="button" id="ac-clear-dict-btn" class="btn btn-ghost">Clear Dict</button>
+        </div>
+
+        <div class="freq-section">
+          <div class="section-mini-head">
+            <h3>Pattern Frequency Chips</h3>
+            <span class="micro-note">Click any chip to isolate matches in output</span>
+          </div>
+          <div id="ac-freq-chips" class="freq-chips-rack" aria-label="Pattern frequency chips"></div>
+        </div>
+      </article>
+
+      <!-- Target Text Area & Highlighted Output Panel -->
+      <article class="panel panel-target">
+        <div class="panel-header">
+          <div>
+            <h2>Target Text &amp; Highlighted Output</h2>
+            <p class="panel-sub">Color-coded spans highlight every match, with overlap borders for shared slices.</p>
+          </div>
+          <span class="panel-tag">O(n + m + z) SCANNER</span>
+        </div>
+
+        <label class="field-label" for="ac-text-input">Target Text Corpus (n)</label>
+        <textarea
+          id="ac-text-input"
+          class="mono-textarea target-textarea"
+          rows="5"
+          spellcheck="false"
+          placeholder="Paste or type text to scan across all keywords simultaneously..."
+        ></textarea>
+
+        <div class="action-bar">
+          <button type="button" id="ac-scan-btn" class="btn btn-primary">Build Links &amp; Scan</button>
+          <button type="button" id="ac-stress-text-btn" class="btn btn-accent">Run 260-Pattern × 50KB Benchmark</button>
+        </div>
+
+        <div class="highlight-header">
+          <div class="highlight-title-group">
+            <h3>Highlighted Match Output</h3>
+            <span class="overlap-legend">
+              <span class="legend-swatch"></span>
+              <span>Dashed underline = overlapping patterns</span>
+            </span>
+          </div>
+          <button type="button" id="ac-render-full-btn" class="btn btn-ghost btn-sm" hidden>
+            Render Full DOM Output
+          </button>
+        </div>
+
+        <div id="ac-filter-banner" class="filter-banner" hidden>
+          <span data-filter-text>Filtering highlight focus</span>
+          <button type="button" id="ac-clear-filter-btn" class="btn btn-ghost btn-xs">Show All Patterns</button>
+        </div>
+
+        <div
+          id="ac-highlight-output"
+          class="highlight-output"
+          role="region"
+          aria-label="Highlighted match output"
+          aria-live="polite"
+        ></div>
+
+        <div class="occurrences-section">
+          <div class="section-mini-head">
+            <h3>Matched Occurrences &amp; Link Source</h3>
+            <span class="micro-note" id="ac-occurrence-meta">0 occurrences</span>
+          </div>
+          <div id="ac-occurrence-list" class="occurrence-list"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Failure-Link & Dictionary-Suffix Stats Panel -->
+    <section class="panel state-panel" aria-label="Failure-link and dictionary-suffix stats panel">
+      <div class="state-panel-head">
+        <div>
+          <h2>Failure-Link &amp; Dictionary-Suffix Automaton Matrix</h2>
+          <p class="panel-sub">
+            Inspect BFS-computed <code>fail(q)</code> transitions, compressed <code>dictSuffix(q)</code>
+            shortcuts, and terminal outputs without copying ancestor output lists.
+          </p>
+        </div>
+
+        <div class="state-controls">
+          <div class="filter-tabs" role="group" aria-label="Filter automaton states">
+            <button type="button" class="tab-btn is-active" data-state-filter="all" aria-pressed="true">
+              All States
+            </button>
+            <button type="button" class="tab-btn" data-state-filter="non-root-fail" aria-pressed="false">
+              Non-Root Fail Jumps
+            </button>
+            <button type="button" class="tab-btn" data-state-filter="dict-suffix" aria-pressed="false">
+              Dict-Suffix Links
+            </button>
+            <button type="button" class="tab-btn" data-state-filter="terminal" aria-pressed="false">
+              Terminal States
+            </button>
+          </div>
+          <label class="check-pill" for="ac-trace-toggle">
+            <input type="checkbox" id="ac-trace-toggle" />
+            <span>Show Scan Trace</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="state-table-wrap">
+        <table class="state-table">
+          <thead>
+            <tr>
+              <th scope="col">State</th>
+              <th scope="col">Trie Prefix</th>
+              <th scope="col">Depth</th>
+              <th scope="col">Goto Transitions</th>
+              <th scope="col">BFS Failure Link</th>
+              <th scope="col">Dict-Suffix Link</th>
+              <th scope="col">Terminal Outputs</th>
+            </tr>
+          </thead>
+          <tbody id="ac-state-table-body"></tbody>
+        </table>
+      </div>
+
+      <div id="ac-trace-panel" class="trace-panel" hidden>
+        <div class="section-mini-head">
+          <h3>Single-Pass Character Transition Trace (First 180 Steps)</h3>
+          <span class="micro-note">Shows state jumps, failure hops, and dictSuffix emissions</span>
+        </div>
+        <ul id="ac-trace-list" class="trace-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./aho-corasick-matcher.js"></script>
+</body>
+</html>
