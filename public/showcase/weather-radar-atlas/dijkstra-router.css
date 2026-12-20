@@ -1,0 +1,274 @@
+:root {
+  --atlas-bg: #090a0f;
+  --atlas-card: rgba(255, 255, 255, 0.04);
+  --atlas-border: rgba(255, 255, 255, 0.11);
+  --atlas-accent: #3b82f6;
+  --atlas-accent-soft: #38bdf8;
+  --atlas-accent-text: #bae6fd;
+  --atlas-text: #f8fafc;
+  --atlas-muted: #94a3b8;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+  --path-highlight: #f8ff00;
+  --path-glow: rgba(248, 255, 0, 0.4);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--atlas-bg);
+  color: var(--atlas-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Graph canvas container */
+#dijkstraCanvasContainer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+}
+
+/* SVG canvas */
+#dijkstraSvg {
+  width: 100%;
+  max-width: 800px;
+  max-height: 600px;
+  background: rgba(9, 10, 15, 0.5);
+  border-radius: 12px;
+  border: 1px solid var(--atlas-border);
+}
+
+/* Node styles */
+.node {
+  cursor: pointer;
+  fill: none;
+  stroke: var(--atlas-text);
+  stroke-width: 2;
+  transition: all 0.15s ease;
+}
+
+.node.active {
+  fill: var(--atlas-accent);
+  stroke: var(--atlas-accent-text);
+  stroke-width: 3;
+}
+
+.node.visited {
+  fill: var(--amber);
+  stroke: var(--atlas-text);
+  stroke-width: 2;
+}
+
+.node.path {
+  fill: var(--path-highlight);
+  stroke: var(--path-highlight);
+  stroke-width: 3;
+  filter: url(#glow-filter);
+}
+
+/* Edge styles */
+.edge {
+  fill: none;
+  stroke: var(--atlas-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: stroke 0.15s ease;
+}
+
+.edge.selected {
+  stroke: var(--atlas-accent);
+  stroke-width: 3;
+}
+
+.edge.weight-label {
+  fill: var(--atlas-muted);
+  font: 600 0.75rem/1 var(--font-mono);
+  pointer-events: none;
+}
+
+/* UI panel */
+#dijkstraPanel {
+  position: absolute;
+  bottom: 20px;
+  background: var(--atlas-card);
+  border: 1px solid var(--atlas-border);
+  border-radius: 12px;
+  padding: 20px;
+  backdrop-filter: blur(12px);
+  min-width: 240px;
+  width: 300px;
+  max-width: 350px;
+}
+
+#dijkstraPanel h3 {
+  margin: 0 0 16px 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--atlas-accent-text);
+  border-bottom: 1px solid var(--atlas-border);
+  padding-bottom: 8px;
+}
+
+.node-selector,
+.weight-editor {
+  margin-bottom: 12px;
+}
+
+.node-selector label,
+.weight-editor label {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--atlas-muted);
+  margin-bottom: 4px;
+}
+
+.node-selector select,
+.weight-editor input {
+  width: 100%;
+  padding: 6px 10px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--atlas-border);
+  border-radius: 6px;
+  color: var(--atlas-text);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.82rem;
+}
+
+.node-selector select:focus,
+.weight-editor input:focus {
+  outline: none;
+  border-color: var(--atlas-accent);
+}
+
+/* Controls */
+#dijkstraControls {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 6px 12px;
+  border: 1px solid var(--atlas-accent);
+  border-radius: 6px;
+  background: rgba(59, 130, 246, 0.16);
+  color: var(--atlas-accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-size: 0.82rem;
+}
+
+.btn:hover {
+  background: rgba(59, 130, 246, 0.28);
+  border-color: var(--atlas-accent-soft);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.35), rgba(56, 189, 248, 0.22));
+  border-color: var(--atlas-accent-soft);
+}
+
+.btn-secondary {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.btn-danger {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: var(--rose);
+  color: var(--rose);
+}
+
+/* Distance table */
+#distanceTable {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+
+#distanceTable th,
+#distanceTable td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--atlas-border);
+  text-align: left;
+  font-size: 0.78rem;
+}
+
+#distanceTable th {
+  color: var(--atlas-muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+#distanceTable td {
+  color: var(--atlas-text);
+}
+
+/* Step trace log */
+#stepTrace {
+  margin-top: 12px;
+  max-height: 120px;
+  overflow-y: auto;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+}
+
+.step-entry {
+  padding: 4px 6px;
+  margin: 2px 0;
+  border-radius: 4px;
+}
+
+.step-entry.start { background: rgba(59, 130, 246, 0.2); }
+.step-entry.visited { background: rgba(251, 191, 36, 0.2); }
+.step-entry.path { background: rgba(248, 255, 0, 0.2); }
+.step-entry.unreachable { background: rgba(239, 68, 68, 0.2); }
+
+/* Animations */
+@keyframes node-highlight {
+  0% { opacity: 1; }
+  50% { opacity: 0.7; transform: scale(1.1); }
+  100% { opacity: 1; }
+}
+
+@keyframes path-glow {
+  0% { filter: url(#glow-filter); opacity: 1; }
+  50% { filter: url(#glow-filter-strong); opacity: 0.8; }
+  100% { filter: url(#glow-filter); opacity: 1; }
+}
+
+.node.path-animate {
+  animation: node-highlight 1s ease-in-out;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .node,
+  .edge {
+    transition: none;
+  }
+  .node.path {
+    animation: none;
+  }
+  .history-bar,
+  .status-pill,
+  .dial-readout {
+    transition: none;
+  }
+}
