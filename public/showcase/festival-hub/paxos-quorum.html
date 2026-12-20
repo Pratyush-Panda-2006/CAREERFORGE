@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulse Wave 2026 // Single-Decree Paxos Quorum Simulator — Festival Hub</title>
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@600;700;900&family=Rajdhani:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./paxos-quorum.css" />
+  <script type="module" src="./paxos-quorum.js"></script>
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-left">
+      <a href="./index.html" class="back-link">&larr; Pulse Wave 2026</a>
+      <span class="nav-sep" aria-hidden="true">/</span>
+      <span class="nav-module">PAXOS CONSENSUS ENGINE</span>
+    </div>
+    <div class="nav-badges">
+      <span class="nav-pill nav-pill--tier">LEVEL 3 // CORE ENGINE</span>
+      <span class="nav-pill nav-pill--proto">SYNOD QUORUM</span>
+    </div>
+  </header>
+
+  <main id="paxos-app" class="paxos-shell">
+    <section class="hero-panel">
+      <p class="eyebrow">TOKYO CYBER DOME // DISTRIBUTED STAGE AUTHORITY</p>
+      <h1>Single-Decree Paxos Quorum Simulator</h1>
+      <p class="hero-copy">
+        Coordinate festival headliner locks and laser sync decrees across Tokyo Cyber Dome
+        acceptors. Step through <strong>Phase 1a/1b (Prepare / Promise)</strong> and
+        <strong>Phase 2a/2b (Accept / Accepted)</strong>, trigger competing ballot preemptions,
+        partition nodes offline, and observe majority quorum safety invariants in real time.
+      </p>
+    </section>
+
+    <!-- Cluster Telemetry KPI Strip -->
+    <section class="kpi-strip" aria-label="Cluster Quorum Telemetry">
+      <article class="kpi-card">
+        <span class="kpi-label">Online Acceptors</span>
+        <strong class="kpi-value" id="stat-online">5 / 5</strong>
+        <span class="kpi-sub">Reachable dome booths</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Majority Quorum</span>
+        <strong class="kpi-value" id="stat-quorum">3 of 5</strong>
+        <span class="kpi-sub">&lfloor;N / 2&rfloor; + 1 intersection</span>
+      </article>
+      <article class="kpi-card kpi-card--decree">
+        <span class="kpi-label">Chosen Decree</span>
+        <strong class="kpi-value" id="stat-chosen">UNDECIDED</strong>
+        <span class="kpi-sub">Immutable once committed</span>
+      </article>
+      <article class="kpi-card kpi-card--safety">
+        <span class="kpi-label">Quorum Safety</span>
+        <strong class="kpi-value is-safe" id="stat-safety">INVARIANT SAFE</strong>
+        <span class="kpi-sub">Single-decree uniqueness</span>
+      </article>
+    </section>
+
+    <!-- Live Status Banner -->
+    <div id="sim-banner" class="sim-banner" role="status" aria-live="polite">
+      Cluster initialized. Trigger Phase 1a Prepare or run a guided Paxos scenario.
+    </div>
+
+    <!-- Cluster Controls & Competing Scenarios -->
+    <section class="glass-panel toolbar-panel" aria-label="Cluster and Scenario Controls">
+      <div class="toolbar-row">
+        <div class="toolbar-group">
+          <label class="field-inline" for="cluster-size">
+            <span>Cluster Size</span>
+            <select id="cluster-size">
+              <option value="3">3 Acceptors (Quorum 2)</option>
+              <option value="5" selected>5 Acceptors (Quorum 3)</option>
+              <option value="7">7 Acceptors (Quorum 4)</option>
+            </select>
+          </label>
+          <button type="button" id="duel-btn" class="btn btn-accent">
+            Competing Proposal Duel (P1 vs P2)
+          </button>
+          <button type="button" id="reset-cluster-btn" class="btn btn-ghost">
+            Reset Cluster
+          </button>
+        </div>
+
+        <div class="scenario-strip" role="group" aria-label="Guided Paxos Safety Scenarios">
+          <span class="strip-label">Scenarios:</span>
+          <button type="button" class="btn btn-chip" data-scenario="happy">Happy Quorum</button>
+          <button type="button" class="btn btn-chip" data-scenario="preemption">Ballot Preemption</button>
+          <button type="button" class="btn btn-chip" data-scenario="adoption">Prior Value Adoption</button>
+          <button type="button" class="btn btn-chip btn-chip--warn" data-scenario="split-quorum">Split-Quorum Lock</button>
+        </div>
+      </div>
+
+      <div class="presets-row" id="decree-presets" role="group" aria-label="Quick Festival Decree Payloads">
+        <span class="strip-label">Festival Decrees:</span>
+        <button type="button" class="preset-chip" data-target="P1" data-decree="MAIN_STAGE: NEON_APEX_21:00">
+          P1 &larr; NEON_APEX_21:00
+        </button>
+        <button type="button" class="preset-chip" data-target="P2" data-decree="NEON_ARENA: CYBER_PULSE_21:30">
+          P2 &larr; CYBER_PULSE_21:30
+        </button>
+        <button type="button" class="preset-chip" data-target="P1" data-decree="LASER_SYNC: DOME_OVERDRIVE">
+          P1 &larr; LASER_OVERDRIVE
+        </button>
+        <button type="button" class="preset-chip" data-target="P2" data-decree="BASS_VAULT: SUB_PROTOCOL_09">
+          P2 &larr; SUB_PROTOCOL_09
+        </button>
+      </div>
+    </section>
+
+    <!-- Proposers Grid -->
+    <section class="proposers-section" aria-labelledby="proposers-heading">
+      <div class="section-head">
+        <h2 id="proposers-heading">Proposer Nodes (Competing Coordinators)</h2>
+        <span class="section-note">Higher ballot <code>n</code> preempts stale Phase 1 / Phase 2 rounds</span>
+      </div>
+
+      <div class="proposers-grid">
+        <!-- Proposer P1 -->
+        <article id="proposer-card-p1" class="glass-panel proposer-card proposer-card--p1">
+          <header class="proposer-card__head">
+            <div>
+              <span class="proposer-tag">PROPOSER P1</span>
+              <h3>Main Stage Dispatch</h3>
+            </div>
+            <span id="p1-phase-badge" class="phase-badge phase-badge--idle">IDLE</span>
+          </header>
+
+          <div class="proposer-inputs">
+            <label class="field field-ballot" for="p1-n">
+              <span>Ballot n</span>
+              <input id="p1-n" type="number" min="1" step="1" value="1" />
+            </label>
+            <label class="field field-decree" for="p1-val">
+              <span>Candidate Value</span>
+              <input id="p1-val" type="text" value="MAIN_STAGE: NEON_APEX_21:00" maxlength="64" />
+            </label>
+          </div>
+
+          <div class="effective-box">
+            <div class="effective-box__row">
+              <span class="effective-label">Effective Proposal Value (v*)</span>
+              <span id="p1-adopted-badge" class="adopted-badge" hidden>ADOPTED</span>
+            </div>
+            <code id="p1-effective-val" class="effective-value">Awaiting Phase 1a</code>
+          </div>
+
+          <div class="meters-stack">
+            <div class="meter-block">
+              <div class="meter-head">
+                <span class="meter-title"><span class="phase-dot phase-dot--p1"></span> Phase 1b Promises</span>
+                <span id="p1-promise-meter-text" class="meter-count">0 / 3 quorum</span>
+              </div>
+              <div
+                id="p1-promise-meter"
+                class="quorum-meter quorum-meter--p1"
+                role="progressbar"
+                aria-label="Proposer P1 Phase 1b promise quorum progress"
+                aria-valuemin="0"
+                aria-valuenow="0"
+                aria-valuemax="3"
+              >
+                <div id="p1-promise-meter-fill" class="quorum-meter__fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="meter-block">
+              <div class="meter-head">
+                <span class="meter-title"><span class="phase-dot phase-dot--p2"></span> Phase 2b Accepted</span>
+                <span id="p1-accept-meter-text" class="meter-count">0 / 3 quorum</span>
+              </div>
+              <div
+                id="p1-accept-meter"
+                class="quorum-meter quorum-meter--p2"
+                role="progressbar"
+                aria-label="Proposer P1 Phase 2b accept quorum progress"
+                aria-valuemin="0"
+                aria-valuenow="0"
+                aria-valuemax="3"
+              >
+                <div id="p1-accept-meter-fill" class="quorum-meter__fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="proposer-actions">
+            <button type="button" id="p1-prepare-btn" class="btn btn-phase1">1a: Prepare</button>
+            <button type="button" id="p1-accept-btn" class="btn btn-phase2" disabled>2a: Accept</button>
+            <button type="button" id="p1-run-btn" class="btn btn-primary">Run Both Phases</button>
+          </div>
+        </article>
+
+        <!-- Proposer P2 -->
+        <article id="proposer-card-p2" class="glass-panel proposer-card proposer-card--p2">
+          <header class="proposer-card__head">
+            <div>
+              <span class="proposer-tag proposer-tag--p2">PROPOSER P2</span>
+              <h3>Neon Arena Failover</h3>
+            </div>
+            <span id="p2-phase-badge" class="phase-badge phase-badge--idle">IDLE</span>
+          </header>
+
+          <div class="proposer-inputs">
+            <label class="field field-ballot" for="p2-n">
+              <span>Ballot n</span>
+              <input id="p2-n" type="number" min="1" step="1" value="2" />
+            </label>
+            <label class="field field-decree" for="p2-val">
+              <span>Candidate Value</span>
+              <input id="p2-val" type="text" value="NEON_ARENA: CYBER_PULSE_21:30" maxlength="64" />
+            </label>
+          </div>
+
+          <div class="effective-box">
+            <div class="effective-box__row">
+              <span class="effective-label">Effective Proposal Value (v*)</span>
+              <span id="p2-adopted-badge" class="adopted-badge" hidden>ADOPTED</span>
+            </div>
+            <code id="p2-effective-val" class="effective-value">Awaiting Phase 1a</code>
+          </div>
+
+          <div class="meters-stack">
+            <div class="meter-block">
+              <div class="meter-head">
+                <span class="meter-title"><span class="phase-dot phase-dot--p1"></span> Phase 1b Promises</span>
+                <span id="p2-promise-meter-text" class="meter-count">0 / 3 quorum</span>
+              </div>
+              <div
+                id="p2-promise-meter"
+                class="quorum-meter quorum-meter--p1"
+                role="progressbar"
+                aria-label="Proposer P2 Phase 1b promise quorum progress"
+                aria-valuemin="0"
+                aria-valuenow="0"
+                aria-valuemax="3"
+              >
+                <div id="p2-promise-meter-fill" class="quorum-meter__fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="meter-block">
+              <div class="meter-head">
+                <span class="meter-title"><span class="phase-dot phase-dot--p2"></span> Phase 2b Accepted</span>
+                <span id="p2-accept-meter-text" class="meter-count">0 / 3 quorum</span>
+              </div>
+              <div
+                id="p2-accept-meter"
+                class="quorum-meter quorum-meter--p2"
+                role="progressbar"
+                aria-label="Proposer P2 Phase 2b accept quorum progress"
+                aria-valuemin="0"
+                aria-valuenow="0"
+                aria-valuemax="3"
+              >
+                <div id="p2-accept-meter-fill" class="quorum-meter__fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="proposer-actions">
+            <button type="button" id="p2-prepare-btn" class="btn btn-phase1">1a: Prepare</button>
+            <button type="button" id="p2-accept-btn" class="btn btn-phase2" disabled>2a: Accept</button>
+            <button type="button" id="p2-run-btn" class="btn btn-primary">Run Both Phases</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Acceptor Cluster Grid -->
+    <section class="glass-panel acceptors-section" aria-labelledby="acceptors-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="acceptors-heading">Acceptor Quorum Mesh</h2>
+          <p class="section-sub">Toggle nodes offline to simulate network partitions and verify minority safety.</p>
+        </div>
+        <div class="legend-pills" aria-hidden="true">
+          <span class="state-badge badge-phase1">1b PROMISED</span>
+          <span class="state-badge badge-phase2">2b ACCEPTED</span>
+          <span class="state-badge badge-nack">NACKED</span>
+          <span class="state-badge badge-offline">OFFLINE</span>
+        </div>
+      </div>
+
+      <div id="acceptor-grid" class="acceptor-grid"></div>
+    </section>
+
+    <!-- RPC Message Timeline Log -->
+    <section class="glass-panel rpc-section" aria-labelledby="rpc-heading">
+      <div class="rpc-header">
+        <div>
+          <h2 id="rpc-heading">RPC Message Timeline Log</h2>
+          <p class="section-sub">Chronological trace of Phase 1a/1b and Phase 2a/2b messages (<span id="rpc-count">0 events</span>).</p>
+        </div>
+        <div class="rpc-controls">
+          <div class="filter-group" role="group" aria-label="Filter RPC Log by Phase">
+            <button type="button" class="filter-btn is-active" data-log-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="filter-btn" data-log-filter="phase1" aria-pressed="false">Phase 1a/1b</button>
+            <button type="button" class="filter-btn" data-log-filter="phase2" aria-pressed="false">Phase 2a/2b</button>
+            <button type="button" class="filter-btn" data-log-filter="alerts" aria-pressed="false">NACK / Offline</button>
+          </div>
+          <button type="button" id="clear-log-btn" class="btn btn-ghost btn-sm">Clear Log</button>
+        </div>
+      </div>
+
+      <ol id="rpc-log-list" class="rpc-log-list"></ol>
+    </section>
+  </main>
+</body>
+</html>
