@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Store — Single-Decree Paxos Consensus Simulator</title>
+  <meta
+    name="description"
+    content="Interactive Single-Decree Paxos consensus simulator for E-Commerce Store modeling Proposers, Acceptors, Phase 1a/1b Prepare/Promise, Phase 2a/2b Accept/Accepted, competing proposals, and quorum safety."
+  />
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./paxos-quorum.css" />
+</head>
+<body>
+  <header class="store-navbar">
+    <div class="nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-icon" aria-hidden="true">&#9889;</span>
+        <span class="brand-name">NEXUS STORE</span>
+      </a>
+      <nav class="nav-meta" aria-label="Module navigation">
+        <span class="nav-pill">LEVEL 3 · SINGLE-DECREE PAXOS</span>
+        <a class="nav-back" href="./index.html">&larr; Back to Store</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="paxos-shell" data-paxos-store>
+    <section class="paxos-hero">
+      <p class="hero-eyebrow">// DISTRIBUTED ORDER CONSENSUS · SYNOD PROTOCOL</p>
+      <h1>Single-Decree Paxos Prepare / Promise / Accept Simulator</h1>
+      <p class="hero-subtitle">
+        Coordinate distributed checkout &amp; inventory lock decrees across Nexus Store replicas
+        using <code>Phase 1a/1b</code> (<code>Prepare</code> &rarr; <code>Promise</code>) and
+        <code>Phase 2a/2b</code> (<code>Accept</code> &rarr; <code>Accepted</code>), enforcing
+        ballot preemption, prior-value adoption, and majority quorum intersection safety.
+      </p>
+    </section>
+
+    <!-- Cluster Telemetry Summary -->
+    <section class="telemetry-strip" aria-label="Paxos cluster telemetry">
+      <article class="telemetry-card card-topology">
+        <span class="card-kicker">Cluster Mesh</span>
+        <strong class="card-value" id="metric-topology">5 Acceptors</strong>
+        <span class="card-sub" id="metric-quorum-sub">Majority quorum: 3 / 5</span>
+      </article>
+
+      <article class="telemetry-card card-online">
+        <span class="card-kicker">Reachable Acceptors</span>
+        <strong class="card-value" id="metric-online" data-quorum-ok="true">5 / 5</strong>
+        <div class="telemetry-meter-track" aria-hidden="true">
+          <div class="telemetry-meter-fill" id="metric-online-meter" data-quorum-ok="true"></div>
+        </div>
+        <span class="card-sub" id="metric-online-sub">Quorum reachable</span>
+      </article>
+
+      <article class="telemetry-card card-chosen">
+        <span class="card-kicker">Chosen Store Decree</span>
+        <strong class="card-value mono-val" id="metric-chosen" data-chosen="false">UNDECIDED</strong>
+        <span class="card-sub" id="metric-chosen-sub">Run Phase 1a + Phase 2a to reach consensus</span>
+      </article>
+
+      <article class="telemetry-card card-safety">
+        <span class="card-kicker">Safety Invariant</span>
+        <strong class="card-value" id="metric-safety" data-safe="true">SAFE</strong>
+        <span class="card-sub" id="metric-safety-sub">0 committed round(s) · 0 unique value(s)</span>
+      </article>
+    </section>
+
+    <!-- Status Callout Banner -->
+    <div class="status-banner" id="paxos-status-banner" data-tone="info" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="paxos-status-msg">Initializing Nexus Store Paxos cluster...</span>
+    </div>
+
+    <!-- Competing Proposals & Topology Controls -->
+    <section class="control-deck" aria-label="Competing proposal triggers and cluster topology">
+      <div class="proposer-controls-grid">
+        <div class="proposer-panel panel-p1">
+          <div class="panel-head">
+            <span class="proposer-tag tag-p1">PROPOSER P1</span>
+            <h2>Primary Checkout Proposal</h2>
+          </div>
+          <div class="input-row">
+            <label class="field" for="p1-ballot">
+              <span>Ballot (n)</span>
+              <input id="p1-ballot" type="number" min="1" step="1" value="1" />
+            </label>
+            <label class="field field-grow" for="p1-value">
+              <span>Decree Value</span>
+              <input
+                id="p1-value"
+                type="text"
+                value="CHECKOUT:ORDER-8821-COMMIT"
+                maxlength="64"
+                autocomplete="off"
+              />
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="p1-prepare-btn" class="btn btn-phase1">Phase 1a: Prepare</button>
+            <button type="button" id="p1-accept-btn" class="btn btn-phase2">Phase 2a: Propose Accept</button>
+            <button type="button" id="p1-round-btn" class="btn btn-primary">Run Full Round</button>
+          </div>
+        </div>
+
+        <div class="proposer-panel panel-p2">
+          <div class="panel-head">
+            <span class="proposer-tag tag-p2">PROPOSER P2</span>
+            <h2>Competing Inventory Proposal</h2>
+          </div>
+          <div class="input-row">
+            <label class="field" for="p2-ballot">
+              <span>Ballot (n)</span>
+              <input id="p2-ballot" type="number" min="1" step="1" value="2" />
+            </label>
+            <label class="field field-grow" for="p2-value">
+              <span>Decree Value</span>
+              <input
+                id="p2-value"
+                type="text"
+                value="INVENTORY:SKU-409-RESERVE"
+                maxlength="64"
+                autocomplete="off"
+              />
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="p2-prepare-btn" class="btn btn-phase1">Phase 1a: Prepare</button>
+            <button type="button" id="p2-accept-btn" class="btn btn-phase2">Phase 2a: Propose Accept</button>
+            <button type="button" id="p2-round-btn" class="btn btn-secondary-accent">Run Full Round</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="topology-toolbar">
+        <label class="cluster-size-field" for="cluster-size-select">
+          <span>Cluster Size</span>
+          <select id="cluster-size-select">
+            <option value="3">3 Acceptors (Quorum 2)</option>
+            <option value="5" selected>5 Acceptors (Quorum 3)</option>
+            <option value="7">7 Acceptors (Quorum 4)</option>
+          </select>
+        </label>
+
+        <div class="scenario-actions">
+          <button type="button" id="scenario-preempt-btn" class="btn btn-ghost">Demo: Ballot Preemption</button>
+          <button type="button" id="scenario-adopt-btn" class="btn btn-ghost">Demo: Prior Value Adoption</button>
+          <button type="button" id="minority-offline-btn" class="btn btn-ghost">Minority Offline</button>
+          <button type="button" id="split-quorum-btn" class="btn btn-warn-ghost">Split Quorum (Block)</button>
+          <button type="button" id="restore-all-btn" class="btn btn-ghost">Restore All Online</button>
+          <button type="button" id="reset-cluster-btn" class="btn btn-danger-ghost">Reset Cluster</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Proposer & Acceptor Cluster Grid -->
+    <section class="cluster-workspace" aria-label="Proposer and acceptor cluster grid">
+      <div class="cluster-section">
+        <div class="section-header">
+          <div>
+            <h2>Proposer State &amp; Quorum Progress</h2>
+            <p class="section-desc">Live Phase 1b Promise &amp; Phase 2b Accepted quorum meters with prior-value adoption flags.</p>
+          </div>
+          <span class="phase-legend">
+            <span class="legend-chip chip-p1">Phase 1a/1b</span>
+            <span class="legend-chip chip-p2">Phase 2a/2b</span>
+          </span>
+        </div>
+        <div id="proposer-grid" class="proposer-grid"></div>
+      </div>
+
+      <div class="cluster-section">
+        <div class="section-header">
+          <div>
+            <h2>Store Replica Acceptors (Toggle Offline)</h2>
+            <p class="section-desc">Click any acceptor card or status toggle to simulate regional network partitions.</p>
+          </div>
+        </div>
+        <div id="acceptor-grid" class="acceptor-grid"></div>
+      </div>
+    </section>
+
+    <!-- RPC Message Timeline Log -->
+    <section class="rpc-panel" aria-label="RPC message timeline log">
+      <div class="rpc-header">
+        <div class="rpc-title-group">
+          <h2>RPC Message Timeline Log</h2>
+          <span id="rpc-count-badge" class="rpc-count-pill">0 / 0 events</span>
+        </div>
+        <div class="rpc-filters">
+          <button type="button" class="filter-btn active" data-log-filter="all">All</button>
+          <button type="button" class="filter-btn" data-log-filter="p1">Phase 1a/1b</button>
+          <button type="button" class="filter-btn" data-log-filter="p2">Phase 2a/2b</button>
+          <button type="button" class="filter-btn" data-log-filter="nack">Preemptions / Drops</button>
+          <button type="button" class="filter-btn" data-log-filter="sys">Node Events</button>
+          <button type="button" id="clear-log-btn" class="btn btn-ghost btn-sm">Clear Log</button>
+        </div>
+      </div>
+      <div id="rpc-log-list" class="rpc-log-list"></div>
+    </section>
+  </main>
+
+  <script type="module" src="./paxos-quorum.js"></script>
+</body>
+</html>
