@@ -15,16 +15,13 @@ import { StreamingCinemaHubDijkstraRouter } from './dijkstra-router.js';
 const SVG_WIDTH = 400;
 const SVG_HEIGHT = 400;
 const NODE_RADIUS = 18;
-const LabelPadding = 6;
+const LABEL_PADDING = 4;
 
 const Color = {
-  BG: '#0b0d13',
-  GRID: 'rgba(255, 255, 255, 0.03)',
   NODE_DEFAULT: '#60a5fa',
   NODE_VISITED: '#22c55e',
   NODE_CURRENT: '#f472b6',
   NODE_TARGET: '#fbbf24',
-  NODE_PATH: '#f87171',
   EDGE_DEFAULT: '#94a3b8',
   EDGE_RELAXED: '#a78bfa',
   PATH_HIGHLIGHT: '#f87171',
@@ -37,17 +34,16 @@ const Color = {
 // ---------------------------------------------------------------------------
 
 let router = null;
-let stepIndex = 0;
-let animationPaused = false;
-let repeatSteps = false;
-let trace = [];
+let animationTimer = null;
+let selectedStart = null;
+let selectedEnd = null;
 
 // ---------------------------------------------------------------------------
 // DOM Elements (initialized on DOMContentLoaded)
-//
-let dom = {
+// ---------------------------------------------------------------------------
+
+const dom = {
   svg: null,
-  defs: null,
   startSelect: null,
   endSelect: null,
   resultEl: null,
@@ -60,6 +56,13 @@ let dom = {
   resetBtn: null,
   goBtn: null,
 };
+
+function clearAnimationTimer() {
+  if (animationTimer !== null) {
+    clearInterval(animationTimer);
+    animationTimer = null;
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Graph Layout Helpers
@@ -98,7 +101,7 @@ function circularLayout(nodeIds) {
  * Compute edge line data from positions and adjacency.
  * @param {Map<string, {x: number, y: number}>} positions
  * @param {Map<string, Map<string, number>>} adj
- * @returns {Array<{from: {x,y}, to: {x,y}, weight: number}>}
+ * @returns {Array<{fromId: string, toId: string, from: {x: number, y: number}, to: {x: number, y: number}, weight: number}>}
  */
 function computeEdgePositions(positions, adj) {
   const edges = [];
@@ -111,7 +114,7 @@ function computeEdgePositions(positions, adj) {
       const posU = positions.get(u);
       const posV = positions.get(v);
       if (!posU || !posV) continue;
-      edges.push({ from: posU, to: posV, weight });
+      edges.push({ fromId: u, toId: v, from: posU, to: posV, weight });
     }
   }
   return edges;
@@ -123,68 +126,103 @@ function computeEdgePositions(positions, adj) {
 
 /**
  * Clear and redraw the SVG graph based on the router and visualization state.
- * @param {StreamingCinemaHubDijkstraRouter} router
- * @param {Object} state - { visited:set, current:string|null, target:string|null, path:Array<string> }
+ * @param {StreamingCinemaHubDijkstraRouter} graphRouter
+ * @param {Object} state - { visited:Set<string>, current:string|null, target:string|null, path:Array<string> }
  */
-function redrawGraph(router, state) {
-  const positions = circularLayout(router.getNodes());
-  const adj = router.getAdjacency();
+function redrawGraph(graphRouter, state) {
+  const positions = circularLayout(graphRouter.getNodes());
+  const adj = graphRouter.getAdjacency();
   const svg = dom.svg;
   if (!svg) return;
-  svg.innerHTML = '';
+  svg.replaceChildren();
 
-  // — Defs & arrowhead marker —
-  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+  const svgNs = 'http://www.w3.org/2000/svg';
+
+  // — Defs & arrowhead markers —
+  const defs = document.createElementNS(svgNs, 'defs');
   svg.appendChild(defs);
 
-  const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
-  marker.setAttribute('id', 'arrowhead');
-  marker.setAttribute('markerWidth', '8');
-  marker.setAttribute('markerHeight', '5');
-  marker.setAttribute('refX', '7');
-  marker.setAttribute('refY', '2.5');
-  marker.setAttribute('orient', 'auto');
-  const markerPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  markerPath.setAttribute('fill', '#64748b');
-  markerPath.setAttribute('d', 'M0,0 L0,5 L4,2.5 Z');
-  marker.appendChild(markerPath);
-  defs.appendChild(marker);
+  const createMarker = (id, fill) => {
+    const marker = document.createElementNS(svgNs, 'marker');
+    marker.setAttribute('id', id);
+    marker.setAttribute('markerWidth', '8');
+    marker.setAttribute('markerHeight', '6');
+    marker.setAttribute('refX', '7');
+    marker.setAttribute('refY', '3');
+    marker.setAttribute('orient', 'auto');
+    const markerPath = document.createElementNS(svgNs, 'path');
+    markerPath.setAttribute('fill', fill);
+    markerPath.setAttribute('d', 'M0,0 L0,6 L7,3 Z');
+    marker.appendChild(markerPath);
+    return marker;
+  };
+
+  defs.appendChild(createMarker('arrowhead', Color.EDGE_DEFAULT));
+  defs.appendChild(createMarker('arrowhead-path', Color.PATH_HIGHLIGHT));
+
+  const pathList = state?.path || [];
+  const pathEdges = new Set();
+  for (let i = 0; i < pathList.length - 1; i += 1) {
+    pathEdges.add(`${pathList[i]}->${pathList[i + 1]}`);
+  }
+  const pathSet = new Set(pathList);
+  const visitedSet = new Set(state?.visited || []);
 
   // — Draw edges —
   const edges = computeEdgePositions(positions, adj);
-  for (const { from, to, weight } of edges) {
-    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    line.setAttribute('x1', from.x);
-    line.setAttribute('y1', from.y);
-    line.setAttribute('x2', to.x);
-    line.setAttribute('y2', to.y);
-    line.setAttribute('stroke', Color.EDGE_DEFAULT);
-    line.setAttribute('stroke-width', '1.5');
+  for (const { fromId, toId, from, to, weight } of edges) {
+    const isPathEdge = pathEdges.has(`${fromId}->${toId}`);
+    const isRelaxedEdge = !isPathEdge && visitedSet.has(fromId) && visitedSet.has(toId);
+
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const len = Math.hypot(dx, dy);
+    let x1 = from.x;
+    let y1 = from.y;
+    let x2 = to.x;
+    let y2 = to.y;
+    if (len > NODE_RADIUS * 2 + 4) {
+      const ux = dx / len;
+      const uy = dy / len;
+      x1 = from.x + ux * NODE_RADIUS;
+      y1 = from.y + uy * NODE_RADIUS;
+      x2 = to.x - ux * (NODE_RADIUS + 2);
+      y2 = to.y - uy * (NODE_RADIUS + 2);
+    }
+
+    const line = document.createElementNS(svgNs, 'line');
+    line.setAttribute('x1', String(x1));
+    line.setAttribute('y1', String(y1));
+    line.setAttribute('x2', String(x2));
+    line.setAttribute('y2', String(y2));
+    line.setAttribute(
+      'stroke',
+      isPathEdge ? Color.PATH_HIGHLIGHT : isRelaxedEdge ? Color.EDGE_RELAXED : Color.EDGE_DEFAULT,
+    );
+    line.setAttribute('stroke-width', isPathEdge ? '2.5' : '1.5');
     line.setAttribute('stroke-linecap', 'round');
-    line.setAttribute('marker-end', 'url(#arrowhead)');
-    line.setAttribute('data-edge', `${from.node}->${to.node}`);
+    line.setAttribute('marker-end', isPathEdge ? 'url(#arrowhead-path)' : 'url(#arrowhead)');
+    line.setAttribute('data-edge', `${fromId}->${toId}`);
     svg.appendChild(line);
 
     // Edge weight label at midpoint
     const mx = (from.x + to.x) / 2;
-    const my = (from.y + to.y) / 2;
-    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    label.setAttribute('x', mx);
-    label.setAttribute('y', my);
+    const my = (from.y + to.y) / 2 - 4;
+    const label = document.createElementNS(svgNs, 'text');
+    label.setAttribute('x', String(mx));
+    label.setAttribute('y', String(my));
     label.setAttribute('text-anchor', 'middle');
-    label.setAttribute('fill', Color.MUTED);
+    label.setAttribute('fill', isPathEdge ? Color.TEXT : Color.MUTED);
     label.setAttribute('font-family', '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace');
     label.setAttribute('font-size', '10');
     label.setAttribute('pointer-events', 'none');
     label.setAttribute('data-weight', String(weight));
-    label.textContent = weight;
+    label.textContent = String(weight);
     svg.appendChild(label);
   }
 
   // — Draw nodes —
-  const nodeIds = [...router.getNodes()];
-  const pathSet = new Set(state?.path || []);
-  const visitedSet = new Set(state?.visited || []);
+  const nodeIds = [...graphRouter.getNodes()];
 
   for (const id of nodeIds) {
     const pos = positions.get(id);
@@ -204,10 +242,10 @@ function redrawGraph(router, state) {
     else fill = Color.NODE_DEFAULT;
 
     // Node circle
-    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    circle.setAttribute('cx', pos.x);
-    circle.setAttribute('cy', pos.y);
-    circle.setAttribute('r', NODE_RADIUS);
+    const circle = document.createElementNS(svgNs, 'circle');
+    circle.setAttribute('cx', String(pos.x));
+    circle.setAttribute('cy', String(pos.y));
+    circle.setAttribute('r', String(NODE_RADIUS));
     circle.setAttribute('fill', fill);
     circle.setAttribute('stroke', '#0f172a');
     circle.setAttribute('stroke-width', '2');
@@ -224,13 +262,14 @@ function redrawGraph(router, state) {
     svg.appendChild(circle);
 
     // Node label
-    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    label.setAttribute('x', pos.x);
-    label.setAttribute('y', pos.y + LabelPadding);
+    const label = document.createElementNS(svgNs, 'text');
+    label.setAttribute('x', String(pos.x));
+    label.setAttribute('y', String(pos.y + LABEL_PADDING));
     label.setAttribute('text-anchor', 'middle');
     label.setAttribute('fill', Color.TEXT);
     label.setAttribute('font-family', '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace');
     label.setAttribute('font-size', '10');
+    label.setAttribute('pointer-events', 'none');
     label.setAttribute('data-node', id);
     label.textContent = id;
     svg.appendChild(label);
@@ -241,55 +280,44 @@ function redrawGraph(router, state) {
 // Node Selection Handling
 // ---------------------------------------------------------------------------
 
-let selectedStart = null;
-let selectedEnd = null;
+function highlightSelectedNodes() {
+  if (!dom.svg) return;
+  const circles = dom.svg.querySelectorAll('circle[data-node]');
+  for (const circle of circles) {
+    const nodeId = circle.getAttribute('data-node');
+    if (selectedStart !== null && nodeId === selectedStart) {
+      circle.setAttribute('fill', Color.NODE_CURRENT);
+    } else if (selectedEnd !== null && nodeId === selectedEnd) {
+      circle.setAttribute('fill', Color.NODE_TARGET);
+    } else {
+      circle.setAttribute('fill', Color.NODE_DEFAULT);
+    }
+  }
+}
 
 function selectNode(id) {
   if (selectedStart === null) {
     // First click — set as start
     selectedStart = id;
-    document.getElementById('dr-start').value = id;
   } else if (selectedEnd !== null && id === selectedEnd) {
     // Clicking the already-selected end — deselect it
     selectedEnd = null;
-    document.getElementById('dr-end').value = '';
-    updateStartSelect(selectedStart);
   } else if (id === selectedStart) {
-    // Clicking the start again — deselect
+    // Clicking the start again — deselect start (and end if identical)
     selectedStart = null;
-    document.getElementById('dr-start').value = '';
     if (selectedEnd === id) selectedEnd = null;
-    document.getElementById('dr-end').value = '';
-    updateEndSelect();
   } else {
     // Second click — set as end
     selectedEnd = id;
-    document.getElementById('dr-end').value = id;
   }
 
   // Update selects UI
   updateStartSelect(selectedStart || '');
   updateEndSelect(selectedEnd || '');
 
-  // Reset SVG colors, then highlight selected
-  resetNodeColors();
-  const circles = dom.svg.querySelectorAll('circle[data-node]');
-  if (selectedStart) {
-    const c = dom.svg.querySelector(`circle[data-node="${selectedStart}"]`);
-    if (c) c.setAttribute('fill', Color.NODE_CURRENT);
-  }
-  if (selectedEnd) {
-    const c = dom.svg.querySelector(`circle[data-node="${selectedEnd}"]`);
-    if (c) c.setAttribute('fill', Color.NODE_TARGET);
-  }
-
+  // Highlight selected nodes cleanly without selector interpolation
+  highlightSelectedNodes();
   updateGoButtonState();
-}
-
-/** Reset all node circle fills to default. */
-function resetNodeColors() {
-  const circles = dom.svg.querySelectorAll('circle[data-node]');
-  circles.forEach(c => c.setAttribute('fill', Color.NODE_DEFAULT));
 }
 
 // ---------------------------------------------------------------------------
@@ -298,28 +326,62 @@ function resetNodeColors() {
 
 function updateStartSelect(value) {
   const select = dom.startSelect;
+  if (!select) return;
   select.value = value || '';
   for (const opt of select.options) {
-    opt.selected = opt.value === value;
+    opt.selected = opt.value === (value || '');
   }
 }
 
 function updateEndSelect(value) {
   const select = dom.endSelect;
+  if (!select) return;
   select.value = value || '';
   for (const opt of select.options) {
-    opt.selected = opt.value === value;
+    opt.selected = opt.value === (value || '');
   }
 }
 
 function updateGoButtonState() {
   const goBtn = dom.goBtn;
+  if (!goBtn) return;
   const hasStart = selectedStart !== null;
   const hasEnd = selectedEnd !== null;
   goBtn.disabled = !(hasStart && hasEnd);
   goBtn.textContent = hasStart && hasEnd
     ? `Find Path: ${selectedStart} → ${selectedEnd}`
     : 'Find Shortest Path';
+}
+
+function createPlaceholderOption(label) {
+  const option = document.createElement('option');
+  option.value = '';
+  option.textContent = label;
+  return option;
+}
+
+function setTraceEmptyMessage(message) {
+  if (!dom.traceList) return;
+  const li = document.createElement('li');
+  li.className = 'dr-empty-state';
+  li.textContent = message;
+  dom.traceList.replaceChildren(li);
+}
+
+function resetDistanceTableBody() {
+  if (!dom.distanceTable) return;
+  let tbody = dom.distanceTable.querySelector('tbody');
+  if (!tbody) {
+    tbody = document.createElement('tbody');
+    dom.distanceTable.appendChild(tbody);
+  }
+  const row = document.createElement('tr');
+  const cell = document.createElement('td');
+  cell.className = 'dr-empty-cell';
+  cell.colSpan = 3;
+  cell.textContent = 'Run "Find Shortest Path" to populate.';
+  row.appendChild(cell);
+  tbody.replaceChildren(row);
 }
 
 // ---------------------------------------------------------------------------
@@ -331,26 +393,34 @@ function handleAddGraph() {
   const edgesInput = dom.edgesInput.value.trim();
   const undirected = dom.undirectedInput.checked;
 
-  if (!nodesInput || !edgesInput) {
-    alert('Please enter both nodes and edges.');
+  const nodeIds = nodesInput
+    ? nodesInput.split(',').map(s => s.trim()).filter(s => s.length > 0)
+    : [];
+
+  const edgeStrings = edgesInput
+    ? edgesInput.split(',').map(s => s.trim()).filter(s => s.length > 0)
+    : [];
+
+  if (nodeIds.length === 0 && edgeStrings.length === 0) {
+    alert('Please enter nodes and/or edges.');
     return;
   }
 
-  const nodeIds = nodesInput.split(',')
-    .map(s => s.trim())
-    .filter(s => s.length > 0);
+  clearAnimationTimer();
 
-  const edgeStrings = edgesInput.split(',')
-    .map(s => s.trim())
-    .filter(s => s.length > 0);
+  // Build fresh router
+  const nextRouter = new StreamingCinemaHubDijkstraRouter({ undirected });
 
-  // Reset router
-  router = new StreamingCinemaHubDijkstraRouter({ undirected });
+  // Register explicitly listed nodes (including any isolated nodes)
+  for (const id of nodeIds) {
+    nextRouter.addNode(id);
+  }
 
-  // Add edges (nodes are implicitly added)
+  const edgeRegex = /^\s*([^\s:]+?)\s*->\s*([^\s:]+?)\s*(?::\s*(-?\d+(?:\.\d+)?))?\s*$/;
+  // Add edges (nodes are also implicitly added)
   for (const edgeStr of edgeStrings) {
     // Parse "U -> V: w" format
-    const arrowMatch = edgeStr.match(/^\s*([^\s->]+)\s*->\s*([^\s:]+)\s*(?::\s*(\d+(?:\.\d+)?))?\s*$/);
+    const arrowMatch = edgeStr.match(edgeRegex);
     if (!arrowMatch) {
       alert(`Invalid edge format: "${edgeStr}". Use "A -> B: 5" format.`);
       return;
@@ -360,12 +430,14 @@ function handleAddGraph() {
     const w = arrowMatch[3] ? parseFloat(arrowMatch[3]) : 1;
 
     try {
-      router.addEdge(u, v, w);
+      nextRouter.addEdge(u, v, w);
     } catch (e) {
       alert(`Invalid edge: ${e.message}`);
       return;
     }
   }
+
+  router = nextRouter;
 
   // Populate UI selects
   const nodeSet = router.getNodes();
@@ -375,12 +447,15 @@ function handleAddGraph() {
   // Draw initial graph (no path highlighted, no steps running)
   redrawGraph(router, { visited: new Set(), current: null, target: null, path: [] });
 
-  // Reset selection state
+  // Reset selection & output state
   selectedStart = null;
   selectedEnd = null;
   updateStartSelect('');
   updateEndSelect('');
   updateGoButtonState();
+  setTraceEmptyMessage('Click "Find Shortest Path" to see the trace.');
+  dom.resultEl.hidden = true;
+  dom.resultEl.replaceChildren();
 
   dom.addBtn.blur();
 }
@@ -390,21 +465,23 @@ function populateSelects(nodeSet) {
   const startSelect = dom.startSelect;
   const endSelect = dom.endSelect;
 
-  // Clear options but keep placeholder
-  startSelect.innerHTML = '<option value="">Select start node</option>';
-  endSelect.innerHTML = '<option value="">Select end node</option>';
+  const startOptions = [createPlaceholderOption('Select start node')];
+  const endOptions = [createPlaceholderOption('Select end node')];
 
-  arr.forEach(id => {
+  for (const id of arr) {
     const optStart = document.createElement('option');
     optStart.value = id;
     optStart.textContent = id;
-    startSelect.appendChild(optStart);
+    startOptions.push(optStart);
 
     const optEnd = document.createElement('option');
     optEnd.value = id;
     optEnd.textContent = id;
-    endSelect.appendChild(optEnd);
-  });
+    endOptions.push(optEnd);
+  }
+
+  startSelect.replaceChildren(...startOptions);
+  endSelect.replaceChildren(...endOptions);
 }
 
 // ---------------------------------------------------------------------------
@@ -412,25 +489,26 @@ function populateSelects(nodeSet) {
 // ---------------------------------------------------------------------------
 
 function handleResetGraph() {
+  clearAnimationTimer();
   router = null;
   selectedStart = null;
   selectedEnd = null;
 
   // Reset selects
-  dom.startSelect.innerHTML = '<option value="">Select start node</option>';
-  dom.endSelect.innerHTML = '<option value="">Select end node</option>';
+  dom.startSelect.replaceChildren(createPlaceholderOption('Select start node'));
+  dom.endSelect.replaceChildren(createPlaceholderOption('Select end node'));
   dom.nodesInput.value = '';
   dom.edgesInput.value = '';
   dom.undirectedInput.checked = false;
 
   // Clear SVG
-  if (dom.svg) dom.svg.innerHTML = '';
+  if (dom.svg) dom.svg.replaceChildren();
 
   // Reset UI
-  dom.traceList.innerHTML = '<li class="dr-empty-state">Build a graph and select nodes.</li>';
-  dom.distanceTable.innerHTML = '';
+  setTraceEmptyMessage('Build a graph and select nodes.');
+  resetDistanceTableBody();
   dom.resultEl.hidden = true;
-  dom.resultEl.innerHTML = '';
+  dom.resultEl.replaceChildren();
 
   updateStartSelect('');
   updateEndSelect('');
@@ -447,41 +525,33 @@ function handleGo() {
     return;
   }
 
+  clearAnimationTimer();
+
+  const start = selectedStart;
+  const end = selectedEnd;
+
   // 1. Compute shortest path result
-  const result = router.findShortestPath(selectedStart, selectedEnd);
+  const result = router.findShortestPath(start, end);
 
   // 2. Get step trace for visualization
-  trace = router.getStepTrace(selectedStart);
+  const trace = router.getStepTrace(start);
 
   // 3. Update distance table
-  updateDistanceTable(result, selectedStart, selectedEnd);
+  updateDistanceTable(result, start, end);
 
-  // 4. Render trace steps in the OList
+  // 4. Render trace steps in the ordered list
   renderTraceSteps(trace);
 
-  // 5. Set up visualization state and animate
-  const state = {
+  // 5. Animate trace steps and reveal final shortest path
+  animateTraceSteps(trace, {
     visited: new Set(),
     current: null,
-    target: selectedEnd,
-    path: result.path,
-  };
-  // Collect visited nodes from the trace
-  if (trace.length > 0) {
-    const last = trace[trace.length - 1];
-    if (last && last.distance) {
-      for (const node of last.distance.keys()) {
-        state.visited.add(node);
-      }
-    }
-    state.current = trace[trace.length - 1]?.node || null;
-  }
+    target: end,
+    path: [],
+  }, result.path);
 
-  // Animate the trace steps
-  animateTraceSteps(trace, state);
-
-  // Update result display
-  updateResultDisplay(result);
+  // 6. Update result display
+  updateResultDisplay(result, start, end);
 }
 
 // ---------------------------------------------------------------------------
@@ -492,16 +562,30 @@ function updateDistanceTable(result, start, end) {
   const tbody = dom.distanceTable.querySelector('tbody');
   if (!tbody) return;
 
-  const statusCell = result.distance === Infinity
-    ? 'Unreachable'
-    : ` ${result.distance}`;
+  const emptyCell = tbody.querySelector('.dr-empty-cell');
+  if (emptyCell && emptyCell.parentElement) {
+    tbody.removeChild(emptyCell.parentElement);
+  }
+
+  const isUnreachable = result.distance === Infinity;
 
   const row = document.createElement('tr');
-  row.innerHTML = `
-    <td>${start} → ${end}</td>
-    <td>${result.distance === Infinity ? '∞' : result.distance}</td>
-    <td class="${result.distance === Infinity ? 'warn' : ''}">${statusCell}</td>
-  `;
+
+  const routeTd = document.createElement('td');
+  routeTd.textContent = `${start} → ${end}`;
+
+  const distanceTd = document.createElement('td');
+  distanceTd.textContent = isUnreachable ? '∞' : String(result.distance);
+
+  const statusTd = document.createElement('td');
+  if (isUnreachable) {
+    statusTd.className = 'warn';
+    statusTd.textContent = 'Unreachable';
+  } else {
+    statusTd.textContent = `Cost ${result.distance}`;
+  }
+
+  row.append(routeTd, distanceTd, statusTd);
 
   // Keep max 10 rows, remove oldest if over limit
   const rows = tbody.querySelectorAll('tr');
@@ -516,29 +600,25 @@ function updateDistanceTable(result, start, end) {
 // ---------------------------------------------------------------------------
 
 /**
- * Render all trace steps into the ordered list with staggered markup.
+ * Render all trace steps into the ordered list.
  * @param {Array} trace - step trace array from getStepTrace()
  */
 function renderTraceSteps(trace) {
   const traceList = dom.traceList;
   if (!traceList) return;
 
-  // Clear existing steps (keep empty state if empty)
   if (trace.length === 0) {
-    traceList.innerHTML = '<li class="dr-empty-state">No steps — start and end are the same node.</li>';
+    setTraceEmptyMessage('No steps — start node has no trace entries.');
     return;
   }
 
-  traceList.innerHTML = '';
-
-  // Render each step
-  trace.forEach((step, i) => {
+  const items = trace.map((step, i) => {
     const li = document.createElement('li');
     li.className = 'dr-trace-item';
 
     const dot = document.createElement('span');
     dot.className = 'dr-trace-dot';
-    dot.textContent = i + 1;
+    dot.textContent = String(i + 1);
     dot.setAttribute('aria-hidden', 'true');
 
     const nodeSpan = document.createElement('span');
@@ -563,8 +643,10 @@ function renderTraceSteps(trace) {
     }
 
     li.append(dot, nodeSpan, distSpan, relaxedSpan);
-    traceList.appendChild(li);
+    return li;
   });
+
+  traceList.replaceChildren(...items);
 }
 
 // ---------------------------------------------------------------------------
@@ -575,33 +657,40 @@ function renderTraceSteps(trace) {
  * Animate the Dijkstra trace steps by progressively updating the SVG.
  * @param {Array} trace - step trace from getStepTrace()
  * @param {Object} state - visualization state {visited, current, target, path}
+ * @param {Array<string>} finalPath - final shortest path to highlight upon completion
  */
-function animateTraceSteps(trace, state) {
-  if (trace.length === 0) return;
+function animateTraceSteps(trace, state, finalPath) {
+  if (!router) return;
+
+  if (trace.length === 0) {
+    state.path = finalPath;
+    redrawGraph(router, state);
+    return;
+  }
 
   let i = 0;
   const maxSteps = trace.length;
 
-  // Immediately redraw with initial state
+  // Draw initial state
   redrawGraph(router, state);
 
-  const interval = setInterval(() => {
-    if (i >= maxSteps) {
-      clearInterval(interval);
-      // Ensure final path is highlighted
-      redrawGraph(router, state);
+  animationTimer = setInterval(() => {
+    if (!router || i >= maxSteps) {
+      clearAnimationTimer();
+      if (router) {
+        state.current = null;
+        state.path = finalPath;
+        redrawGraph(router, state);
+      }
       return;
     }
 
     const step = trace[i];
-
-    // Update state for this step
     state.current = step.node;
 
     // Collect visited nodes up to this step
-    // Rebuild visited set from all steps up to i
     state.visited = new Set();
-    for (let j = 0; j <= i; j++) {
+    for (let j = 0; j <= i; j += 1) {
       const s = trace[j];
       if (s && s.distance) {
         for (const n of s.distance.keys()) {
@@ -610,28 +699,59 @@ function animateTraceSteps(trace, state) {
       }
     }
 
-    // Redraw SVG
     redrawGraph(router, state);
-
-    i++;
-  }, 400); // 400ms per step
+    i += 1;
+  }, 400);
 }
 
 // ---------------------------------------------------------------------------
 // Result Display
 // ---------------------------------------------------------------------------
 
-function updateResultDisplay(result) {
+function updateResultDisplay(result, start, end) {
   const resultEl = dom.resultEl;
   if (!resultEl) return;
   resultEl.hidden = false;
 
+  const p = document.createElement('p');
   if (result.distance === Infinity) {
-    resultEl.innerHTML = `<p class="dr-alert">No path exists from <strong>${selectedStart}</strong> to <strong>${selectedEnd}</strong>. Distance: <span class="warn">∞</span></p>`;
+    p.className = 'dr-alert';
+
+    const startStrong = document.createElement('strong');
+    startStrong.textContent = start;
+
+    const endStrong = document.createElement('strong');
+    endStrong.textContent = end;
+
+    const warnSpan = document.createElement('span');
+    warnSpan.className = 'warn';
+    warnSpan.textContent = '∞';
+
+    p.append(
+      'No path exists from ',
+      startStrong,
+      ' to ',
+      endStrong,
+      '. Distance: ',
+      warnSpan,
+    );
   } else {
-    const pathDisplay = result.path.join(' → ');
-    resultEl.innerHTML = `<p>Shortest path: <strong>${pathDisplay}</strong> with total distance: <span class="accent">${result.distance}</span></p>`;
+    const pathStrong = document.createElement('strong');
+    pathStrong.textContent = result.path.join(' → ');
+
+    const distSpan = document.createElement('span');
+    distSpan.className = 'accent';
+    distSpan.textContent = String(result.distance);
+
+    p.append(
+      'Shortest path: ',
+      pathStrong,
+      ' with total distance: ',
+      distSpan,
+    );
   }
+
+  resultEl.replaceChildren(p);
 }
 
 // ---------------------------------------------------------------------------
@@ -653,6 +773,10 @@ function init() {
   dom.resetBtn = document.getElementById('dr-reset-btn');
   dom.goBtn = document.getElementById('dr-go-btn');
 
+  if (!dom.svg || !dom.startSelect || !dom.endSelect || !dom.addBtn || !dom.resetBtn || !dom.goBtn) {
+    return;
+  }
+
   // Set initial button state
   updateGoButtonState();
 
@@ -664,31 +788,30 @@ function init() {
   // Node selection from dropdown selects
   dom.startSelect.addEventListener('change', (e) => {
     selectedStart = e.target.value || null;
-    // If we had a previous end and now changing start, clear end
-    if (selectedEnd !== null && e.target.value === selectedEnd) {
+    if (selectedEnd !== null && selectedStart === selectedEnd) {
       selectedEnd = null;
-      document.getElementById('dr-end').value = '';
       updateEndSelect('');
     }
-    resetNodeColors();
+    highlightSelectedNodes();
     updateGoButtonState();
   });
 
   dom.endSelect.addEventListener('change', (e) => {
     selectedEnd = e.target.value || null;
+    highlightSelectedNodes();
     updateGoButtonState();
   });
 
-  // Initial trace list message
-  dom.traceList.innerHTML = '<li class="dr-empty-state">Build a graph and select nodes.</li>';
-  dom.distanceTable.innerHTML = '';
+  // Initial trace list and distance table state
+  setTraceEmptyMessage('Build a graph and select nodes.');
+  resetDistanceTableBody();
   dom.resultEl.hidden = true;
 
   // Accessibility: Enter key on selects
-  dom.startSelect.addEventListener('keydown', e => {
+  dom.startSelect.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') e.target.dispatchEvent(new Event('change'));
   });
-  dom.endSelect.addEventListener('keydown', e => {
+  dom.endSelect.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') e.target.dispatchEvent(new Event('change'));
   });
 }

@@ -43,7 +43,7 @@ class BinaryMinPriorityQueue {
       const parentIdx = (i - 1) >> 1;
       const a = this._heap[i];
       const b = this._heap[parentIdx];
-      if (a.distance > b.distance || (a.distance === b.distance && a.seq > b.seq)) {
+      if (a.distance < b.distance || (a.distance === b.distance && a.seq < b.seq)) {
         [this._heap[i], this._heap[parentIdx]] = [this._heap[parentIdx], this._heap[i]];
         i = parentIdx;
       } else {
@@ -112,6 +112,24 @@ export class StreamingCinemaHubDijkstraRouter {
   }
 
   /**
+   * Register an isolated node in the graph without adding edges.
+   * @param {string} node - Node ID
+   * @returns {this} For chaining
+   * @throws {TypeError} If node ID is not a non-empty string
+   */
+  addNode(node) {
+    if (typeof node !== 'string' || node.trim().length === 0) {
+      throw new TypeError('Node ID must be a non-empty string');
+    }
+    const id = node.trim();
+    this._nodes.add(id);
+    if (!this._adj.has(id)) {
+      this._adj.set(id, new Map());
+    }
+    return this;
+  }
+
+  /**
    * Add a directed edge u -> v with the given positive weight.
    * @param {string} u - Source node ID
    * @param {string} v - Destination node ID
@@ -120,6 +138,9 @@ export class StreamingCinemaHubDijkstraRouter {
    * @throws {RangeError} If weight is not a positive finite number
    */
   addEdge(u, v, weight) {
+    if (typeof u !== 'string' || u.trim().length === 0 || typeof v !== 'string' || v.trim().length === 0) {
+      throw new TypeError('Source and destination node IDs must be non-empty strings');
+    }
     if (
       typeof weight !== 'number' ||
       !Number.isFinite(weight) ||
@@ -130,77 +151,69 @@ export class StreamingCinemaHubDijkstraRouter {
       );
     }
 
-    if (!this._adj.has(u)) this._adj.set(u, new Map());
-    this._adj.get(u).set(v, weight);
+    const from = u.trim();
+    const to = v.trim();
 
-    this._nodes.add(u);
-    this._nodes.add(v);
+    if (!this._adj.has(from)) this._adj.set(from, new Map());
+    if (!this._adj.has(to)) this._adj.set(to, new Map());
+    this._adj.get(from).set(to, weight);
+
+    this._nodes.add(from);
+    this._nodes.add(to);
 
     if (this._undirected) {
-      if (!this._adj.has(v)) this._adj.set(v, new Map());
-      this._adj.get(v).set(u, weight);
+      this._adj.get(to).set(from, weight);
     }
 
     return this;
   }
 
   /**
-   * Find the shortest path from start to end using Dijkstra's algorithm.
-   * Uses an O(V^2) selection approach for compatibility with ES modules.
+   * Find the shortest path from start to end using Dijkstra's algorithm
+   * backed by a binary min-priority queue.
    * @param {string} start - Start node ID
    * @param {string} end - End node ID
    * @returns {{ path: string[], distance: number }} - Path as array of node IDs
    *  and total distance (Infinity if unreachable)
-   * @throws {Error} If start or end node is not in the graph
+   * @throws {Error} If start node is not in the graph
    */
   findShortestPath(start, end) {
     if (!this._nodes.has(start)) {
       throw new Error(`Start node "${start}" is not in the graph.`);
     }
     if (!this._nodes.has(end)) {
-      // End node not in graph -> unreachable
       return { path: [], distance: Infinity };
     }
 
-    // O(V^2) Dijkstra without a priority queue for ES module compatibility
-    const unvisited = new Set(this._nodes);
     const dist = new Map();
     const prev = new Map();
+    const visited = new Set();
+    const pq = new BinaryMinPriorityQueue();
 
-    // Initialize distances to Infinity
     for (const node of this._nodes) {
       dist.set(node, Infinity);
     }
     dist.set(start, 0);
+    pq.push(start, 0);
 
-    while (unvisited.size > 0) {
-      // Find the unvisited node with the smallest distance
-      let minNode = null;
-      let minDist = Infinity;
-      for (const node of unvisited) {
-        const d = dist.get(node);
-        if (d < minDist) {
-          minDist = d;
-          minNode = node;
-        }
-      }
+    while (!pq.isEmpty()) {
+      const entry = pq.pop();
+      if (!entry) break;
+      const { node, distance } = entry;
 
-      // No reachable unvisited node remaining
-      if (minNode === null || minDist === Infinity) break;
+      if (visited.has(node) || distance > dist.get(node)) continue;
+      visited.add(node);
 
-      unvisited.delete(minNode);
+      if (node === end) break;
 
-      // Early exit if we reached the target
-      if (minNode === end) break;
-
-      // Relax neighbors
-      const neighbors = this._adj.get(minNode) || new Map();
+      const neighbors = this._adj.get(node) || new Map();
       for (const [next, weight] of neighbors) {
-        if (!unvisited.has(next)) continue; // already finalized
-        const alt = dist.get(minNode) + weight;
+        if (visited.has(next)) continue;
+        const alt = distance + weight;
         if (alt < dist.get(next)) {
           dist.set(next, alt);
-          prev.set(next, minNode);
+          prev.set(next, node);
+          pq.push(next, alt);
         }
       }
     }
@@ -224,15 +237,14 @@ export class StreamingCinemaHubDijkstraRouter {
   /**
    * Get a step-by-step trace for visualization from start node.
    * @param {string} start - Start node ID
-   * @returns {Array<{node: string, distance: Map, relaxed: {from: string, to: string, weight: number}}>} Step trace array
+   * @returns {Array<{node: string, distance: Map, relaxed: {from: string, to: string, weight: number} | null}>} Step trace array
    */
   getStepTrace(start) {
     if (!this._nodes.has(start)) {
-      throw new Error(`Start node "${start}" is not in the graph.`);
+      return [];
     }
 
     const dist = new Map();
-    const prev = new Map();
     const visited = new Set();
     const trace = [];
 
@@ -243,12 +255,12 @@ export class StreamingCinemaHubDijkstraRouter {
     while (!pq.isEmpty()) {
       const entry = pq.pop();
       if (!entry) break;
-      const { node } = entry;
+      const { node, distance } = entry;
 
-      if (visited.has(node)) continue;
+      if (visited.has(node) || distance > (dist.get(node) ?? Infinity)) continue;
       visited.add(node);
 
-      // Record this step
+      // Record node settlement step
       trace.push({
         node,
         distance: new Map(dist),
@@ -259,17 +271,14 @@ export class StreamingCinemaHubDijkstraRouter {
       for (const [next, weight] of neighbors) {
         if (visited.has(next)) continue;
 
-        const alt = dist.get(node) + weight;
+        const alt = distance + weight;
         const oldDist = dist.get(next);
 
-        if (
-          oldDist === undefined ||
-          alt < oldDist
-        ) {
+        if (oldDist === undefined || alt < oldDist) {
           dist.set(next, alt);
-          prev.set(next, node);
+          pq.push(next, alt);
 
-          // Record the relaxation step
+          // Record edge relaxation step
           trace.push({
             node: next,
             distance: new Map(dist),

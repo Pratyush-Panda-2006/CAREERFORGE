@@ -1,5 +1,5 @@
 import { describe, it } from 'node:test';
-import assert from 'node:strict';
+import assert from 'node:assert/strict';
 import { StreamingCinemaHubDijkstraRouter } from './dijkstra-router.js';
 
 describe('StreamingCinemaHubDijkstraRouter', () => {
@@ -24,16 +24,7 @@ describe('StreamingCinemaHubDijkstraRouter', () => {
     return g;
   }
 
-  // --- Helper: build a negative-weight scenario (should be guarded) ---
-  function buildNegWeightGraph() {
-    const g = new StreamingCinemaHubDijkstraRouter();
-    g.addEdge('X', 'Y', 5);
-    g.addEdge('Y', 'Z', -2); // negative weight
-    g.addEdge('X', 'Z', 20);
-    return g;
-  }
-
-  describe('addEdge', () => {
+  describe('addEdge and addNode', () => {
     it('adds a directed edge with positive weight', () => {
       const g = new StreamingCinemaHubDijkstraRouter();
       g.addEdge('A', 'B', 7);
@@ -43,24 +34,36 @@ describe('StreamingCinemaHubDijkstraRouter', () => {
       assert.equal(adj.get('A').get('B'), 7, 'Weight should be 7');
     });
 
-    it('throws RangeError for non-positive weight', () => {
+    it('registers isolated nodes with addNode', () => {
+      const g = new StreamingCinemaHubDijkstraRouter();
+      g.addNode('ISO');
+      assert.ok(g.getNodes().has('ISO'), 'ISO should be in nodes');
+      const result = g.findShortestPath('ISO', 'ISO');
+      assert.equal(result.distance, 0);
+      assert.deepEqual(result.path, ['ISO']);
+    });
+
+    it('throws RangeError for non-positive or non-finite weight', () => {
       const g = new StreamingCinemaHubDijkstraRouter();
       assert.throws(
         () => g.addEdge('A', 'B', 0),
         RangeError,
-        'weight must be positive'
+        'weight must be positive',
       );
       assert.throws(
         () => g.addEdge('A', 'B', -3),
-        RangeError, 'weight must be positive'
+        RangeError,
+        'weight must be positive',
       );
       assert.throws(
         () => g.addEdge('A', 'B', Infinity),
-        RangeError, 'weight must be finite'
+        RangeError,
+        'weight must be finite',
       );
       assert.throws(
         () => g.addEdge('A', 'B', NaN),
-        RangeError, 'weight must be finite'
+        RangeError,
+        'weight must be finite',
       );
     });
 
@@ -71,106 +74,125 @@ describe('StreamingCinemaHubDijkstraRouter', () => {
       assert.ok(adj.get('A').has('B'), 'A->B should exist');
       assert.ok(adj.get('B').has('A'), 'B->A should exist (undirected)');
       assert.equal(adj.get('A').get('B'), 4, 'Weight should be 4');
+
+      const reverse = g.findShortestPath('B', 'A');
+      assert.equal(reverse.distance, 4);
+      assert.deepEqual(reverse.path, ['B', 'A']);
     });
   });
 
   describe('findShortestPath', () => {
-    it('finds shortest path in a weighted graph', () => {
+    it('finds optimal multi-hop weighted path over direct heavy edge', () => {
       const g = buildSampleGraph();
       const result = g.findShortestPath('A', 'D');
       // A->C->B->D = 2+1+3 = 6, A->D = 10, A->C->D = 2+5 = 7
       assert.equal(result.distance, 6, `Expected distance 6, got ${result.distance}`);
-      assert.deepEqual(result.path, ['A', 'C', 'B', 'D'],
-        `Expected [A,C,B,D], got ${JSON.stringify(result.path)}`);
-    });
-
-    it('finds direct path when it is shorter', () => {
-      const g = buildSampleGraph();
-      const result = g.findShortestPath('A', 'D');
-      // Already checked above, but verifying direct=10 is not chosen
+      assert.deepEqual(
+        result.path,
+        ['A', 'C', 'B', 'D'],
+        `Expected [A,C,B,D], got ${JSON.stringify(result.path)}`,
+      );
       assert.notEqual(result.distance, 10, 'Direct path A->D should not be chosen');
     });
 
     it('handles unreachable node with Infinity distance', () => {
       const g = buildDisconnectedGraph();
       const result = g.findShortestPath('A', 'C');
-      assert.ok(Number.isInfinity(result.distance),
-        `Expected Infinity for unreachable, got ${result.distance}`);
-      assert.deepEqual(result.path, [],
-        'Path should be empty when unreachable');
+      assert.equal(
+        result.distance,
+        Infinity,
+        `Expected Infinity for unreachable, got ${result.distance}`,
+      );
+      assert.deepEqual(
+        result.path,
+        [],
+        'Path should be empty when unreachable',
+      );
     });
 
-    it('returns empty path when start equals end', () => {
+    it('handles unreachable isolated node in graph', () => {
+      const g = buildDisconnectedGraph();
+      g.addNode('Z');
+      const result = g.findShortestPath('A', 'Z');
+      assert.equal(result.distance, Infinity);
+      assert.deepEqual(result.path, []);
+    });
+
+    it('returns self path with distance 0 when start equals end', () => {
       const g = buildSampleGraph();
       const result = g.findShortestPath('A', 'A');
       assert.equal(result.distance, 0, 'Distance from node to itself should be 0');
-      assert.deepEqual(result.path, ['A'],
-        'Path should be [A] when start===end');
+      assert.deepEqual(
+        result.path,
+        ['A'],
+        'Path should be [A] when start===end',
+      );
     });
 
-    it('guards against negative weights', () => {
-      const g = buildNegWeightGraph();
-      // The implementation rejects non-positive weights at addEdge,
-      // so this graph shouldn't have been built with negative weight.
-      // Test that the guard exists at the API level.
-      // Since addEdge throws for <= 0, this graph can't be built normally.
-      // We test that findShortestPath with a negative-internal scenario
-      // still doesn't produce negative-distance paths.
+    it('guards against negative weights while keeping valid edges intact', () => {
+      const g = new StreamingCinemaHubDijkstraRouter();
+      g.addEdge('X', 'Y', 5);
+      g.addEdge('X', 'Z', 20);
+      assert.throws(() => g.addEdge('Y', 'Z', -2), RangeError);
+
       const result = g.findShortestPath('X', 'Z');
-      // With the graph X->Y(5), Y->Z(-2) not addable, we only have X->Z:20
-      // But our buildNegWeightGraph adds Y->Z:-2 which would fail addEdge.
-      // So this test just ensures no crash:
-      assert.ok(true, 'Negative-weight guard prevented at addEdge layer');
+      assert.equal(result.distance, 20);
+      assert.deepEqual(result.path, ['X', 'Z']);
     });
   });
 
   describe('getStepTrace', () => {
-    it('produces step trace from start node', () => {
+    it('produces step trace visiting nodes in priority order', () => {
       const g = buildSampleGraph();
       const trace = g.getStepTrace('A');
       assert.ok(Array.isArray(trace), 'trace should be an array');
       assert.ok(trace.length > 0, 'trace should have at least one step');
-      // First step should visit the start node
-      assert.ok(trace[0], 'first step should exist');
+
+      // First settled node should be start
       assert.strictEqual(trace[0].node, 'A', 'first visited node should be start');
+      assert.strictEqual(trace[0].relaxed, null);
+
+      // Verify settlement order follows Dijkstra shortest distances: A(0), C(2), B(3), D(6)
+      const settledOrder = trace
+        .filter(step => step.relaxed === null)
+        .map(step => step.node);
+      assert.deepEqual(settledOrder, ['A', 'C', 'B', 'D']);
     });
 
-    it('trace reaches the final visited node', () => {
+    it('trace records final shortest distances for all reachable nodes', () => {
       const g = buildSampleGraph();
       const trace = g.getStepTrace('A');
-      // The last step's node should be the last node settled
       const last = trace[trace.length - 1];
       assert.ok(last, 'last step should exist');
-      // Should have visited all nodes in this connected component
-      const visitedNodes = trace.reduce((acc, s) => {
-        if (s.distance) for (const [n] of s.distance) acc.add(n);
-        return acc;
-      }, new Set());
-      assert.ok(visitedNodes.has('A'), 'A should be visited');
-      assert.ok(visitedNodes.has('B') || visitedNodes.has('C'),
-        'neighbors of A should be visited');
+      assert.equal(last.distance.get('A'), 0);
+      assert.equal(last.distance.get('B'), 3);
+      assert.equal(last.distance.get('C'), 2);
+      assert.equal(last.distance.get('D'), 6);
     });
 
-    it('handles isolated start node', () => {
+    it('handles isolated start node and unknown start node', () => {
       const g = new StreamingCinemaHubDijkstraRouter();
+      assert.deepEqual(g.getStepTrace('missing'), []);
+
+      g.addNode('lonely');
       const trace = g.getStepTrace('lonely');
-      assert.ok(Array.isArray(trace), 'trace should be array even for isolated node');
-      // May just have the start node step
+      assert.ok(Array.isArray(trace), 'trace should be array for isolated node');
+      assert.equal(trace.length, 1);
+      assert.equal(trace[0].node, 'lonely');
+      assert.equal(trace[0].distance.get('lonely'), 0);
     });
   });
 
   describe('path reconstruction', () => {
-    it('reconstructs correct path from predecessor map', () => {
+    it('reconstructs valid edges along shortest path', () => {
       const g = buildSampleGraph();
       const result = g.findShortestPath('A', 'D');
-      // Path: A -> C -> B -> D
       assert.deepEqual(result.path, ['A', 'C', 'B', 'D']);
-      // Verify distances along the path make sense
-      for (let i = 1; i < result.path.length; i++) {
+
+      for (let i = 1; i < result.path.length; i += 1) {
         const prev = result.path[i - 1];
         const curr = result.path[i];
         const edgeWeight = g.getAdjacency().get(prev)?.get(curr);
-        // Edge should exist on the shortest path
         assert.ok(edgeWeight !== undefined, `Edge ${prev}->${curr} should exist`);
       }
     });
