@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fitness Crossfit Pro — Count-Min Sketch Frequency Estimator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./count-min-sketch.css" />
+</head>
+<body class="cm-body">
+  <main class="cm-shell" data-cmm-app>
+    <header class="cm-header">
+      <div class="cm-title-group">
+        <span class="cm-kicker">PULSE-WOD // FITNESS CROSSFIT PRO SKETCH ENGINE</span>
+        <h1>Count-Min Sketch Frequency Estimator</h1>
+        <p class="cm-subtitle">
+          Probabilistic sub-linear streaming frequency estimator with conservative update
+          mode, pairwise-independent hash rows, and Top-K heavy-hitter tracking. Never
+          underestimates true frequencies.
+        </p>
+      </div>
+
+      <div class="comparison-badge" id="comparison-badge" data-status="idle" aria-live="polite">
+        Est: 0 vs Exact: 0 · Awaiting WOD Stream
+      </div>
+    </header>
+
+    <section class="stats-grid" aria-label="Sketch Metrics">
+      <article class="stat-card stat-card--primary">
+        <span class="stat-label">Error Rate (ε)</span>
+        <strong class="stat-value" id="epsilon-value">0.01</strong>
+        <span class="stat-meta">(configurable)</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Failure Probability (δ)</span>
+        <strong class="stat-value" id="delta-value">0.01</strong>
+        <span class="stat-meta">(configurable)</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Counter Rows (d)</span>
+        <strong class="stat-value" id="d-value">—</strong>
+        <span class="stat-meta">⌈ln(1/δ)⌉</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Counter Columns (w)</span>
+        <strong class="stat-value" id="w-value">—</strong>
+        <span class="stat-meta">⌈e/ε⌉</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Total Stream Events</span>
+        <strong class="stat-value" id="total-events">0</strong>
+        <span class="stat-meta">incremented across all items</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Distinct Items</span>
+        <strong class="stat-value" id="distinct-items">0</strong>
+        <span class="stat-meta">unique athletes/WODs</span>
+      </article>
+    </section>
+
+    <section class="controls-panel" aria-label="Stream Ingestion Controls">
+      <form id="stream-form" class="stream-form">
+        <div class="input-col">
+          <label for="stream-input">Stream Ingestion Input (comma or newline separated)</label>
+          <div class="input-row">
+            <input
+              type="text"
+              id="stream-input"
+              placeholder="e.g. athlete-squat-1, athlete-deadlift-3, wod-fran-5"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn btn-primary">Ingest Stream</button>
+          </div>
+        </div>
+
+        <div class="config-col">
+          <div class="select-group">
+            <label for="epsilon-select">Error Rate ε</label>
+            <select id="epsilon-select">
+              <option value="0.1">ε = 0.1 (faster, wider)</option>
+              <option value="0.05" selected>ε = 0.05 (balanced)</option>
+              <option value="0.01">ε = 0.01 (tighter, wider)</option>
+              <option value="0.001">ε = 0.001 (very tight)</option>
+            </select>
+          </div>
+
+          <div class="select-group">
+            <label for="delta-select">Failure Probability δ</label>
+            <select id="delta-select">
+              <option value="0.1">δ = 0.1 (1 in 10)</option>
+              <option value="0.05">δ = 0.05 (1 in 20)</option>
+              <option value="0.01" selected>δ = 0.01 (1 in 100)</option>
+              <option value="0.001">δ = 0.001 (1 in 1,000)</option>
+            </select>
+          </div>
+        </div>
+      </form>
+
+      <div class="action-bar">
+        <button type="button" class="btn btn-secondary" id="batch-100-btn">+100 Unique</button>
+        <button type="button" class="btn btn-secondary" id="batch-1000-btn">+1,000 Unique</button>
+        <button type="button" class="btn btn-secondary" id="batch-5000-btn">+5,000 Unique</button>
+        <button type="button" class="btn btn-accent" id="merge-replica-btn">Merge Replica</button>
+        <button type="button" class="btn ghost" id="reset-btn">Reset Sketch</button>
+      </div>
+
+      <div class="telemetry-strip">
+        <span class="status-banner" id="status-banner" data-tone="info" role="status">
+          Engine ready. Ingest athlete/WOD identifiers or simulate a live telemetry stream.
+        </span>
+        <code class="hash-readout" id="last-hash-readout">No WOD telemetry events hashed yet.</code>
+      </div>
+    </section>
+
+    <section class="heatmap-panel" aria-label="d × w Counter Matrix Heatmap Grid">
+      <div class="heatmap-header">
+        <div>
+          <h2>d × w Counter Matrix Heatmap</h2>
+          <p class="heatmap-caption">
+            Each cell displays the counter value at (row, column). The min-across-rows
+            estimate for any item is the minimum of its d cell values. Brighter cells
+            indicate higher frequencies.
+          </p>
+        </div>
+        <div class="intensity-legend" aria-label="Counter intensity scale">
+          <span>0</span>
+          <span class="legend-swatch" data-intensity="0"></span>
+          <span class="legend-swatch" data-intensity="1"></span>
+          <span class="legend-swatch" data-intensity="2"></span>
+          <span class="legend-swatch" data-intensity="3"></span>
+          <span class="legend-swatch" data-intensity="4"></span>
+          <span class="legend-swatch" data-intensity="5"></span>
+          <span class="legend-swatch" data-intensity="6"></span>
+          <span class="legend-swatch" data-intensity="7"></span>
+          <span class="legend-swatch" data-intensity="8"></span>
+          <span>9+</span>
+        </div>
+      </div>
+
+      <div class="counter-heatmap" id="counter-heatmap"></div>
+    </section>
+
+    <section class="frequency-panel" aria-label="Exact vs Estimated Frequency Table">
+      <div class="panel-header">
+        <h2>Exact vs Estimated Frequency Table</h2>
+        <span class="panel-subtitle">Shows the never-underestimate invariant: estimate ≥ exact</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Exact Count</th>
+              <th>Estimated Count</th>
+              <th>Delta (Est - Exact)</th>
+              <th>Overestimate Badge</th>
+            </tr>
+          </thead>
+          <tbody id="frequency-table-body">
+            <tr>
+              <td colspan="5" class="empty-state">Ingest stream events to see frequency estimates</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="heavy-hitters-panel" aria-label="Top-K Heavy Hitters Panel">
+      <div class="panel-header">
+        <h2>Top-K Heavy Hitters</h2>
+        <span class="panel-subtitle">Items with highest estimated frequencies</span>
+      </div>
+
+      <div class="k-selector">
+        <label for="k-heavy-select">K</label>
+        <select id="k-heavy-select">
+          <option value="3">3</option>
+          <option value="5" selected>5</option>
+          <option value="10">10</option>
+          <option value="15">15</option>
+        </select>
+      </div>
+
+      <div class="heavy-hitters-list" id="heavy-hitters-list">
+        <div class="empty-state">Ingest stream events to see heavy hitters</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./count-min-sketch.js"></script>
+</body>
+</html>
