@@ -13,37 +13,39 @@ export class StreamingCinemaHubGossipCluster {
    * @param {number} options.packetLossProb - Probability of packet loss per gossip message [0,1].
    */
   constructor(options = {}) {
-    this.numNodes = Math.max(2, Math.min(20, options.numNodes || 6));
-    this.fanout = Math.max(1, Math.min(5, options.fanout || 3));
-    this.packetLossProb = Math.max(0, Math.min(1, options.packetLossProb || 0.1));
+    this.numNodes = Math.max(2, Math.min(20, options.numNodes ?? 6));
+    this.fanout = Math.max(1, Math.min(5, options.fanout ?? 3));
+    this.packetLossProb = Math.max(0, Math.min(1, options.packetLossProb ?? 0.1));
     this.round = 0;
     // Each node: { [key]: { version, value } | null }
-    // version is a numeric monontonic counter; value is the data payload
-    this.nodes = new Array(this.numNodes).fill().map(() => ({}));
-    // Track which nodes are partitioned (cannot receive gossip)
+    // version is a numeric monotonic counter; value is the data payload
+    this.nodes = new Array(this.numNodes).fill(null).map(() => ({}));
+    // Track which nodes are partitioned (cannot send or receive gossip)
     this.partitioned = new Set();
-    // Convergence history: array of convergence ratios per round
+    // Convergence history: array of { round, convergenceRatio, stateSummaries } per round
     this.convergenceHistory = [];
     // Track injected states: { key: { version, value, sourceNode } }
     this.globalState = {};
     // Node IDs
-    this.nodeIds = null;
+    this.nodeIds = Array.from({ length: this.numNodes }, (_, i) => `node-${i + 1}`);
   }
 
   /**
-   * Initialize node IDs and set one node as the initial state holder.
+   * Initialize node IDs and reset cluster state.
    * @param {Array<string>|null} ids - Optional custom node IDs.
    * @returns {Array<string>} The node ID array.
    */
   initNodeIds(ids = null) {
-    if (ids !== null) {
+    if (Array.isArray(ids) && ids.length > 0) {
       this.nodeIds = ids.slice();
+      this.numNodes = this.nodeIds.length;
     } else {
       this.nodeIds = Array.from({ length: this.numNodes }, (_, i) => `node-${i + 1}`);
     }
+    this.round = 0;
     // Reset nodes and clear state
     this.nodes = new Array(this.numNodes)
-      .fill()
+      .fill(null)
       .map(() => ({}));
     this.partitioned = new Set();
     this.convergenceHistory = [];
@@ -95,36 +97,7 @@ export class StreamingCinemaHubGossipCluster {
     this._executeGossipRound();
 
     this.round++;
-    const stateVersions = this._collectAllStateVersions();
-    const totalPossibleEntries = this.numNodes * Object.keys(stateVersions).length;
-    let totalEntries = 0;
-
-    // For each key version we track, count how many nodes have it
-    // A node "has" a key if its local state contains that key with any version
-    const allKeys = new Set();
-    for (let i = 0; i < this.numNodes; i++) {
-      const nodeKeys = Object.keys(this.nodes[i]);
-      allKeys.add(...nodeKeys);
-    }
-
-    // Count how many nodes have each key
-    let nodesWithKeyCount = 0;
-    for (const key of allKeys) {
-      let found = 0;
-      for (let i = 0; i < this.numNodes; i++) {
-        if (key in this.nodes[i]) {
-          found++;
-        }
-      }
-      // A key is "converged" if all nodes have it
-      if (found === this.numNodes) {
-        nodesWithKeyCount++;
-      }
-    }
-
-    // Convergence ratio = fraction of keys that have fully converged across all nodes
-    const numKeys = allKeys.size;
-    const convergenceRatio = numKeys > 0 ? nodesWithKeyCount / numKeys : 0;
+    const convergenceRatio = this._computeConvergenceRatio();
 
     this.convergenceHistory.push({
       round: this.round,
@@ -132,38 +105,36 @@ export class StreamingCinemaHubGossipCluster {
       stateSummaries: this._summarizeStatePerNode()
     });
 
-    // If fully converged, we could stop, but we just record and continue
     return convergenceRatio;
   }
 
   /**
-   * Get the current convergence ratio (last recorded, or compute from current state).
+   * Get the current convergence ratio computed from current cluster state.
    * @returns {number} Convergence ratio between 0 and 1.
    */
   getConvergenceRatio() {
-    if (this.convergenceHistory.length > 0) {
-      return this.convergenceHistory[this.convergenceHistory.length - 1].convergenceRatio;
-    }
-    // Compute on the fly: fraction of keys that are present on all nodes
-    const allKeys = new Set();
-    for (let i = 0; i < this.numNodes; i++) {
-      const nodeKeys = Object.keys(this.nodes[i]);
-      allKeys.add(...nodeKeys);
-    }
-    if (allKeys.size === 0) return 0;
-    let convergedKeys = 0;
-    for (const key of allKeys) {
-      let found = 0;
+    return this._computeConvergenceRatio();
+  }
+
+  /**
+   * Compute fraction of (node, key) pairs holding the latest global version.
+   * @returns {number} Convergence ratio between 0 and 1.
+   * @private
+   */
+  _computeConvergenceRatio() {
+    const stateVersions = this._collectAllStateVersions();
+    const totalPossibleEntries = this.numNodes * stateVersions.size;
+    if (totalPossibleEntries === 0) return 0;
+
+    let convergedEntries = 0;
+    for (const [key, maxVersion] of stateVersions.entries()) {
       for (let i = 0; i < this.numNodes; i++) {
-        if (key in this.nodes[i]) {
-          found++;
+        if (this.nodes[i][key]?.version === maxVersion) {
+          convergedEntries++;
         }
       }
-      if (found === this.numNodes) {
-        convergedKeys++;
-      }
     }
-    return convergedKeys / allKeys.size;
+    return convergedEntries / totalPossibleEntries;
   }
 
   /**
@@ -223,7 +194,7 @@ export class StreamingCinemaHubGossipCluster {
       for (const key of nodeKeys) {
         const v = this.nodes[i][key].version;
         const existing = versions.get(key);
-        if (!existing || v > existing) {
+        if (existing === undefined || v > existing) {
           versions.set(key, v);
         }
       }
@@ -237,21 +208,13 @@ export class StreamingCinemaHubGossipCluster {
    * @returns {number} Index or -1 if not found.
    */
   _getNodeIndex(nodeId) {
-    if (this.nodeIds === null) {
-      // fallback: derive from "node-X" pattern
-      const match = nodeId.match(/node-(\d+)/i);
-      if (match) {
-        return parseInt(match[1], 10) - 1;
-      }
-      return -1;
-    }
     return this.nodeIds.indexOf(nodeId);
   }
 
   /**
    * Simulate one round of gossip exchange.
    * For each non-partitioned node, it randomly selects `fanout` peers and
-   * attempts to gossip its state. Packet loss may drop messages.
+   * attempts to gossip its state. Packet loss or partitioning may drop contacts.
    * This is the core mutation step.
    * @private
    */
@@ -263,10 +226,13 @@ export class StreamingCinemaHubGossipCluster {
 
       // Select `fanout` distinct random peer indices (excluding self)
       const peerIndices = this._selectRandomPeers(senderIdx, this.fanout);
-
       const senderState = this.nodes[senderIdx];
 
       for (const peerIdx of peerIndices) {
+        if (this.partitioned.has(this.nodeIds[peerIdx])) {
+          continue; // partitioned peers cannot send or receive gossip
+        }
+
         // Simulate packet loss
         if (Math.random() < this.packetLossProb) {
           continue; // message dropped
@@ -274,22 +240,18 @@ export class StreamingCinemaHubGossipCluster {
 
         const peerState = this.nodes[peerIdx];
 
-        // Gossip: for each key in sender's state, attempt to adopt if peer's version is lower
+        // Push: for each key in sender's state, adopt if peer's version is lower
         for (const key of Object.keys(senderState)) {
           const senderVersion = senderState[key].version;
           const existing = peerState[key];
 
-          // Monotonic version win: sender version > existing version → adopt
+          // Monotonic version win: sender version > existing version -> adopt
           if (!existing || senderVersion > existing.version) {
             peerState[key] = { version: senderVersion, value: senderState[key].value };
-          } else if (senderVersion === existing.version && !this._sameValue(senderState[key], this.nodes[peerIdx][key])) {
-            // Same version but different value; adopt with slight randomness or keep existing
-            // For simplicity, keep existing to avoid flapping
           }
         }
 
-        // Also gossip in pull mode: peer shares with sender (symmetric)
-        // Pull: peer sends its state to sender
+        // Pull: peer shares its state back with sender (symmetric)
         for (const key of Object.keys(peerState)) {
           const peerVersion = peerState[key].version;
           const existing = senderState[key];
@@ -322,27 +284,5 @@ export class StreamingCinemaHubGossipCluster {
       [available[i], available[j]] = [available[j], available[i]];
     }
     return available.slice(0, Math.min(count, available.length));
-  }
-
-  /**
-   * Compare two value objects for deep equality (simplified).
-   * @param {any} a - First value.
-   * @param {any} b - Second value.
-   * @returns {boolean} True if deeply equal.
-   * @private
-   */
-  _sameValue(a, b) {
-    if (a === b) return true;
-    if (typeof a !== typeof b) return false;
-    if (typeof a === 'object' && a !== null && b !== null) {
-      const keysA = Object.keys(a).sort();
-      const keysB = Object.keys(b).sort();
-      if (keysA.join(',') !== keysB.join(',')) return false;
-      for (const k of keysA) {
-        if (a[k] !== b[k]) return false;
-      }
-      return true;
-    }
-    return false;
   }
 }

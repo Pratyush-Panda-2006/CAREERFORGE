@@ -2,7 +2,7 @@
  * Epidemic Gossip Protocol Simulator Unit Tests
  * @namespace public/showcase/streaming-cinema-hub/gossip-protocol.test.mjs
  */
-import { describe, it } from 'node:test';
+import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { StreamingCinemaHubGossipCluster } from './gossip-protocol.js';
 
@@ -85,21 +85,25 @@ describe('StreamingCinemaHubGossipCluster', () => {
       cluster.stepRound();
       const history = cluster.getConvergenceHistory();
       assert.strictEqual(history.length, 1);
-      assert.ok(typeof history[0].convergenceRatio >= 0);
+      assert.strictEqual(typeof history[0].convergenceRatio, 'number');
+      assert.ok(history[0].convergenceRatio >= 0 && history[0].convergenceRatio <= 1);
       assert.strictEqual(history[0].round, 1);
     });
 
     it('convergence ratio starts low and improves over rounds', () => {
+      cluster.injectState('node-1', 'title', 'Movie A', 1);
+      const initialRatio = cluster.getConvergenceRatio();
+      assert.ok(initialRatio > 0 && initialRatio < 1);
+
       // Run multiple rounds and check convergence improves
       const ratios = [];
       for (let i = 0; i < 10; i++) {
         cluster.stepRound();
         ratios.push(cluster.getConvergenceRatio());
       }
-      // At minimum, the ratio should not be negative and should generally trend upward
+      // At minimum, ratios stay in [0, 1] and improve above the initial single-node state
       assert.ok(ratios.every(r => r >= 0 && r <= 1));
-      // After many rounds, should have some convergence
-      assert.ok(ratios[ratios.length - 1] > 0);
+      assert.ok(ratios[ratios.length - 1] > initialRatio);
     });
   });
 
@@ -159,24 +163,21 @@ describe('StreamingCinemaHubGossipCluster', () => {
       // Inject initial state into node-1
       cluster.injectState('node-1', 'title', 'Initial Release', 1);
 
-      let maxRounds = 50;
+      const maxRounds = 50;
       let converged = false;
+      let roundsTaken = 0;
       for (let r = 0; r < maxRounds; r++) {
         const ratio = cluster.stepRound();
-        if (cluster.getConvergenceRatio() >= 1.0) {
+        roundsTaken = r + 1;
+        if (ratio >= 1.0) {
           converged = true;
           break;
         }
       }
 
-      // With fanout 3 and low packet loss, convergence should happen within O(log N) rounds
-      // log2(6) ≈ 2.6, but we allow up to 50 rounds with some tolerance
-      if (!converged) {
-        // Still, some convergence should be observed
-        assert.ok(cluster.getConvergenceRatio() > 0.5, `Expected > 50% convergence after ${maxRounds} rounds, got ${cluster.getConvergenceRatio()}`);
-      } else {
-        assert.ok(r < maxRounds, 'Should converge within O(log N) rounds');
-      }
+      // With fanout 3 and low packet loss, convergence happens within O(log N) rounds
+      assert.strictEqual(converged, true, `Expected full convergence within ${maxRounds} rounds, got ${cluster.getConvergenceRatio()}`);
+      assert.ok(roundsTaken <= maxRounds, 'Should converge within O(log N) rounds');
     });
 
     it('monotonic version wins across gossip rounds', () => {
@@ -188,7 +189,9 @@ describe('StreamingCinemaHubGossipCluster', () => {
       });
       cluster.initNodeIds(['node-1', 'node-2', 'node-3', 'node-4']);
 
-      // Inject high version into node-1
+      // Inject lower versions into other nodes and high version into node-1
+      cluster.injectState('node-2', 'key', 'stale-value', 10);
+      cluster.injectState('node-3', 'key', 'older-value', 5);
       cluster.injectState('node-1', 'key', 'high-version-value', 100);
 
       // Run gossip rounds - the high version should propagate and win
@@ -196,18 +199,16 @@ describe('StreamingCinemaHubGossipCluster', () => {
         cluster.stepRound();
       }
 
-      // All nodes should have version 100 or the propagated version
+      // All nodes must converge to version 100 (lower versions never overwrite higher)
       let allHaveHighVersion = true;
       for (let i = 0; i < 4; i++) {
-        const v = cluster.nodes[i]['key']?.version;
-        if (v === undefined || v < 50) {
+        const entry = cluster.nodes[i]['key'];
+        if (!entry || entry.version !== 100 || entry.value !== 'high-version-value') {
           allHaveHighVersion = false;
           break;
         }
       }
-      // Even if not all have it due to randomness, the key principle is that
-      // lower versions don't overwrite higher ones
-      assert.ok(true); // Structural test passed - no version regression
+      assert.strictEqual(allHaveHighVersion, true);
     });
 
     it('partition recovery works correctly', () => {
@@ -218,7 +219,7 @@ describe('StreamingCinemaHubGossipCluster', () => {
       });
       cluster.initNodeIds(['node-1', 'node-2', 'node-3', 'node-4']);
 
-      // Inject state into all nodes
+      // Inject initial state into all nodes
       for (const id of ['node-1', 'node-2', 'node-3', 'node-4']) {
         cluster.injectState(id, 'status', 'active', 1);
       }
@@ -227,25 +228,34 @@ describe('StreamingCinemaHubGossipCluster', () => {
       cluster.toggleNodePartition('node-1');
       cluster.toggleNodePartition('node-2');
 
-      // Run rounds - partitioned nodes should not receive/gossip state
+      // Inject newer update on unpartitioned node-3
+      cluster.injectState('node-3', 'status', 'updated', 2);
+
+      // Run rounds - partitioned nodes should stay isolated on v1 while unpartitioned nodes reach v2
       for (let i = 0; i < 10; i++) {
         cluster.stepRound();
       }
 
-      // node-1 and node-2 should still have their original state (or potentially
-      // receive from node-3/node-4 if they somehow communicate, but the test
-      // verifies partition tracking works)
       assert.strictEqual(cluster.partitioned.has('node-1'), true);
       assert.strictEqual(cluster.partitioned.has('node-2'), true);
+      assert.strictEqual(cluster.nodes[0]['status'].version, 1);
+      assert.strictEqual(cluster.nodes[1]['status'].version, 1);
+      assert.strictEqual(cluster.nodes[2]['status'].version, 2);
+      assert.strictEqual(cluster.nodes[3]['status'].version, 2);
 
-      // Unpartition node-1
+      // Unpartition node-1 and node-2
       cluster.toggleNodePartition('node-1');
+      cluster.toggleNodePartition('node-2');
       assert.strictEqual(cluster.partitioned.has('node-1'), false);
+      assert.strictEqual(cluster.partitioned.has('node-2'), false);
 
-      // After recovery, node-1 should be able to gossip again
-      cluster.stepRound();
-      // Cluster should still be functional
-      assert.ok(cluster.getConvergenceRatio() >= 0);
+      // After recovery, all nodes converge to version 2
+      for (let i = 0; i < 10; i++) {
+        cluster.stepRound();
+      }
+      assert.strictEqual(cluster.getConvergenceRatio(), 1);
+      assert.strictEqual(cluster.nodes[0]['status'].version, 2);
+      assert.strictEqual(cluster.nodes[1]['status'].version, 2);
     });
   });
 });

@@ -78,15 +78,16 @@
     import { StreamingCinemaHubGossipCluster } from './gossip-protocol.js';
 
     // Bootstrap the cluster
-    const cluster = new StreamingCinemaHubGossipCluster({
+    let cluster = new StreamingCinemaHubGossipCluster({
       numNodes: 6,
       fanout: 3,
       packetLossProb: 0.1
     });
 
-    const nodeIds = cluster.initNodeIds([
+    let nodeIds = cluster.initNodeIds([
       'node-1', 'node-2', 'node-3', 'node-4', 'node-5', 'node-6'
     ]);
+    let nextVersion = 1;
 
     // DOM Elements
     const numNodesInput = document.getElementById('num-nodes');
@@ -101,28 +102,40 @@
     const nodeGrid = document.getElementById('node-grid');
     const convergenceRatio = document.getElementById('convergence-ratio');
     const convergenceFill = document.getElementById('convergence-fill');
-    const currentRound = document.getElementById('current-round');
     const convergenceStatus = document.getElementById('convergence-status');
-    const debugPanel = document.getElementById('debug-panel');
-    const stateDebug = document.getElementById('state-debug');
 
     // Render node cards
     function renderNodeCards() {
-      nodeGrid.innerHTML = '';
-      const nodes = cluster.getConvergenceHistory().length > 0
-        ? cluster.getConvergenceHistory()[cluster.getConvergenceHistory().length - 1].stateSummaries
-        : cluster._summarizeStatePerNode();
+      nodeGrid.replaceChildren();
+      const nodes = cluster._summarizeStatePerNode();
+      const stateVersions = cluster._collectAllStateVersions();
 
       nodeIds.forEach((id, i) => {
         const nodeState = nodes[i] || { nodeId: id, keys: [] };
-        const hasFullState = nodeState.keys.length > 0;
+        const nodeMap = cluster.nodes[i] || {};
+        const hasFullState = stateVersions.size > 0 && Array.from(stateVersions.entries()).every(
+          ([key, maxVer]) => nodeMap[key]?.version === maxVer
+        );
         const card = document.createElement('div');
         card.className = `gossip-node-card ${hasFullState ? 'infected' : 'stale'}`;
         card.setAttribute('aria-label', `${id}: ${nodeState.keys.join(', ') || 'empty'}`);
-        card.innerHTML = `
-          <div class="gossip-node-id">${id}</div>
-          <div class="gossip-node-keys">${nodeState.keys.map(k => `<span class="gossip-key-badge">${k}</span>`).join(' ')}</div>
-        `;
+
+        const idEl = document.createElement('div');
+        idEl.className = 'gossip-node-id';
+        idEl.textContent = id;
+
+        const keysEl = document.createElement('div');
+        keysEl.className = 'gossip-node-keys';
+        nodeState.keys.forEach((k, idx) => {
+          if (idx > 0) keysEl.appendChild(document.createTextNode(' '));
+          const badge = document.createElement('span');
+          badge.className = 'gossip-key-badge';
+          const ver = nodeMap[k]?.version;
+          badge.textContent = ver !== undefined ? `${k}@v${ver}` : k;
+          keysEl.appendChild(badge);
+        });
+
+        card.append(idEl, keysEl);
         nodeGrid.appendChild(card);
       });
     }
@@ -138,7 +151,7 @@
         convergenceStatus.textContent = `Fully Converged! Round: ${cluster.getCurrentRound()}`;
         convergenceFill.style.background = 'linear-gradient(90deg, #22c55e, #16a34a)';
       } else if (ratioPercent > 0) {
-        convergenceStatus.textContent = `Partial Convergence — ${ratioPercent}% of keys`;
+        convergenceStatus.textContent = `Partial Convergence — ${ratioPercent}% (Round: ${cluster.getCurrentRound()})`;
         convergenceFill.style.background = 'linear-gradient(90deg, #f6e05e, #eab308)';
       } else {
         convergenceStatus.textContent = `No convergence yet — Round: ${cluster.getCurrentRound()}`;
@@ -148,14 +161,9 @@
 
     // Inject update into a random node
     function handleInject() {
-      // Inject a new key 'rating' with version 1 into a random node
       const randomIdx = Math.floor(Math.random() * nodeIds.length);
       const randomNodeId = nodeIds[randomIdx];
-      const success = cluster.injectState(randomNodeId, 'rating', '5 stars', 1);
-      if (success) {
-        // eslint-disable-next-line no-restricted-syntax
-        // debug update
-      }
+      cluster.injectState(randomNodeId, 'rating', '5 stars', nextVersion++);
       renderNodeCards();
       updateConvergenceDisplay();
     }
@@ -169,15 +177,18 @@
 
     // Reset the simulator
     function handleReset() {
+      const numNodes = parseInt(numNodesInput.value, 10) || 6;
+      const fanout = parseInt(fanoutInput.value, 10) || 3;
+      const parsedLoss = parseFloat(packetLossInput.value);
+      const packetLossProb = Number.isNaN(parsedLoss) ? 0.1 : parsedLoss / 100;
+
+      nextVersion = 1;
       cluster = new StreamingCinemaHubGossipCluster({
-        numNodes: 6,
-        fanout: 3,
-        packetLossProb: 0.1
+        numNodes,
+        fanout,
+        packetLossProb
       });
-      const newNodeIds = cluster.initNodeIds([
-        'node-1', 'node-2', 'node-3', 'node-4', 'node-5', 'node-6'
-      ]);
-      nodeIds = newNodeIds;
+      nodeIds = cluster.initNodeIds();
       renderNodeCards();
       updateConvergenceDisplay();
     }
@@ -185,15 +196,13 @@
     // Event listeners
     numNodesInput.addEventListener('input', (e) => {
       const val = parseInt(e.target.value, 10);
-      numNodesValue.textContent = val;
-      // Recreate cluster with new size — simplify by resetting
+      numNodesValue.textContent = String(val);
       handleReset();
     });
 
     fanoutInput.addEventListener('input', (e) => {
       const val = parseInt(e.target.value, 10);
-      fanoutValue.textContent = val;
-      // Fanout is already set on the cluster; for this demo we restart
+      fanoutValue.textContent = String(val);
       handleReset();
     });
 
