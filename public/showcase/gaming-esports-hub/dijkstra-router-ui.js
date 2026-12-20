@@ -27,6 +27,14 @@ export class GamingEsportsHubDijkstraRouterUI {
   }
 
   init() {
+    const directedRadio = document.querySelector('input[value="directed"]');
+    const undirectedRadio = document.querySelector('input[value="undirected"]');
+
+    this.router = new GamingEsportsHubDijkstraRouter({
+      directed: directedRadio ? directedRadio.checked : true,
+      defaultWeight: this.#parseNonNegativeWeight(this.defaultWeight?.value, 1),
+    });
+
     // Load default nodes
     this.addDefaultNodes();
 
@@ -34,13 +42,10 @@ export class GamingEsportsHubDijkstraRouterUI {
     this.addEdgeBtn.addEventListener('click', () => this.handleAddEdge());
     this.computeBtn.addEventListener('click', () => this.handleComputePath());
     this.defaultWeight.addEventListener('change', () => {
-      const val = parseInt(this.defaultWeight.value, 10);
-      this.defaultWeight.value = isNaN(val) || val < 0 ? 1 : val;
+      this.defaultWeight.value = this.#parseNonNegativeWeight(this.defaultWeight.value, 1);
     });
 
     // Radio button change - update router directedness
-    const directedRadio = document.querySelector('input[value="directed"]');
-    const undirectedRadio = document.querySelector('input[value="undirected"]');
     if (directedRadio && undirectedRadio) {
       directedRadio.addEventListener('change', () => {
         if (this.router) {
@@ -58,12 +63,17 @@ export class GamingEsportsHubDijkstraRouterUI {
     window.addEventListener('resize', () => autoResizeSvg());
   }
 
+  #parseNonNegativeWeight(rawValue, fallback = 1) {
+    const parsed = parseInt(rawValue, 10);
+    return Number.isNaN(parsed) || parsed < 0 ? fallback : parsed;
+  }
+
   addDefaultNodes() {
     // Add some default nodes for demonstration
     const defaultNodes = ['START', 'A', 'B', 'C', 'D', 'END'];
-    const weights = [2, 3, 1, 4, 1]; // default weights for edges
 
     for (const node of defaultNodes) {
+      this.nodes.add(node);
       this.addNodeToUI(node);
     }
 
@@ -78,6 +88,12 @@ export class GamingEsportsHubDijkstraRouterUI {
     this.addEdge('D', 'END', 4);
 
     this.renderSelectors();
+    if (this.nodes.has('START')) {
+      this.startSelect.value = 'START';
+    }
+    if (this.nodes.has('END')) {
+      this.endSelect.value = 'END';
+    }
     this.renderSvg();
   }
 
@@ -94,9 +110,15 @@ export class GamingEsportsHubDijkstraRouterUI {
   }
 
   addEdge(u, v, weight) {
-    weight = weight !== undefined && !isNaN(weight) && weight >= 0 ? weight : parseInt(this.defaultWeight.value, 10) || 1;
-    this.router.addEdge(u, v, weight);
-    this.addEdgeToSvg(u, v, weight);
+    const resolvedWeight =
+      typeof weight === 'number' && !Number.isNaN(weight) && weight >= 0
+        ? weight
+        : this.#parseNonNegativeWeight(this.defaultWeight.value, 1);
+    this.nodes.add(u);
+    this.nodes.add(v);
+    this.router.addEdge(u, v, resolvedWeight);
+    this.edgeCount = this.router.edges.size;
+    this.addEdgeToSvg(u, v, resolvedWeight);
     this.renderSelectors();
   }
 
@@ -105,7 +127,7 @@ export class GamingEsportsHubDijkstraRouterUI {
     const radius = 28;
 
     // Get positions using simple circular layout
-    const positions = this.#computeCircularPositions(radius);
+    const positions = this.#computeCircularPositions();
 
     const p1 = positions.get(u);
     const p2 = positions.get(v);
@@ -195,7 +217,7 @@ export class GamingEsportsHubDijkstraRouterUI {
     this.svg.appendChild(labelText);
   }
 
-  #computeCircularPositions(radius) {
+  #computeCircularPositions() {
     const nodeIds = Array.from(this.nodes);
     const positions = new Map();
     const numNodes = nodeIds.length || 1;
@@ -216,7 +238,7 @@ export class GamingEsportsHubDijkstraRouterUI {
     // Clear existing SVG content (keep defs if any)
     this.svg.replaceChildren();
 
-    const positions = this.#computeCircularPositions(28);
+    const positions = this.#computeCircularPositions();
     const radius = 28;
 
     // Get current graph edges from router
@@ -235,7 +257,7 @@ export class GamingEsportsHubDijkstraRouterUI {
   }
 
   renderNode(id, pos, radius) {
-    const ns = 'http://www3.org/2000/svg';
+    const ns = 'http://www.w3.org/2000/svg';
 
     const circle = document.createElementNS(ns, 'circle');
     circle.setAttribute('cx', pos.x);
@@ -255,6 +277,9 @@ export class GamingEsportsHubDijkstraRouterUI {
   }
 
   renderSelectors() {
+    const prevStart = this.startSelect.value;
+    const prevEnd = this.endSelect.value;
+
     // Clear and rebuild selectors
     this.startSelect.replaceChildren();
     this.endSelect.replaceChildren();
@@ -270,12 +295,19 @@ export class GamingEsportsHubDijkstraRouterUI {
     for (const node of allNodes) {
       this.addNodeToUI(String(node));
     }
+
+    if (prevStart && allNodes.has(prevStart)) {
+      this.startSelect.value = prevStart;
+    }
+    if (prevEnd && allNodes.has(prevEnd)) {
+      this.endSelect.value = prevEnd;
+    }
   }
 
   handleAddEdge() {
     const start = this.startSelect.value;
     const end = this.endSelect.value;
-    const weight = parseInt(this.defaultWeight.value, 10) || 1;
+    const weight = this.#parseNonNegativeWeight(this.defaultWeight.value, 1);
 
     if (!start || !end || start === end) {
       alert('Please select different start and end nodes.');
@@ -302,10 +334,12 @@ export class GamingEsportsHubDijkstraRouterUI {
       return;
     }
 
+    const directedRadio = document.querySelector('input[value="directed"]');
+
     // Recreate router with current graph state
     this.router = new GamingEsportsHubDijkstraRouter({
-      directed: document.querySelector('input[value="directed"]').checked,
-      defaultWeight: parseInt(this.defaultWeight.value, 10) || 1,
+      directed: directedRadio ? directedRadio.checked : true,
+      defaultWeight: this.#parseNonNegativeWeight(this.defaultWeight.value, 1),
     });
 
     // Re-add all edges from SVG data attributes
@@ -313,7 +347,7 @@ export class GamingEsportsHubDijkstraRouterUI {
     edges.forEach(edgeEl => {
       const u = edgeEl.getAttribute('data-from');
       const v = edgeEl.getAttribute('data-to');
-      const w = parseInt(edgeEl.textContent.trim(), 10) || 1;
+      const w = this.#parseNonNegativeWeight(edgeEl.textContent.trim(), 1);
       if (u && v) {
         this.router.addEdge(u, v, w);
       }
@@ -337,20 +371,40 @@ export class GamingEsportsHubDijkstraRouterUI {
     if (!tableBody) return;
 
     if (result.distance === Infinity) {
-      tableBody.innerHTML = `<div class="table-row empty">No path exists from <strong>${this.startSelect.value}</strong> to <strong>${this.endSelect.value}</strong> (unreachable)</div>`;
+      const emptyRow = document.createElement('div');
+      emptyRow.className = 'table-row empty';
+
+      const startStrong = document.createElement('strong');
+      startStrong.textContent = this.startSelect.value;
+
+      const endStrong = document.createElement('strong');
+      endStrong.textContent = this.endSelect.value;
+
+      emptyRow.append(
+        'No path exists from ',
+        startStrong,
+        ' to ',
+        endStrong,
+        ' (unreachable)'
+      );
+      tableBody.replaceChildren(emptyRow);
       return;
     }
 
     const hopCount = result.path.length - 1;
     const pathStr = result.path.join(' → ');
 
-    tableBody.innerHTML = `
-      <div class="table-row highlighted">
-        <span class="col">${pathStr}</span>
-        <span class="col">${result.distance}</span>
-        <span class="col">${hopCount}</span>
-      </div>
-    `;
+    const row = document.createElement('div');
+    row.className = 'table-row highlighted';
+
+    for (const value of [pathStr, String(result.distance), String(hopCount)]) {
+      const col = document.createElement('span');
+      col.className = 'col';
+      col.textContent = value;
+      row.appendChild(col);
+    }
+
+    tableBody.replaceChildren(row);
   }
 
   displayStepTrace(result) {
@@ -360,27 +414,40 @@ export class GamingEsportsHubDijkstraRouterUI {
     if (!tableBody) return;
 
     if (trace.length === 0) {
-      tableBody.innerHTML = '<div class="table-row empty">No step trace available</div>';
+      const emptyRow = document.createElement('div');
+      emptyRow.className = 'table-row empty';
+      emptyRow.textContent = 'No step trace available';
+      tableBody.replaceChildren(emptyRow);
       return;
     }
 
-    tableBody.innerHTML = trace.map((step, idx) => {
-      const frontierStr = step.frontier
-        .map(f => `${f.node}:${f.distance}`)
-        .join(', ');
-      return `
-        <div class="table-row">
-          <span class="col">${idx + 1}</span>
-          <node-extracted class="${step.node === (this.startSelect.value || 'START') ? 'highlighted' : ''}">${step.node}</node-extracted>
-          <span class="col">${step.distance}</span>
-        </div>
-      `;
-    }).join('');
+    const startValue = this.startSelect.value || 'START';
+    const rows = trace.map((step, idx) => {
+      const row = document.createElement('div');
+      row.className = 'table-row';
+
+      const stepCol = document.createElement('span');
+      stepCol.className = 'col';
+      stepCol.textContent = String(idx + 1);
+
+      const extractedEl = document.createElement('node-extracted');
+      if (step.node === startValue) {
+        extractedEl.className = 'highlighted';
+      }
+      extractedEl.textContent = String(step.node);
+
+      const distCol = document.createElement('span');
+      distCol.className = 'col';
+      distCol.textContent = String(step.distance);
+
+      row.append(stepCol, extractedEl, distCol);
+      return row;
+    });
+
+    tableBody.replaceChildren(...rows);
   }
 
   highlightPathInSvg(start, end, result) {
-    if (result.distance === Infinity) return;
-
     // Deselect previously highlighted edges
     const prevSelected = this.svg.querySelectorAll('.edge-path.selected');
     prevSelected.forEach(el => {
@@ -388,15 +455,33 @@ export class GamingEsportsHubDijkstraRouterUI {
       el.classList.remove('current');
     });
 
+    // Clear previous node highlights
+    const nodeNodes = this.svg.querySelectorAll('.node-circle');
+    nodeNodes.forEach(node => {
+      node.classList.remove('start', 'end', 'visited', 'current');
+    });
+
+    if (result.distance === Infinity) return;
+
     const pathArray = result.path;
     if (pathArray.length < 2) return;
+
+    const allEdges = Array.from(this.svg.querySelectorAll('.edge-path'));
+    const isDirected = this.router ? this.router.directed : true;
 
     // Highlight edges along the path
     for (let i = 0; i < pathArray.length - 1; i++) {
       const from = pathArray[i];
       const to = pathArray[i + 1];
 
-      const edgeEl = this.svg.querySelector(`.edge-path[data-from="${from}"][data-to="${to}"]`);
+      const edgeEl = allEdges.find(el => {
+        const edgeFrom = el.getAttribute('data-from');
+        const edgeTo = el.getAttribute('data-to');
+        return (
+          (edgeFrom === from && edgeTo === to) ||
+          (!isDirected && edgeFrom === to && edgeTo === from)
+        );
+      });
       if (edgeEl) {
         edgeEl.classList.add('selected');
         edgeEl.classList.add('current');
@@ -404,7 +489,6 @@ export class GamingEsportsHubDijkstraRouterUI {
     }
 
     // Highlight start and end nodes
-    const nodeNodes = this.svg.querySelectorAll('.node-circle');
     nodeNodes.forEach(node => {
       const nodeId = node.getAttribute('data-node');
       if (nodeId === start) {
@@ -413,8 +497,6 @@ export class GamingEsportsHubDijkstraRouterUI {
         node.classList.add('end', 'current');
       } else if (nodeId === pathArray[0] || pathArray.includes(nodeId)) {
         node.classList.add('visited');
-      } else {
-        node.classList.remove('start', 'end', 'visited', 'current');
       }
     });
   }
