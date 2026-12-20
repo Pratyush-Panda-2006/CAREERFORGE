@@ -36,7 +36,15 @@ if (typeof document !== 'undefined') {
     const rows = parser.parseCsv(inEl.value);
     const types = parser.inferColumnTypes(rows);
     typesEl.textContent = types.map((t) => `${t.header}: ${t.type}`).join(' · ');
-    tbl.innerHTML = rows.map((r, i) => `<tr>${r.map((c) => i === 0 ? `<th>${c}</th>` : `<td>${c}</td>`).join('')}</tr>`).join('');
+    tbl.replaceChildren(...rows.map((r, i) => {
+      const tr = document.createElement('tr');
+      r.forEach((c) => {
+        const cell = document.createElement(i === 0 ? 'th' : 'td');
+        cell.textContent = String(c);
+        tr.appendChild(cell);
+      });
+      return tr;
+    }));
   };
   document.getElementById('csv-btn').addEventListener('click', render); render();
 }
