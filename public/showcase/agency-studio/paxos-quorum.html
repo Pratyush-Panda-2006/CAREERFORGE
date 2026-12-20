@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aetheria Studio — Single-Decree Paxos Consensus Simulator</title>
+  <meta
+    name="description"
+    content="Interactive Single-Decree Paxos consensus simulator for Agency Studio modeling Phase 1a/1b Prepare/Promise, Phase 2a/2b Accept/Accepted, competing proposals, and quorum safety."
+  />
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./paxos-quorum.css" />
+</head>
+<body>
+  <header class="studio-nav">
+    <a class="studio-brand" href="./index.html">AETHERIA &#10022; STUDIO</a>
+    <nav class="studio-nav-meta" aria-label="Module navigation">
+      <span class="nav-pill">LEVEL 3 · SINGLE-DECREE PAXOS</span>
+      <a class="nav-back" href="./index.html">&larr; Back to Studio</a>
+    </nav>
+  </header>
+
+  <main class="paxos-shell" data-paxos-studio>
+    <section class="paxos-hero">
+      <p class="paxos-eyebrow">// DISTRIBUTED CONSENSUS · SYNOD PROTOCOL</p>
+      <h1>Single-Decree Paxos Quorum Simulator</h1>
+      <p class="paxos-subtitle">
+        Coordinate immutable edge deployment decrees across replicated acceptors using
+        <code>Phase 1a/1b</code> (<code>Prepare</code> &rarr; <code>Promise</code>) and
+        <code>Phase 2a/2b</code> (<code>Accept</code> &rarr; <code>Accepted</code>), enforcing
+        ballot preemption, prior-value adoption, and majority quorum intersection safety.
+      </p>
+    </section>
+
+    <!-- Cluster Telemetry Bar -->
+    <section class="telemetry-strip" aria-label="Paxos cluster telemetry">
+      <article class="telemetry-card card-topology">
+        <span class="card-kicker">Cluster Mesh</span>
+        <strong class="card-value" id="metric-topology">5 Acceptors</strong>
+        <span class="card-sub" id="metric-quorum-sub">Majority quorum: 3 / 5</span>
+      </article>
+
+      <article class="telemetry-card card-online">
+        <span class="card-kicker">Reachable Acceptors</span>
+        <strong class="card-value" id="metric-online" data-quorum-ok="true">5 / 5</strong>
+        <span class="card-sub" id="metric-online-sub">Quorum reachable</span>
+      </article>
+
+      <article class="telemetry-card card-chosen">
+        <span class="card-kicker">Chosen Decree</span>
+        <strong class="card-value mono-val" id="metric-chosen" data-chosen="false">UNDECIDED</strong>
+        <span class="card-sub" id="metric-chosen-sub">Run Phase 1a + Phase 2a to reach consensus</span>
+      </article>
+
+      <article class="telemetry-card card-safety">
+        <span class="card-kicker">Safety Invariant</span>
+        <strong class="card-value" id="metric-safety" data-safe="true">SAFE</strong>
+        <span class="card-sub" id="metric-safety-sub">0 committed wave(s) · 0 unique value(s)</span>
+      </article>
+    </section>
+
+    <!-- Status Callout Banner -->
+    <div class="status-banner" id="paxos-status-banner" data-tone="info" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="paxos-status-msg">Initializing Paxos quorum mesh...</span>
+    </div>
+
+    <!-- Competing Proposal Triggers & Topology Controls -->
+    <section class="control-deck" aria-label="Competing proposal triggers and cluster topology">
+      <div class="proposer-controls-grid">
+        <div class="proposer-panel panel-p1">
+          <div class="panel-head">
+            <span class="proposer-tag tag-p1">PROPOSER P1</span>
+            <h2>Primary Release Proposal</h2>
+          </div>
+          <div class="input-row">
+            <label class="field">
+              <span>Ballot (n)</span>
+              <input id="p1-ballot" type="number" min="1" step="1" value="1" />
+            </label>
+            <label class="field field-grow">
+              <span>Decree Value</span>
+              <input id="p1-value" type="text" value="RELEASE:BrandKit-v4" maxlength="64" />
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="p1-prepare-btn" class="btn btn-phase1">Phase 1a: Prepare</button>
+            <button type="button" id="p1-accept-btn" class="btn btn-phase2">Phase 2a: Propose Accept</button>
+            <button type="button" id="p1-round-btn" class="btn btn-primary">Run Full Round</button>
+          </div>
+        </div>
+
+        <div class="proposer-panel panel-p2">
+          <div class="panel-head">
+            <span class="proposer-tag tag-p2">PROPOSER P2</span>
+            <h2>Competing Proposal Trigger</h2>
+          </div>
+          <div class="input-row">
+            <label class="field">
+              <span>Ballot (n)</span>
+              <input id="p2-ballot" type="number" min="1" step="1" value="2" />
+            </label>
+            <label class="field field-grow">
+              <span>Competing Value</span>
+              <input id="p2-value" type="text" value="CANARY:MeshEngine-v9" maxlength="64" />
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="p2-prepare-btn" class="btn btn-phase1">Phase 1a: Prepare</button>
+            <button type="button" id="p2-accept-btn" class="btn btn-phase2">Phase 2a: Propose Accept</button>
+            <button type="button" id="p2-round-btn" class="btn btn-accent">Run Full Round</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="toolbar-group">
+          <label for="paxos-cluster-size" class="toolbar-label">Cluster Size</label>
+          <select id="paxos-cluster-size">
+            <option value="3">3 Acceptors (Quorum 2)</option>
+            <option value="5" selected>5 Acceptors (Quorum 3)</option>
+            <option value="7">7 Acceptors (Quorum 4)</option>
+          </select>
+          <button type="button" id="btn-partition-minority" class="btn btn-ghost">Partition Minority</button>
+          <button type="button" id="btn-split-quorum" class="btn btn-warn">Split Quorum</button>
+          <button type="button" id="btn-heal-all" class="btn btn-ghost">Heal All</button>
+          <button type="button" id="btn-reset-cluster" class="btn btn-danger">Reset Cluster</button>
+        </div>
+
+        <div class="toolbar-group scenarios-group" aria-label="One-click Paxos safety scenarios">
+          <span class="toolbar-label">Scenarios</span>
+          <button type="button" id="scenario-happy" class="btn btn-chip">Majority Quorum</button>
+          <button type="button" id="scenario-preempt" class="btn btn-chip">Competing Preemption</button>
+          <button type="button" id="scenario-adoption" class="btn btn-chip">Prior Value Adoption</button>
+          <button type="button" id="scenario-split" class="btn btn-chip">Split-Quorum Safety</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Proposer & Acceptor Cluster Grid -->
+    <section class="cluster-section" aria-label="Proposer and Acceptor cluster grid">
+      <div class="section-header">
+        <h2>Proposer State &amp; Quorum Progress Meters</h2>
+        <span class="section-note">Phase 1b Promise quorum must precede Phase 2a Accept broadcast</span>
+      </div>
+      <div id="proposer-grid" class="proposer-grid"></div>
+
+      <div class="section-header acceptors-header">
+        <h2>Acceptor Quorum Mesh &amp; Offline Toggles</h2>
+        <span class="section-note">Toggle any acceptor offline to simulate network partitions or node crashes</span>
+      </div>
+      <div id="acceptor-grid" class="acceptor-grid"></div>
+    </section>
+
+    <!-- RPC Message Timeline Log -->
+    <section class="rpc-panel" aria-label="RPC message timeline log">
+      <div class="rpc-panel-head">
+        <div>
+          <h2>RPC Message Timeline Log</h2>
+          <p class="section-note">Chronological trace of Phase 1a/1b, Phase 2a/2b, preemptions, and offline drops</p>
+        </div>
+        <div class="rpc-controls">
+          <span class="rpc-count-badge" id="rpc-count-badge">0 / 0 events</span>
+          <label for="rpc-filter" class="sr-only">Filter RPC log</label>
+          <select id="rpc-filter">
+            <option value="ALL" selected>All Messages</option>
+            <option value="PHASE1">Phase 1a / 1b (Prepare &amp; Promise)</option>
+            <option value="PHASE2">Phase 2a / 2b (Accept &amp; Accepted)</option>
+            <option value="NACK">Preemptions &amp; Offline Drops</option>
+            <option value="SYS">Topology Events</option>
+          </select>
+        </div>
+      </div>
+      <ul id="rpc-log-list" class="rpc-log-list"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="./paxos-quorum.js"></script>
+</body>
+</html>
