@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Health Vitality — Wellness Colour Picker</title>
+  <link rel="stylesheet" href="color-picker-wheel.css">
+</head>
+<body class="layout-split">
+  <main class="cp-shell">
+    <header class="cp-header">
+      <p class="cp-eyebrow">Health Vitality · Dashboard theme</p>
+      <h1>Colour your wellness rings</h1>
+      <p class="cp-lead">Pick calm, readable colours for sleep, heart rate and activity rings. Compare the shade on light and dark backgrounds, save a set, and copy it out as CSS variables for the longevity dashboard.</p>
+    </header>
+
+    <div class="cp-grid">
+      <section class="cp-panel cp-picker" aria-labelledby="pickerHeading">
+        <h2 id="pickerHeading">Tone picker</h2>
+        <div class="sl-wrap">
+          <canvas id="slCanvas" class="sl-canvas" width="240" height="160" tabindex="0" role="slider" aria-label="Saturation and lightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Saturation and lightness" aria-describedby="slHelp"></canvas>
+          <span id="slMarker" class="sl-marker" aria-hidden="true"></span>
+        </div>
+        <p id="slHelp" class="cp-help">Drag, or focus the square and use the arrow keys (Shift for steps of 10). Home and End set saturation, Page Up and Page Down set lightness.</p>
+
+        <div class="slider-row">
+          <label for="hueRange">Hue <output id="hueOut" for="hueRange">0&deg;</output></label>
+          <input id="hueRange" class="range hue-range" type="range" min="0" max="359" step="1" value="0">
+        </div>
+        <div class="slider-row">
+          <label for="alphaRange">Opacity <output id="alphaOut" for="alphaRange">100%</output></label>
+          <input id="alphaRange" class="range alpha-range" type="range" min="0" max="100" step="1" value="100">
+        </div>
+
+        <h3 class="cp-sub">Metric colours</h3>
+        <div class="preset-row" role="group" aria-label="Metric colour presets">
+          <button type="button" class="preset" data-preset="#14b8a6" data-name="Recovery teal" style="--dot:#14b8a6"><i aria-hidden="true"></i>Recovery teal</button>
+          <button type="button" class="preset" data-preset="#f43f5e" data-name="Heart rate rose" style="--dot:#f43f5e"><i aria-hidden="true"></i>Heart rate rose</button>
+          <button type="button" class="preset" data-preset="#f59e0b" data-name="Energy amber" style="--dot:#f59e0b"><i aria-hidden="true"></i>Energy amber</button>
+          <button type="button" class="preset" data-preset="#6366f1" data-name="Deep sleep indigo" style="--dot:#6366f1"><i aria-hidden="true"></i>Deep sleep indigo</button>
+          <button type="button" class="preset" data-preset="#99f6e4" data-name="Calm mint" style="--dot:#99f6e4"><i aria-hidden="true"></i>Calm mint</button>
+        </div>
+      </section>
+
+      <section class="cp-panel cp-values" aria-labelledby="valuesHeading">
+        <h2 id="valuesHeading">Values</h2>
+        <div class="preview-box" aria-hidden="true">
+          <div class="preview-checker"><div class="preview-fill"></div></div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field field-wide">
+            <label for="hexInput">Hex</label>
+            <input id="hexInput" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="9" aria-invalid="false">
+          </div>
+          <fieldset class="field-set">
+            <legend>RGB</legend>
+            <label class="mini"><span>R</span><input id="rInput" type="number" min="0" max="255" step="1"></label>
+            <label class="mini"><span>G</span><input id="gInput" type="number" min="0" max="255" step="1"></label>
+            <label class="mini"><span>B</span><input id="bInput" type="number" min="0" max="255" step="1"></label>
+          </fieldset>
+          <fieldset class="field-set">
+            <legend>HSL</legend>
+            <label class="mini"><span>H</span><input id="hInput" type="number" min="0" max="359" step="1"></label>
+            <label class="mini"><span>S</span><input id="sInput" type="number" min="0" max="100" step="1"></label>
+            <label class="mini"><span>L</span><input id="lInput" type="number" min="0" max="100" step="1"></label>
+          </fieldset>
+        </div>
+
+        <div class="pill-row">
+          <button type="button" id="copyHex" class="pill" aria-label="Copy hex value"></button>
+          <button type="button" id="copyRgb" class="pill" aria-label="Copy RGB value"></button>
+          <button type="button" id="copyHsl" class="pill" aria-label="Copy HSL value"></button>
+        </div>
+
+        <dl class="contrast">
+          <div><dt>Metric label on white</dt><dd id="contrastWhite"></dd></div>
+          <div><dt>Dark text on this tone</dt><dd id="contrastDark"></dd></div>
+        </dl>
+
+        <div class="mock" aria-label="Wellness ring preview">
+          <div class="ring-card">
+            <div class="ring" role="img" aria-label="Sleep score 86 out of 100"><span>86</span></div>
+            <div>
+              <strong>Sleep score</strong>
+              <span class="accent-text">+4 vs last week</span>
+              <em>7 h 42 min · Resting HR 54</em>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cp-panel cp-palette" aria-labelledby="paletteHeading">
+        <h2 id="paletteHeading">Dashboard set</h2>
+        <div class="save-row">
+          <label for="swatchName" class="sr-only">Swatch name</label>
+          <input id="swatchName" type="text" maxlength="32" placeholder="e.g. Deep sleep" autocomplete="off">
+          <button type="button" id="saveSwatch" class="btn btn-primary">Save swatch</button>
+          <button type="button" id="clearSwatches" class="btn">Clear</button>
+        </div>
+        <div id="swatchStrip" class="swatch-strip" role="group" aria-label="Saved swatches"></div>
+
+        <div class="export-head">
+          <label for="prefixInput">CSS variable prefix</label>
+          <input id="prefixInput" type="text" value="vital" maxlength="24" autocomplete="off" spellcheck="false">
+        </div>
+        <label for="exportOutput" class="sr-only">Generated CSS variables</label>
+        <textarea id="exportOutput" class="export-box" rows="7" readonly spellcheck="false"></textarea>
+        <button type="button" id="copyExport" class="btn btn-primary">Copy CSS variables</button>
+      </section>
+    </div>
+
+    <p id="pickerStatus" class="cp-status" role="status" aria-live="polite"></p>
+  </main>
+  <script type="module" src="color-picker-wheel.js"></script>
+</body>
+</html>
