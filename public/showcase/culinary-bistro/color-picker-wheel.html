@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lumière Bistro — Menu Colour Picker</title>
+  <link rel="stylesheet" href="color-picker-wheel.css">
+</head>
+<body class="layout-split">
+  <main class="cp-shell">
+    <header class="cp-header">
+      <p class="cp-eyebrow">Lumière Bistro · Design kitchen</p>
+      <h1>Plate the palette</h1>
+      <p class="cp-lead">Pick the colours for the tasting menu, the wine list and the table cards. Convert between Hex, RGB and HSL, save the shades you like and export them as CSS variables for the bistro site.</p>
+    </header>
+
+    <div class="cp-grid">
+      <section class="cp-panel cp-picker" aria-labelledby="pickerHeading">
+        <h2 id="pickerHeading">Mix a shade</h2>
+        <div class="sl-wrap">
+          <canvas id="slCanvas" class="sl-canvas" width="240" height="160" tabindex="0" role="slider" aria-label="Saturation and lightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Saturation and lightness" aria-describedby="slHelp"></canvas>
+          <span id="slMarker" class="sl-marker" aria-hidden="true"></span>
+        </div>
+        <p id="slHelp" class="cp-help">Drag, or focus the square and use the arrow keys (Shift for steps of 10). Home and End set saturation, Page Up and Page Down set lightness.</p>
+
+        <div class="slider-row">
+          <label for="hueRange">Hue <output id="hueOut" for="hueRange">0&deg;</output></label>
+          <input id="hueRange" class="range hue-range" type="range" min="0" max="359" step="1" value="0">
+        </div>
+        <div class="slider-row">
+          <label for="alphaRange">Opacity <output id="alphaOut" for="alphaRange">100%</output></label>
+          <input id="alphaRange" class="range alpha-range" type="range" min="0" max="100" step="1" value="100">
+        </div>
+
+        <h3 class="cp-sub">Pantry colours</h3>
+        <div class="preset-row" role="group" aria-label="Pantry colour presets">
+          <button type="button" class="preset" data-preset="#f59e0b" data-name="Saffron" style="--dot:#f59e0b"><i aria-hidden="true"></i>Saffron</button>
+          <button type="button" class="preset" data-preset="#7f1d1d" data-name="Burgundy reduction" style="--dot:#7f1d1d"><i aria-hidden="true"></i>Burgundy reduction</button>
+          <button type="button" class="preset" data-preset="#4d7c0f" data-name="Herb green" style="--dot:#4d7c0f"><i aria-hidden="true"></i>Herb green</button>
+          <button type="button" class="preset" data-preset="#fde7b0" data-name="Crème brûlée" style="--dot:#fde7b0"><i aria-hidden="true"></i>Crème brûlée</button>
+          <button type="button" class="preset" data-preset="#3b2f2a" data-name="Truffle" style="--dot:#3b2f2a"><i aria-hidden="true"></i>Truffle</button>
+        </div>
+      </section>
+
+      <section class="cp-panel cp-values" aria-labelledby="valuesHeading">
+        <h2 id="valuesHeading">Values</h2>
+        <div class="preview-box" aria-hidden="true">
+          <div class="preview-checker"><div class="preview-fill"></div></div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field field-wide">
+            <label for="hexInput">Hex</label>
+            <input id="hexInput" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="9" aria-invalid="false">
+          </div>
+          <fieldset class="field-set">
+            <legend>RGB</legend>
+            <label class="mini"><span>R</span><input id="rInput" type="number" min="0" max="255" step="1"></label>
+            <label class="mini"><span>G</span><input id="gInput" type="number" min="0" max="255" step="1"></label>
+            <label class="mini"><span>B</span><input id="bInput" type="number" min="0" max="255" step="1"></label>
+          </fieldset>
+          <fieldset class="field-set">
+            <legend>HSL</legend>
+            <label class="mini"><span>H</span><input id="hInput" type="number" min="0" max="359" step="1"></label>
+            <label class="mini"><span>S</span><input id="sInput" type="number" min="0" max="100" step="1"></label>
+            <label class="mini"><span>L</span><input id="lInput" type="number" min="0" max="100" step="1"></label>
+          </fieldset>
+        </div>
+
+        <div class="pill-row">
+          <button type="button" id="copyHex" class="pill" aria-label="Copy hex value"></button>
+          <button type="button" id="copyRgb" class="pill" aria-label="Copy RGB value"></button>
+          <button type="button" id="copyHsl" class="pill" aria-label="Copy HSL value"></button>
+        </div>
+
+        <dl class="contrast">
+          <div><dt>Menu text on white card</dt><dd id="contrastWhite"></dd></div>
+          <div><dt>Dark ink on this shade</dt><dd id="contrastDark"></dd></div>
+        </dl>
+
+        <div class="mock" aria-label="Menu card preview">
+          <article class="menu-card accent-line">
+            <span class="menu-tag accent-bg">Chef's pick</span>
+            <h3>Pan-seared duck breast</h3>
+            <p>Cherry jus, roasted fennel, thyme pomme purée</p>
+            <p class="menu-price accent-text">28 EUR</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="cp-panel cp-palette" aria-labelledby="paletteHeading">
+        <h2 id="paletteHeading">House palette</h2>
+        <div class="save-row">
+          <label for="swatchName" class="sr-only">Swatch name</label>
+          <input id="swatchName" type="text" maxlength="32" placeholder="e.g. Saffron glaze" autocomplete="off">
+          <button type="button" id="saveSwatch" class="btn btn-primary">Save swatch</button>
+          <button type="button" id="clearSwatches" class="btn">Clear</button>
+        </div>
+        <div id="swatchStrip" class="swatch-strip" role="group" aria-label="Saved swatches"></div>
+
+        <div class="export-head">
+          <label for="prefixInput">CSS variable prefix</label>
+          <input id="prefixInput" type="text" value="bistro" maxlength="24" autocomplete="off" spellcheck="false">
+        </div>
+        <label for="exportOutput" class="sr-only">Generated CSS variables</label>
+        <textarea id="exportOutput" class="export-box" rows="7" readonly spellcheck="false"></textarea>
+        <button type="button" id="copyExport" class="btn btn-primary">Copy CSS variables</button>
+      </section>
+    </div>
+
+    <p id="pickerStatus" class="cp-status" role="status" aria-live="polite"></p>
+  </main>
+  <script type="module" src="color-picker-wheel.js"></script>
+</body>
+</html>
