@@ -84,7 +84,7 @@ carrers-frontend/
 │       ├── luxury-realms/
 │       └── crypto-exchange-pro/
 ├── scripts/
-│   └── generate-leaderboard.mjs    # Octokit PR Aggregation Script
+│   └── generate-leaderboard.mjs    # Leaderboard Sync, Issue Generators & PR Queue Scripts
 ├── src/
 │   ├── components/                 # Core Platform Layout & Navigation
 │   ├── pages/                      # Projects, Leaderboard & Certificates
