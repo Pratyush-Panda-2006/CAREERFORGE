@@ -61,7 +61,7 @@ carrers-frontend/
 │       ├── pr-gatekeeper.yml        # Scope Gatekeeper & Auto-Close Action
 │       └── semgrep.yml              # Semgrep Client-Side SAST Security Scanner
 ├── public/
-│   ├── leaderboard.json             # Flat-JSON Daily Leaderboard Data
+│   ├── leaderboard.json             # Flat-JSON 12h Leaderboard Data
 │   └── showcase/                    # 40 Standalone Website Templates (isolated HTML/CSS/JS/test files per app)
 │       ├── ecommerce-store/
 │       ├── agency-studio/
