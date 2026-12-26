@@ -3,29 +3,109 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ORBITER-X Token Counter</title>
+  <title>ORBITER-X // Token Counter &amp; Density Inspector</title>
   <link rel="stylesheet" href="token-counter.css">
 </head>
 <body>
+  <header class="orbiter-nav">
+    <a class="brand" href="index.html">
+      <span aria-hidden="true">&#9889;</span>
+      <span>ORBITER-X</span>
+    </a>
+    <span class="nav-badge">TOKEN &amp; DENSITY INSPECTOR</span>
+  </header>
+
   <main>
-    <a href="index.html">&larr; Back to ORBITER-X</a>
-    <h1>Token and byte counter</h1>
-    <p>Size uplink messages and AI prompts. Token numbers are estimates, not the output of any particular model's tokenizer. Text stays in your browser.</p>
-    <label for="text">Message</label>
-    <textarea id="text" rows="7">Telemetry check: apogee burn complete, altitude 35786 km.</textarea>
-    <label for="budget">Token budget <input id="budget" type="number" min="1" value="200"></label>
-    <section class="metrics">
-      <div><output id="tokens">0</output>Tokens (estimated)</div>
-      <div><output id="words">0</output>Words</div>
-      <div><output id="characters">0</output>Characters</div>
-      <div><output id="bytes">0</output>UTF-8 bytes</div>
+    <div class="hero">
+      <a class="back-link" href="index.html">&larr; Back to ORBITER-X</a>
+      <h1>Token, Byte &amp; Density Counter</h1>
+      <p>
+        Size orbital uplink messages and AI prompts in real time using BPE-like heuristic rules.
+        Token counts are client-side estimates; text never leaves your browser.
+      </p>
+    </div>
+
+    <section class="editor-card" aria-label="Message input">
+      <div class="editor-toolbar">
+        <label for="text">Telemetry / Prompt Payload</label>
+        <div class="presets" role="group" aria-label="Sample payloads">
+          <button type="button" class="preset-btn" data-preset="uplink">Uplink Telemetry</button>
+          <button type="button" class="preset-btn" data-preset="burn">Orbital Burn</button>
+          <button type="button" class="preset-btn" data-preset="anomaly">Anomaly Brief</button>
+          <button type="button" id="clear-btn" class="preset-btn preset-btn--muted">Clear</button>
+        </div>
+      </div>
+      <textarea id="text" rows="7" spellcheck="false">Telemetry check: apogee burn complete, altitude 35786 km.</textarea>
+      <div class="budget-row">
+        <label for="budget">
+          Token budget
+          <input id="budget" type="number" min="1" value="200">
+        </label>
+        <span id="budget-pct" class="budget-pct">0% of budget</span>
+      </div>
+      <div class="meter-track" aria-hidden="true">
+        <div id="budget-bar" class="meter-fill" data-level="ok"></div>
+      </div>
+      <p id="warning" role="status" aria-live="polite"></p>
     </section>
-    <p id="warning" role="status"></p>
-    <h2>Token view</h2>
-    <div id="pills"></div>
-    <h2>Most frequent characters</h2>
-    <ul id="frequency"></ul>
+
+    <section class="metrics" aria-label="Live metrics">
+      <div class="metric-card" data-level="ok">
+        <output id="tokens">0</output>
+        <span class="metric-label">Tokens (estimated)</span>
+      </div>
+      <div class="metric-card">
+        <output id="words">0</output>
+        <span class="metric-label">Words</span>
+      </div>
+      <div class="metric-card">
+        <output id="characters">0</output>
+        <span class="metric-label">Characters</span>
+      </div>
+      <div class="metric-card">
+        <output id="bytes">0</output>
+        <span class="metric-label">UTF-8 bytes</span>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="density-title">
+      <div class="panel-head">
+        <h2 id="density-title">Token Density</h2>
+        <span class="panel-sub">Heuristic compression ratios</span>
+      </div>
+      <div class="density-grid">
+        <div class="density-item">
+          <span class="density-label">Chars / Token</span>
+          <output id="chars-per-token">0.00</output>
+        </div>
+        <div class="density-item">
+          <span class="density-label">Tokens / Word</span>
+          <output id="tokens-per-word">0.00</output>
+        </div>
+        <div class="density-item">
+          <span class="density-label">Bytes / Token</span>
+          <output id="bytes-per-token">0.00</output>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="pills-title">
+      <div class="panel-head">
+        <h2 id="pills-title">Token View</h2>
+        <span class="panel-sub">Alternating BPE-like segments</span>
+      </div>
+      <div id="pills"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="freq-title">
+      <div class="panel-head">
+        <h2 id="freq-title">Character Distribution</h2>
+        <span class="panel-sub">Top non-whitespace characters</span>
+      </div>
+      <ul id="frequency"></ul>
+    </section>
   </main>
+
   <script type="module" src="token-counter.js"></script>
 </body>
 </html>
