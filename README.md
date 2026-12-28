@@ -201,3 +201,7 @@ Each showcase template represents an autonomous web application. Contributors ad
 ## 📄 License
 
 Distributed under the **MIT License**. Contributions are welcomed under the same license.
+
+---
+
+Built with ❤️ by the **CAREERFORGE** & **NSoC** open-source community.
