@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Drone Delivery Skyway — Rollback Union-Find (DSU)</title>
+    <link rel="stylesheet" href="./union-find-rollback.css" />
+</head>
+
+<body>
+    <main class="dsu-app">
+        <header class="dsu-header">
+            <div class="header-copy">
+                <span class="domain-tag">Drone Delivery Skyway</span>
+                <h1>Union-Find with Rollback</h1>
+                <p>Link delivery hub corridors with union-by-size, snapshot airspace grids, and revert speculative
+                    merges in $O(\log n)$ time without path compression.</p>
+            </div>
+            <div class="header-stats">
+                <div class="component-badge" aria-live="polite">
+                    <span class="badge-label">Components</span>
+                    <span id="component-count" class="badge-value">8</span>
+                </div>
+                <div class="stat-pill">
+                    <span class="stat-label">History Ops</span>
+                    <span id="op-count" class="stat-value">0</span>
+                </div>
+                <div class="stat-pill">
+                    <span class="stat-label">Checkpoints</span>
+                    <span id="cp-count" class="stat-value">0</span>
+                </div>
+            </div>
+        </header>
+
+        <section class="controls-grid" aria-label="DSU controls">
+            <div class="control-card">
+                <h2>union(u, v)</h2>
+                <div class="field-row">
+                    <label for="node-a">Hub U</label>
+                    <select id="node-a"></select>
+                </div>
+                <div class="field-row">
+                    <label for="node-b">Hub V</label>
+                    <select id="node-b"></select>
+                </div>
+                <button id="union-btn" type="button" class="btn btn-primary">Merge Hubs</button>
+            </div>
+
+            <div class="control-card">
+                <h2>find(x)</h2>
+                <div class="field-row">
+                    <label for="find-node">Target Hub</label>
+                    <select id="find-node"></select>
+                </div>
+                <button id="find-btn" type="button" class="btn btn-secondary">Trace Root Leader</button>
+            </div>
+
+            <div class="control-card">
+                <h2>Checkpoints & Rollback</h2>
+                <div class="field-row">
+                    <label for="checkpoint-label">Snapshot Label</label>
+                    <input id="checkpoint-label" type="text" maxlength="28" placeholder="e.g. Corridor Shift B" />
+                </div>
+                <div class="btn-row">
+                    <button id="snapshot-btn" type="button" class="btn btn-sky">Snapshot</button>
+                    <button id="rollback-btn" type="button" class="btn btn-warn">Rollback Latest</button>
+                </div>
+                <button id="reset-btn" type="button" class="btn btn-ghost">Reset Forest</button>
+            </div>
+        </section>
+
+        <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+            Ready.
+        </div>
+
+        <section class="workspace-grid">
+            <div class="panel panel-forest">
+                <div class="panel-head">
+                    <h2>Forest Tree Visualizer</h2>
+                    <span class="panel-hint">Leader nodes highlighted in sky cyan</span>
+                </div>
+                <div id="forest-container" class="forest-container"></div>
+            </div>
+
+            <aside class="sidebar">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>Checkpoint Stack</h2>
+                        <span class="panel-hint">LIFO undo frames</span>
+                    </div>
+                    <div id="checkpoint-stack" class="checkpoint-stack"></div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>Parent & Size Table</h2>
+                        <span class="panel-hint">Raw DSU arrays</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Hub</th>
+                                    <th>parent[i]</th>
+                                    <th>size[i]</th>
+                                </tr>
+                            </thead>
+                            <tbody id="parent-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </aside>
+        </section>
+    </main>
+
+    <script type="module" src="./union-find-rollback.js"></script>
+</body>
+
+</html>
