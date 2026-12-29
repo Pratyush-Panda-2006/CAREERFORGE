@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Legal Smart Contracts — Two-Phase Commit (2PC)</title>
+    <link rel="stylesheet" href="./two-phase-commit.css" />
+</head>
+
+<body>
+    <main class="tpc-app">
+        <header class="tpc-header">
+            <div>
+                <span class="domain-tag">Legal Smart Contracts</span>
+                <h1>Two-Phase Commit Coordinator</h1>
+                <p>Simulate atomic multi-shard contract settlements with participant vote toggles, coordinator crash
+                    faults, and durable Write-Ahead Log (WAL) recovery.</p>
+            </div>
+            <div class="phase-flow" aria-label="2PC protocol phases">
+                <span class="phase-step" data-phase="INIT">1. Init</span>
+                <span class="phase-arrow" aria-hidden="true">→</span>
+                <span class="phase-step" data-phase="PREPARED">2. Prepare</span>
+                <span class="phase-arrow" aria-hidden="true">→</span>
+                <span class="phase-step" data-phase="DECISION">3. Commit / Abort</span>
+            </div>
+        </header>
+
+        <section class="control-panel" aria-label="Transaction controls">
+            <div class="payload-card">
+                <h2>Transaction Payload</h2>
+                <div class="field-group">
+                    <label for="tx-id-input">Transaction ID</label>
+                    <input id="tx-id-input" type="text" value="SC-2026-8841" />
+                </div>
+                <div class="field-group">
+                    <label for="tx-ops-input">Settlement Operations (one per line)</label>
+                    <textarea id="tx-ops-input" rows="3">DEBIT escrow:0x91A4 250000 USDC
+TRANSFER deed:PARCEL-442 -> 0x4C19
+RECORD notary_hash:0x7F3E</textarea>
+                </div>
+            </div>
+
+            <div class="actions-card">
+                <h2>Coordinator Actions</h2>
+                <div class="action-grid">
+                    <button id="begin-btn" type="button" class="btn btn-gold">Begin Transaction</button>
+                    <button id="prepare-btn" type="button" class="btn btn-secondary">Run Prepare Phase</button>
+                    <button id="decide-btn" type="button" class="btn btn-emerald">Commit / Abort</button>
+                    <button id="crash-btn" type="button" class="btn btn-danger">Simulate Crash</button>
+                </div>
+                <button id="recover-btn" type="button" class="btn btn-recover">Recover From WAL</button>
+            </div>
+        </section>
+
+        <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+            Ready.
+        </div>
+
+        <section class="topology-grid">
+            <div class="coordinator-column">
+                <article id="coordinator-card" class="state-card coordinator-card" data-state="INIT">
+                    <div class="card-top">
+                        <div>
+                            <div class="card-role">Transaction Coordinator</div>
+                            <h2>Settlement Arbiter</h2>
+                        </div>
+                        <span id="coordinator-state" class="state-badge">INIT</span>
+                    </div>
+                    <p id="coordinator-tx" class="tx-meta">No active transaction</p>
+                </article>
+
+                <div class="transition-connector" aria-hidden="true">
+                    <span class="connector-line"></span>
+                    <span class="connector-arrow">↓ PREPARE / DECISION ↑</span>
+                    <span class="connector-line"></span>
+                </div>
+
+                <div id="participant-grid" class="participant-grid"></div>
+            </div>
+
+            <aside class="wal-panel">
+                <div class="wal-header">
+                    <h2>Write-Ahead Log (WAL)</h2>
+                    <span class="wal-hint">Newest first</span>
+                </div>
+                <div id="wal-timeline" class="wal-timeline"></div>
+            </aside>
+        </section>
+    </main>
+
+    <script type="module" src="./two-phase-commit.js"></script>
+</body>
+
+</html>
