@@ -1,255 +1,153 @@
-const PRESETS = [
-    {
-        label: 'Container IDs',
-        pattern: '([A-Z]{4})-(\\d{6})',
-        flags: 'g',
-        sample: 'Loaded units: MSCU-442910, MAEU-881203, and CMAU-109452 at berth 4.'
-    },
-    {
-        label: 'Port Codes',
-        pattern: '\\(([A-Z]{5})\\)',
-        flags: 'g',
-        sample: 'Route: Mumbai (INBOM) -> Suez (EGSUZ) -> Rotterdam (NLRTM).'
-    },
-    {
-        label: 'Bill of Lading',
-        pattern: 'BOL-(\\d{4})-([A-Z0-9]{5})',
-        flags: 'gi',
-        sample: 'Manifest references: BOL-2026-A91F0 and bol-2026-X402K cleared customs.'
-    }
-];
-
-const escapeHtml = (value) => (
-    String(value)
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''')
-        );
-
 export class SupplyChainLogisticsRegexTester {
-    constructor() {
-        this.regex = null;
-        this.pattern = '';
-        this.flags = '';
+  constructor() {
+    this.regex = null;
+  }
+
+  compilePattern(pattern, flags = 'g') {
+    const allowed = ['g', 'i', 'm', 's', 'u'];
+    const cleanFlags = [...new Set(String(flags).split(''))]
+      .filter((f) => allowed.includes(f))
+      .join('');
+    try {
+      this.regex = new RegExp(pattern, cleanFlags);
+      return { ok: true, regex: this.regex, error: null };
+    } catch (err) {
+      this.regex = null;
+      return { ok: false, regex: null, error: err.message };
     }
+  }
 
-    compilePattern(pattern, flags = '') {
-        if (typeof pattern !== 'string') {
-            throw new Error('Pattern must be a string.');
-        }
-        const cleanFlags = Array.from(new Set(String(flags).replace(/[^gimsuyd]/g, ''))).join('');
-        const compiled = new RegExp(pattern, cleanFlags);
-        this.pattern = pattern;
-        this.flags = cleanFlags;
-        this.regex = compiled;
-        return compiled;
-    }
+  findMatches(text) {
+    if (!this.regex) return [];
+    const source = String(text ?? '');
+    const results = [];
+    const re = new RegExp(this.regex.source, this.regex.flags);
 
-    findMatches(text) {
-        if (!this.regex) {
-            throw new Error('No compiled regular expression. Call compilePattern() first.');
-        }
-        if (typeof text !== 'string' || !text.length) {
-            return [];
-        }
-
-        const matches = [];
-        const flags = this.regex.flags;
-        const isGlobal = flags.includes('g');
-        const runner = new RegExp(this.regex.source, flags);
-
-        if (!isGlobal) {
-            const m = runner.exec(text);
-            if (m) {
-                matches.push({
-                    match: m[0],
-                    index: m.index,
-                    end: m.index + m[0].length,
-                    groups: m.slice(1)
-                });
-            }
-            return matches;
-        }
-
-        let m = runner.exec(text);
-        while (m !== null) {
-            matches.push({
-                match: m[0],
-                index: m.index,
-                end: m.index + m[0].length,
-                groups: m.slice(1)
-            });
-            if (m[0].length === 0) {
-                runner.lastIndex += 1;
-            }
-            if (matches.length > 500) {
-                break;
-            }
-            m = runner.exec(text);
-        }
-
-        return matches;
-    }
-
-    highlightMatches(text, matches = []) {
-        if (typeof text !== 'string') {
-            return '';
-        }
-        if (!Array.isArray(matches) || matches.length === 0) {
-            return escapeHtml(text);
-        }
-
-        const sorted = [...matches].sort((a, b) => a.index - b.index);
-        let cursor = 0;
-        let html = '';
-
-        sorted.forEach((entry, idx) => {
-            if (entry.index < cursor) {
-                return;
-            }
-            html += escapeHtml(text.slice(cursor, entry.index));
-            const tone = idx % 2 === 0 ? 'match-a' : 'match-b';
-            const label = escapeHtml(text.slice(entry.index, entry.end));
-            html += `<mark class="match-highlight ${tone}" data-match="${idx + 1}">${label}</mark>`;
-            cursor = entry.end;
+    if (!re.global) {
+      const m = re.exec(source);
+      if (m) {
+        results.push({
+          match: m[0],
+          index: m.index,
+          end: m.index + m[0].length,
+          groups: m.slice(1),
         });
-
-        html += escapeHtml(text.slice(cursor));
-        return html;
+      }
+      return results;
     }
+
+    let m;
+    let safety = 0;
+    while ((m = re.exec(source)) !== null && safety < 500) {
+      safety += 1;
+      results.push({
+        match: m[0],
+        index: m.index,
+        end: m.index + m[0].length,
+        groups: m.slice(1),
+      });
+      if (m[0].length === 0) {
+        re.lastIndex += 1;
+      }
+    }
+    return results;
+  }
+
+  highlightMatches(text, matches) {
+    const source = String(text ?? '');
+    if (!Array.isArray(matches) || matches.length === 0) {
+      return [{ type: 'text', value: source }];
+    }
+    const segments = [];
+    let cursor = 0;
+    matches.forEach((m, i) => {
+      if (m.index < cursor) return;
+      if (m.index > cursor) {
+        segments.push({ type: 'text', value: source.slice(cursor, m.index) });
+      }
+      segments.push({
+        type: 'match',
+        value: source.slice(m.index, m.end),
+        alt: i % 2 === 1,
+      });
+      cursor = m.end;
+    });
+    if (cursor < source.length) {
+      segments.push({ type: 'text', value: source.slice(cursor) });
+    }
+    return segments;
+  }
 }
 
 if (typeof document !== 'undefined') {
-    const tester = new SupplyChainLogisticsRegexTester();
+  const tester = new SupplyChainLogisticsRegexTester();
+  const patternEl = document.getElementById('rx-pattern');
+  const textEl = document.getElementById('rx-text');
+  const errorEl = document.getElementById('rx-error');
+  const highlightEl = document.getElementById('rx-highlight');
+  const groupsEl = document.getElementById('rx-groups');
+  const countEl = document.getElementById('rx-count');
+  const flagBoxes = Array.from(document.querySelectorAll('.flags-group input[type="checkbox"]'));
 
-    const patternInput = document.getElementById('pattern-input');
-    const testInput = document.getElementById('test-string-input');
-    const highlightOutput = document.getElementById('highlight-output');
-    const errorBanner = document.getElementById('syntax-error-banner');
-    const matchCountBadge = document.getElementById('match-count-badge');
-    const groupTableBody = document.getElementById('capture-table-body');
-    const presetBar = document.getElementById('preset-bar');
-    const flagBoxes = Array.from(document.querySelectorAll('.flag-checkbox'));
+  const getFlags = () => flagBoxes.filter((cb) => cb.checked).map((cb) => cb.value).join('');
 
-    const getFlags = () => flagBoxes.filter((cb) => cb.checked).map((cb) => cb.value).join('');
+  const render = () => {
+    const compiled = tester.compilePattern(patternEl.value, getFlags());
+    if (!compiled.ok) {
+      errorEl.hidden = false;
+      errorEl.textContent = `Invalid regular expression: ${compiled.error}`;
+      highlightEl.textContent = textEl.value;
+      groupsEl.replaceChildren();
+      countEl.textContent = '0';
+      return;
+    }
 
-    const setFlags = (flags) => {
-        flagBoxes.forEach((cb) => {
-            cb.checked = flags.includes(cb.value);
-        });
-    };
+    errorEl.hidden = true;
+    const matches = tester.findMatches(textEl.value);
+    countEl.textContent = String(matches.length);
 
-    const renderGroupTable = (matches) => {
-        groupTableBody.innerHTML = '';
-
-        if (!matches.length) {
-            const tr = document.createElement('tr');
-            const td = document.createElement('td');
-            td.colSpan = 4;
-            td.className = 'table-empty';
-            td.textContent = 'No matches found for the current pattern.';
-            tr.appendChild(td);
-            groupTableBody.appendChild(tr);
-            return;
-        }
-
-        matches.forEach((entry, idx) => {
-            const tr = document.createElement('tr');
-
-            const indexTd = document.createElement('td');
-            indexTd.textContent = `#${idx + 1}`;
-
-            const matchTd = document.createElement('td');
-            const matchCode = document.createElement('code');
-            matchCode.className = `match-chip ${idx % 2 === 0 ? 'match-a' : 'match-b'}`;
-            matchCode.textContent = entry.match === '' ? '(empty)' : entry.match;
-            matchTd.appendChild(matchCode);
-
-            const posTd = document.createElement('td');
-            posTd.className = 'mono-cell';
-            posTd.textContent = `${entry.index}–${entry.end}`;
-
-            const groupsTd = document.createElement('td');
-            if (!entry.groups.length) {
-                const none = document.createElement('span');
-                none.className = 'muted-cell';
-                none.textContent = '—';
-                groupsTd.appendChild(none);
-            } else {
-                const wrap = document.createElement('div');
-                wrap.className = 'group-pills';
-                entry.groups.forEach((g, gIdx) => {
-                    const pill = document.createElement('span');
-                    pill.className = 'group-pill';
-                    pill.textContent = `$${gIdx + 1}: ${g === undefined ? 'undefined' : g}`;
-                    wrap.appendChild(pill);
-                });
-                groupsTd.appendChild(wrap);
-            }
-
-            tr.append(indexTd, matchTd, posTd, groupsTd);
-            groupTableBody.appendChild(tr);
-        });
-    };
-
-    const update = () => {
-        const pattern = patternInput.value;
-        const flags = getFlags();
-        const text = testInput.value;
-
-        if (!pattern) {
-            errorBanner.hidden = true;
-            matchCountBadge.textContent = '0 matches';
-            matchCountBadge.className = 'status-pill is-idle';
-            highlightOutput.innerHTML = escapeHtml(text);
-            renderGroupTable([]);
-            return;
-        }
-
-        try {
-            tester.compilePattern(pattern, flags);
-            errorBanner.hidden = true;
-            errorBanner.textContent = '';
-
-            const matches = tester.findMatches(text);
-            matchCountBadge.textContent = `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}`;
-            matchCountBadge.className = `status-pill ${matches.length ? 'is-valid' : 'is-idle'}`;
-
-            highlightOutput.innerHTML = tester.highlightMatches(text, matches);
-            renderGroupTable(matches);
-        } catch (err) {
-            errorBanner.hidden = false;
-            errorBanner.textContent = `Regex Syntax Error: ${err.message}`;
-            matchCountBadge.textContent = 'Syntax Error';
-            matchCountBadge.className = 'status-pill is-error';
-            highlightOutput.innerHTML = escapeHtml(text);
-            renderGroupTable([]);
-        }
-    };
-
-    PRESETS.forEach((preset) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'preset-btn';
-        btn.textContent = preset.label;
-        btn.addEventListener('click', () => {
-            patternInput.value = preset.pattern;
-            setFlags(preset.flags);
-            testInput.value = preset.sample;
-            update();
-        });
-        presetBar.appendChild(btn);
+    const frag = document.createDocumentFragment();
+    tester.highlightMatches(textEl.value, matches).forEach((seg) => {
+      if (seg.type === 'match') {
+        const mark = document.createElement('mark');
+        mark.className = seg.alt ? 'rx-hit alt' : 'rx-hit';
+        mark.textContent = seg.value || '∅';
+        frag.appendChild(mark);
+      } else {
+        frag.appendChild(document.createTextNode(seg.value));
+      }
     });
+    highlightEl.replaceChildren(frag);
 
-    patternInput.addEventListener('input', update);
-    testInput.addEventListener('input', update);
-    flagBoxes.forEach((cb) => cb.addEventListener('change', update));
+    const rows = matches.map((m) => {
+      const tr = document.createElement('tr');
 
-    const initial = PRESETS[0];
-    patternInput.value = initial.pattern;
-    setFlags(initial.flags);
-    testInput.value = initial.sample;
-    update();
+      const tdMatch = document.createElement('td');
+      tdMatch.textContent = m.match || '∅';
+
+      const tdIdx = document.createElement('td');
+      tdIdx.textContent = String(m.index);
+
+      const tdGroups = document.createElement('td');
+      if (m.groups.length === 0) {
+        tdGroups.textContent = '—';
+      } else {
+        m.groups.forEach((g, idx) => {
+          const pill = document.createElement('span');
+          pill.className = 'group-pill';
+          pill.textContent = `$${idx + 1}: ${g === undefined ? 'undefined' : g}`;
+          tdGroups.appendChild(pill);
+        });
+      }
+
+      tr.append(tdMatch, tdIdx, tdGroups);
+      return tr;
+    });
+    groupsEl.replaceChildren(...rows);
+  };
+
+  patternEl.addEventListener('input', render);
+  textEl.addEventListener('input', render);
+  flagBoxes.forEach((cb) => cb.addEventListener('change', render));
+  render();
 }
