@@ -1,1014 +1,433 @@
-/**
- * Streaming Cinema Hub — Cron Schedule Expression Builder & Next-Run Visualizer
- * Issue #3773 - NSoC '26 Level 2 Feature
- *
- * Parses standard 5-part cron expressions (minute hour day-of-month month day-of-week),
- * generates plain-English explanations, and forecasts upcoming execution timestamps.
- */
-
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
-
-const WEEKDAY_NAMES = [
-  'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
-];
-
-const MONTH_ALIASES = Object.freeze({
-  JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6,
-  JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12
-});
-
-const WEEKDAY_ALIASES = Object.freeze({
-  SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6
-});
-
-const FIELD_DEFINITIONS = Object.freeze([
-  {
-    key: 'minute',
-    label: 'Minute',
-    shortLabel: 'MIN',
-    min: 0,
-    max: 59,
-    guide: '0–59 · Examples: * (every minute), 0, */15 (every 15m), 0,30',
-    examples: ['*', '0', '*/5', '*/15', '0,30']
-  },
-  {
-    key: 'hour',
-    label: 'Hour',
-    shortLabel: 'HR',
-    min: 0,
-    max: 23,
-    guide: '0–23 · Examples: * (every hour), 2 (02:00), */6 (every 6h), 9-17',
-    examples: ['*', '0', '2', '*/6', '9-17', '18,21']
-  },
-  {
-    key: 'day',
-    label: 'Day',
-    shortLabel: 'DOM',
-    min: 1,
-    max: 31,
-    guide: '1–31 · Examples: * (every day), 1 (1st), 1,15, */2 (every 2nd day)',
-    examples: ['*', '1', '15', '1,15', '1-7']
-  },
+const FIELD_META = [
+  { key: 'minute', label: 'Minute', min: 0, max: 59, names: null },
+  { key: 'hour', label: 'Hour', min: 0, max: 23, names: null },
+  { key: 'day', label: 'Day of Month', min: 1, max: 31, names: null },
   {
     key: 'month',
     label: 'Month',
-    shortLabel: 'MON',
     min: 1,
     max: 12,
-    aliases: MONTH_ALIASES,
-    guide: '1–12 or JAN–DEC · Examples: * (every month), 1,6,12, JAN-MAR',
-    examples: ['*', '1', 'JAN-MAR', '6,12', '*/3']
+    names: {
+      JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6,
+      JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12
+    }
   },
   {
     key: 'weekday',
     label: 'Weekday',
-    shortLabel: 'DOW',
     min: 0,
-    max: 7,
-    aliases: WEEKDAY_ALIASES,
-    sundayIsSeven: true,
-    guide: '0–6 (0/7 = Sun) or SUN–SAT · Examples: * (all), 1-5 (weekdays), 5-7',
-    examples: ['*', '1-5', '0,6', '5-7', 'MON,THU']
+    max: 6,
+    names: {
+      SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6
+    }
   }
-]);
+];
 
-const DEFAULT_EXPRESSION = '0 18 * * 5-7';
-const MAX_FORECAST_YEARS = 8;
-const MAX_RUN_LIMIT = 500;
+const MONTH_LABELS = [
+  '', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+];
 
-function pad2(value) {
-  return String(value).padStart(2, '0');
-}
+const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function formatTime(hour, minute) {
-  return `${pad2(hour)}:${pad2(minute)}`;
-}
-
-function joinNaturalList(items) {
-  if (items.length === 0) return '';
-  if (items.length === 1) return items[0];
-  if (items.length === 2) return `${items[0]} and ${items[1]}`;
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
-}
-
-function ordinal(num) {
-  const mod100 = num % 100;
-  if (mod100 >= 11 && mod100 <= 13) return `${num}th`;
-  switch (num % 10) {
-    case 1: return `${num}st`;
-    case 2: return `${num}nd`;
-    case 3: return `${num}rd`;
-    default: return `${num}th`;
-  }
-}
-
-function isContiguous(values) {
-  return values.every((val, idx) => idx === 0 || val === values[idx - 1] + 1);
-}
-
-function classifyToken(token) {
-  if (token === '*') return 'wildcard';
-  if (token.includes('/')) return 'step';
-  if (token.includes(',')) return 'list';
-  if (token.includes('-')) return 'range';
-  if (/^[A-Za-z]+$/.test(token)) return 'alias';
-  return 'fixed';
-}
+const PRESETS = [
+  { label: 'Premiere Night (Fri 20:00)', expr: '0 20 * * 5' },
+  { label: 'Trailer Drop (Daily 12:30)', expr: '30 12 * * *' },
+  { label: 'CDN Cache Sync (Every 15m)', expr: '*/15 * * * *' },
+  { label: 'Catalog Rotation (1st 03:00)', expr: '0 3 1 * *' },
+  { label: 'Weekend Marathon (Sat-Sun 18:00)', expr: '0 18 * * 6,0' }
+];
 
 export class StreamingCinemaHubCronParser {
-  #splitTokens(cronStr) {
-    if (typeof cronStr !== 'string') {
-      throw new TypeError('Cron expression must be a string');
-    }
-    const trimmed = cronStr.trim();
-    const tokens = trimmed === '' ? [] : trimmed.split(/\s+/);
-    if (tokens.length !== 5) {
-      throw new Error(`Expected exactly 5 cron fields, received ${tokens.length}`);
-    }
-    return tokens;
-  }
-
-  #parseAtomicValue(raw, field) {
-    const token = raw.trim();
-    if (!token) {
-      throw new Error(`Empty value in ${field.label} field`);
-    }
-
-    if (field.aliases) {
-      const upper = token.toUpperCase();
-      if (Object.prototype.hasOwnProperty.call(field.aliases, upper)) {
-        return field.aliases[upper];
-      }
-    }
-
-    if (!/^\d+$/.test(token)) {
-      throw new Error(`Invalid value "${token}" in ${field.label} field`);
-    }
-
-    const num = Number(token);
-    if (num < field.min || num > field.max) {
-      throw new Error(`Value ${token} out of range [${field.min}, ${field.max}] in ${field.label} field`);
-    }
-    return num;
-  }
-
-  #normalizeFieldValue(value, field) {
-    return field.sundayIsSeven && value === 7 ? 0 : value;
-  }
-
-  #parseField(token, field) {
-    const raw = String(token).trim();
+  parseFieldToken(token, meta) {
+    const raw = token.trim().toUpperCase();
     if (!raw) {
-      throw new Error(`${field.label} field cannot be empty`);
+      throw new Error(`${meta.label} cannot be empty.`);
     }
+
+    const resolveValue = (value) => {
+      if (meta.names && Object.prototype.hasOwnProperty.call(meta.names, value)) {
+        return meta.names[value];
+      }
+      if (!/^\d+$/.test(value)) {
+        throw new Error(`Invalid token "${value}" in ${meta.label}.`);
+      }
+      const num = Number(value);
+      if (meta.key === 'weekday' && num === 7) {
+        return 0;
+      }
+      if (num < meta.min || num > meta.max) {
+        throw new Error(`${meta.label} value ${num} out of range (${meta.min}-${meta.max}).`);
+      }
+      return num;
+    };
 
     const values = new Set();
-    const chunks = raw.split(',');
+    const parts = raw.split(',');
 
-    for (const chunk of chunks) {
-      const part = chunk.trim();
+    for (const part of parts) {
       if (!part) {
-        throw new Error(`Invalid list syntax "${raw}" in ${field.label} field`);
+        throw new Error(`Empty segment in ${meta.label}: "${token}".`);
       }
 
-      const stepParts = part.split('/');
-      if (stepParts.length > 2) {
-        throw new Error(`Invalid step syntax "${part}" in ${field.label} field`);
+      const [rangePart, stepPart] = part.split('/');
+      if (part.split('/').length > 2) {
+        throw new Error(`Invalid step syntax "${part}" in ${meta.label}.`);
       }
 
       let step = 1;
-      if (stepParts.length === 2) {
-        const stepStr = stepParts[1].trim();
-        if (!/^\d+$/.test(stepStr) || Number(stepStr) < 1) {
-          throw new Error(`Invalid step "${part}" in ${field.label} field`);
+      if (stepPart !== undefined) {
+        if (!/^\d+$/.test(stepPart) || Number(stepPart) < 1) {
+          throw new Error(`Invalid step "${stepPart}" in ${meta.label}.`);
         }
-        step = Number(stepStr);
-      }
-
-      const base = stepParts[0].trim();
-      if (!base) {
-        throw new Error(`Invalid step base "${part}" in ${field.label} field`);
+        step = Number(stepPart);
       }
 
       let start;
       let end;
-
-      if (base === '*') {
-        start = field.min;
-        end = field.max;
-      } else if (base.includes('-')) {
-        const bounds = base.split('-');
+      if (rangePart === '*') {
+        start = meta.min;
+        end = meta.max;
+      } else if (rangePart.includes('-')) {
+        const bounds = rangePart.split('-');
         if (bounds.length !== 2) {
-          throw new Error(`Invalid range "${base}" in ${field.label} field`);
+          throw new Error(`Invalid range "${rangePart}" in ${meta.label}.`);
         }
-        start = this.#parseAtomicValue(bounds[0], field);
-        end = this.#parseAtomicValue(bounds[1], field);
+        start = resolveValue(bounds[0]);
+        end = resolveValue(bounds[1]);
+        if (meta.key === 'weekday' && start > end) {
+          for (let i = start; i <= meta.max; i += step) values.add(i);
+          for (let i = meta.min; i <= end; i += step) values.add(i);
+          continue;
+        }
         if (start > end) {
-          throw new Error(`Backwards range "${base}" in ${field.label} field`);
+          throw new Error(`Range start exceeds end in ${meta.label}: "${rangePart}".`);
         }
       } else {
-        start = this.#parseAtomicValue(base, field);
-        end = stepParts.length === 2 ? field.max : start;
+        const single = resolveValue(rangePart);
+        start = single;
+        end = stepPart !== undefined ? meta.max : single;
       }
 
-      for (let v = start; v <= end; v += step) {
-        values.add(this.#normalizeFieldValue(v, field));
+      for (let i = start; i <= end; i += step) {
+        values.add(i);
       }
     }
 
-    return Array.from(values).sort((a, b) => a - b);
-  }
-
-  /**
-   * Parses a standard 5-part cron string into sorted integer arrays per field.
-   * @param {string} cronStr
-   * @returns {{ minutes: number[], hours: number[], daysOfMonth: number[], months: number[], daysOfWeek: number[], original: string }}
-   */
-  parseExpression(cronStr) {
-    const tokens = this.#splitTokens(cronStr);
-    const [minTok, hourTok, domTok, monTok, dowTok] = tokens;
-
+    const sorted = Array.from(values).sort((a, b) => a - b);
     return {
-      minutes: this.#parseField(minTok, FIELD_DEFINITIONS[0]),
-      hours: this.#parseField(hourTok, FIELD_DEFINITIONS[1]),
-      daysOfMonth: this.#parseField(domTok, FIELD_DEFINITIONS[2]),
-      months: this.#parseField(monTok, FIELD_DEFINITIONS[3]),
-      daysOfWeek: this.#parseField(dowTok, FIELD_DEFINITIONS[4]),
-      original: cronStr
+      raw: token.trim(),
+      isWildcard: raw === '*',
+      values: sorted
     };
   }
 
-  /**
-   * Inspects each individual field token, returning parsed values or per-field errors.
-   * Used by the UI for field-level focus diagnostics and token pills.
-   * @param {string[]} tokens
-   * @returns {Array<{ key: string, label: string, shortLabel: string, token: string, kind: string, valid: boolean, values: number[], error: string|null }>}
-   */
-  inspectFields(tokens) {
-    return FIELD_DEFINITIONS.map((field, index) => {
-      const token = String(tokens[index] ?? '').trim();
-      try {
-        const values = this.#parseField(token, field);
-        return {
-          key: field.key,
-          label: field.label,
-          shortLabel: field.shortLabel,
-          token,
-          kind: classifyToken(token),
-          valid: true,
-          values,
-          error: null
-        };
-      } catch (err) {
-        return {
-          key: field.key,
-          label: field.label,
-          shortLabel: field.shortLabel,
-          token,
-          kind: 'invalid',
-          valid: false,
-          values: [],
-          error: err.message
-        };
-      }
+  parseExpression(cronStr) {
+    if (typeof cronStr !== 'string') {
+      throw new Error('Cron expression must be a string.');
+    }
+    const tokens = cronStr.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length !== 5) {
+      throw new Error(`Expected 5 cron fields (minute hour day month weekday), received ${tokens.length}.`);
+    }
+
+    const parsed = {};
+    FIELD_META.forEach((meta, idx) => {
+      parsed[meta.key] = this.parseFieldToken(tokens[idx], meta);
     });
+
+    return {
+      expression: tokens.join(' '),
+      tokens,
+      fields: parsed
+    };
   }
 
-  #describeHoursSpan(hours) {
-    if (hours.length === 1) {
-      return `during the ${formatTime(hours[0], 0)} hour`;
-    }
-    if (hours.length >= 3 && isContiguous(hours)) {
-      return `from ${formatTime(hours[0], 0)} to ${formatTime(hours[hours.length - 1], 0)}`;
-    }
-    return `during hours ${joinNaturalList(hours.map(h => formatTime(h, 0)))}`;
-  }
-
-  #describeTime(parsed, tokens) {
-    const [minTok, hourTok] = tokens;
-    const { minutes, hours } = parsed;
-
-    const minWildcard = minTok === '*';
-    const hourWildcard = hourTok === '*';
-    const minStepMatch = /^\*\/(\d+)$/.exec(minTok);
-    const hourStepMatch = /^\*\/(\d+)$/.exec(hourTok);
-
-    if (minWildcard && hourWildcard) {
-      return 'Every minute';
-    }
-
-    if (minStepMatch && hourWildcard) {
-      const step = Number(minStepMatch[1]);
-      return step === 1 ? 'Every minute' : `Every ${step} minutes`;
-    }
-
-    if (minWildcard) {
-      return `Every minute ${this.#describeHoursSpan(hours)}`;
-    }
-
-    if (hourWildcard) {
-      if (minutes.length === 1) {
-        return minutes[0] === 0
-          ? 'Every hour'
-          : `At minute ${minutes[0]} of every hour`;
-      }
-      return `At minutes ${joinNaturalList(minutes.map(String))} of every hour`;
-    }
-
-    if (minStepMatch) {
-      const step = Number(minStepMatch[1]);
-      const base = step === 1 ? 'Every minute' : `Every ${step} minutes`;
-      return `${base} ${this.#describeHoursSpan(hours)}`;
-    }
-
-    if (hourStepMatch && minutes.length === 1 && minutes[0] === 0) {
-      const step = Number(hourStepMatch[1]);
-      return step === 1 ? 'Every hour' : `Every ${step} hours`;
-    }
-
-    if (minutes.length === 1 && hours.length === 1) {
-      return `At ${formatTime(hours[0], minutes[0])}`;
-    }
-
-    if (minutes.length * hours.length <= 6) {
-      const times = [];
-      for (const h of hours) {
-        for (const m of minutes) {
-          times.push(formatTime(h, m));
-        }
-      }
-      return `At ${joinNaturalList(times)}`;
-    }
-
-    if (minutes.length === 1) {
-      return `At minute ${minutes[0]} ${this.#describeHoursSpan(hours)}`;
-    }
-
-    return `At minutes ${joinNaturalList(minutes.map(String))} ${this.#describeHoursSpan(hours)}`;
-  }
-
-  #describeDayNumbers(days, domTok) {
-    const stepMatch = /^\*\/(\d+)$/.exec(domTok);
-    if (stepMatch && Number(stepMatch[1]) > 1) {
-      return `every ${Number(stepMatch[1])} days starting on the 1st`;
-    }
-    if (days.length >= 3 && isContiguous(days)) {
-      return `the ${ordinal(days[0])}–${ordinal(days[days.length - 1])}`;
-    }
-    if (days.length > 8) {
-      return `${days.length} selected days (${ordinal(days[0])}, ${ordinal(days[1])}, … ${ordinal(days[days.length - 1])})`;
-    }
-    return `the ${joinNaturalList(days.map(ordinal))}`;
-  }
-
-  #describeWeekdays(days) {
-    if (days.length === 5 && days.every(d => d >= 1 && d <= 5)) {
-      return 'weekdays';
-    }
-    if (days.length === 2 && days.includes(0) && days.includes(6)) {
-      return 'weekends';
-    }
-    const plural = days.map(d => `${WEEKDAY_NAMES[d]}s`);
-    if (plural.length >= 3 && isContiguous(days)) {
-      return `${plural[0]} through ${plural[plural.length - 1]}`;
-    }
-    // Handle week-wrap ranges such as Fri-Sun (5-7 -> [0, 5, 6]).
-    if (days.length >= 3 && days[0] === 0) {
-      const sundayLast = [...days.slice(1), 7];
-      if (isContiguous(sundayLast)) {
-        return `${WEEKDAY_NAMES[sundayLast[0]]}s through Sundays`;
-      }
-    }
-    return joinNaturalList(plural);
-  }
-
-  #describeMonths(months) {
-    if (months.length >= 3 && isContiguous(months)) {
-      return `${MONTH_NAMES[months[0] - 1]} through ${MONTH_NAMES[months[months.length - 1] - 1]}`;
-    }
-    return joinNaturalList(months.map(m => MONTH_NAMES[m - 1]));
-  }
-
-  #describeDate(parsed, tokens, timePhrase) {
-    const [, , domTok, monTok, dowTok] = tokens;
-    const domRestricted = domTok !== '*';
-    const monRestricted = monTok !== '*';
-    const dowRestricted = dowTok !== '*';
-
-    const domCoversAll = parsed.daysOfMonth.length === 31;
-    const dowCoversAll = parsed.daysOfWeek.length === 7;
-    const runsEveryDay =
-      (!domRestricted && !dowRestricted) ||
-      (domRestricted && domCoversAll && !dowRestricted) ||
-      (dowRestricted && dowCoversAll && !domRestricted) ||
-      (domRestricted && dowRestricted && (domCoversAll || dowCoversAll));
-
-    const recursWithinDay = timePhrase.startsWith('Every ') || timePhrase.includes('of every hour');
-
-    if (runsEveryDay) {
-      if (!monRestricted) {
-        return recursWithinDay ? '' : 'every day';
-      }
-      return recursWithinDay
-        ? `in ${this.#describeMonths(parsed.months)}`
-        : `every day in ${this.#describeMonths(parsed.months)}`;
-    }
-
-    if (domRestricted && dowRestricted) {
-      const domPhrase = this.#describeDayNumbers(parsed.daysOfMonth, domTok);
-      const dayClause = domPhrase.startsWith('every ')
-        ? domPhrase
-        : `on ${domPhrase} of the month`;
-      const base = `${dayClause} or on ${this.#describeWeekdays(parsed.daysOfWeek)}`;
-      return monRestricted ? `${base} in ${this.#describeMonths(parsed.months)}` : base;
-    }
-
-    if (domRestricted) {
-      const domPhrase = this.#describeDayNumbers(parsed.daysOfMonth, domTok);
-      if (domPhrase.startsWith('every ')) {
-        return monRestricted
-          ? `${domPhrase} in ${this.#describeMonths(parsed.months)}`
-          : domPhrase;
-      }
-      return monRestricted
-        ? `on ${domPhrase} of ${this.#describeMonths(parsed.months)}`
-        : `on ${domPhrase} of every month`;
-    }
-
-    const weekdayPart = `on ${this.#describeWeekdays(parsed.daysOfWeek)}`;
-    return monRestricted
-      ? `${weekdayPart} in ${this.#describeMonths(parsed.months)}`
-      : weekdayPart;
-  }
-
-  /**
-   * Translates a 5-part cron expression into a natural English description.
-   * @param {string} cronStr
-   * @returns {string}
-   */
-  toHumanReadable(cronStr) {
-    const parsed = this.parseExpression(cronStr);
-    const tokens = this.#splitTokens(cronStr);
-    const canonical = tokens.join(' ');
-
-    if (canonical === '* * * * *') return 'Every minute of every day';
-    if (canonical === '0 * * * *') return 'Every hour, at minute 0';
-
-    const minStepOnly = /^\*\/(\d+)$/.exec(tokens[0]);
-    if (
-      minStepOnly &&
-      tokens[1] === '*' &&
-      tokens[2] === '*' &&
-      tokens[3] === '*' &&
-      tokens[4] === '*'
-    ) {
-      const step = Number(minStepOnly[1]);
-      return step === 1 ? 'Every minute of every day' : `Every ${step} minutes`;
-    }
-
-    const hourStepOnly = /^\*\/(\d+)$/.exec(tokens[1]);
-    if (
-      tokens[0] === '0' &&
-      hourStepOnly &&
-      tokens[2] === '*' &&
-      tokens[3] === '*' &&
-      tokens[4] === '*'
-    ) {
-      const step = Number(hourStepOnly[1]);
-      return step === 1 ? 'Every hour, at minute 0' : `Every ${step} hours, at minute 0`;
-    }
-
-    const timePhrase = this.#describeTime(parsed, tokens);
-    const datePhrase = this.#describeDate(parsed, tokens, timePhrase);
-    return datePhrase ? `${timePhrase} ${datePhrase}` : timePhrase;
-  }
-
-  /**
-   * Calculates the next `count` execution Date instances strictly after `startDate`.
-   * Uses standard cron OR semantics when both Day-of-Month and Weekday are restricted.
-   * @param {string} cronStr
-   * @param {number} [count=5]
-   * @param {Date|string|number} [startDate=new Date()]
-   * @returns {Date[]}
-   */
   getNextExecutionDates(cronStr, count = 5, startDate = new Date()) {
-    const parsed = this.parseExpression(cronStr);
-    const tokens = this.#splitTokens(cronStr);
+    const parsed = typeof cronStr === 'string' ? this.parseExpression(cronStr) : cronStr;
+    const { minute, hour, day, month, weekday } = parsed.fields;
 
-    const requested = Number(count);
-    if (!Number.isFinite(requested) || requested <= 0) {
-      return [];
-    }
-    const limit = Math.min(Math.floor(requested), MAX_RUN_LIMIT);
+    const minuteSet = new Set(minute.values);
+    const hourSet = new Set(hour.values);
+    const daySet = new Set(day.values);
+    const monthSet = new Set(month.values);
+    const weekdaySet = new Set(weekday.values);
 
-    const anchor = startDate instanceof Date
-      ? new Date(startDate.getTime())
-      : new Date(startDate);
-    if (Number.isNaN(anchor.getTime())) {
-      throw new TypeError('Start date must be a valid Date');
-    }
-
-    // Earliest eligible timestamp is the next whole minute strictly after anchor.
-    const minEligible = new Date(anchor.getTime());
-    minEligible.setSeconds(0, 0);
-    minEligible.setMinutes(minEligible.getMinutes() + 1);
-    const minEligibleMs = minEligible.getTime();
-
-    const daySet = new Set(parsed.daysOfMonth);
-    const monthSet = new Set(parsed.months);
-    const weekdaySet = new Set(parsed.daysOfWeek);
-
-    const domRestricted = tokens[2] !== '*';
-    const dowRestricted = tokens[4] !== '*';
-
-    const cursor = new Date(minEligible.getFullYear(), minEligible.getMonth(), minEligible.getDate());
-    const maxYear = minEligible.getFullYear() + MAX_FORECAST_YEARS;
     const results = [];
+    const cursor = new Date(startDate.getTime());
+    cursor.setSeconds(0, 0);
+    cursor.setMinutes(cursor.getMinutes() + 1);
 
-    while (results.length < limit && cursor.getFullYear() <= maxYear) {
-      const month = cursor.getMonth() + 1;
-      if (!monthSet.has(month)) {
-        cursor.setDate(1);
-        cursor.setMonth(cursor.getMonth() + 1);
+    const maxYears = 5;
+    const limit = new Date(cursor.getTime());
+    limit.setFullYear(limit.getFullYear() + maxYears);
+
+    while (results.length < count && cursor <= limit) {
+      if (!monthSet.has(cursor.getMonth() + 1)) {
+        cursor.setMonth(cursor.getMonth() + 1, 1);
+        cursor.setHours(0, 0, 0, 0);
         continue;
       }
 
-      const domMatches = daySet.has(cursor.getDate());
-      const dowMatches = weekdaySet.has(cursor.getDay());
-      const dateMatches = domRestricted && dowRestricted
-        ? domMatches || dowMatches
-        : domMatches && dowMatches;
+      const dayMatch = daySet.has(cursor.getDate());
+      const weekdayMatch = weekdaySet.has(cursor.getDay());
+      const dateValid = (!day.isWildcard && !weekday.isWildcard)
+        ? (dayMatch || weekdayMatch)
+        : (dayMatch && weekdayMatch);
 
-      if (!dateMatches) {
+      if (!dateValid) {
         cursor.setDate(cursor.getDate() + 1);
+        cursor.setHours(0, 0, 0, 0);
         continue;
       }
 
-      const year = cursor.getFullYear();
-      const monthIdx = cursor.getMonth();
-      const dayOfMonth = cursor.getDate();
-
-      for (const hour of parsed.hours) {
-        for (const minute of parsed.minutes) {
-          const candidate = new Date(year, monthIdx, dayOfMonth, hour, minute, 0, 0);
-          // Skip nonexistent timestamps jumped over by DST transitions.
-          if (
-            candidate.getHours() === hour &&
-            candidate.getMinutes() === minute &&
-            candidate.getTime() >= minEligibleMs
-          ) {
-            results.push(candidate);
-            if (results.length >= limit) {
-              return results;
-            }
-          }
-        }
+      if (!hourSet.has(cursor.getHours())) {
+        cursor.setHours(cursor.getHours() + 1, 0, 0, 0);
+        continue;
       }
 
-      cursor.setDate(cursor.getDate() + 1);
+      if (!minuteSet.has(cursor.getMinutes())) {
+        cursor.setMinutes(cursor.getMinutes() + 1, 0, 0);
+        continue;
+      }
+
+      results.push(new Date(cursor.getTime()));
+      cursor.setMinutes(cursor.getMinutes() + 1, 0, 0);
     }
 
     return results;
   }
-}
 
-function formatRelativeTime(targetDate, nowDate = new Date()) {
-  const diffMs = targetDate.getTime() - nowDate.getTime();
-  const absMs = Math.abs(diffMs);
-
-  if (absMs < 60_000) {
-    const secs = Math.max(1, Math.round(diffMs / 1000));
-    return `in ${secs}s`;
-  }
-  if (absMs < 3_600_000) {
-    const mins = Math.round(diffMs / 60_000);
-    return `in ${mins}m`;
-  }
-  if (absMs < 86_400_000) {
-    const totalMins = Math.round(diffMs / 60_000);
-    const hrs = Math.floor(totalMins / 60);
-    const remMins = totalMins % 60;
-    return remMins > 0 ? `in ${hrs}h ${remMins}m` : `in ${hrs}h`;
-  }
-  const days = Math.round(diffMs / 86_400_000);
-  return days === 1 ? 'in 1 day' : `in ${days} days`;
-}
-
-function formatDeltaBetweenRuns(prevDate, nextDate) {
-  const diffMs = nextDate.getTime() - prevDate.getTime();
-  const mins = Math.round(diffMs / 60_000);
-  if (mins < 60) return `+${mins}m`;
-  const hrs = diffMs / 3_600_000;
-  if (hrs < 48) return `+${Number(hrs.toFixed(1))}h`;
-  const days = diffMs / 86_400_000;
-  return `+${Number(days.toFixed(1))}d`;
-}
-
-function formatFieldSummary(inspection) {
-  if (!inspection.valid) return 'Invalid';
-  if (inspection.kind === 'wildcard') return 'Every';
-  const count = inspection.values.length;
-  if (count === 1) {
-    if (inspection.key === 'month') return MONTH_NAMES[inspection.values[0] - 1].slice(0, 3);
-    if (inspection.key === 'weekday') return WEEKDAY_NAMES[inspection.values[0]].slice(0, 3);
-    return inspection.key === 'hour' ? `${pad2(inspection.values[0])}:00` : String(inspection.values[0]);
-  }
-  return `${count} values`;
-}
-
-function mountCronParserUI() {
-  const root = document.querySelector('[data-cron-lab]');
-  if (!root) return;
-
-  const parser = new StreamingCinemaHubCronParser();
-  const fieldInputs = FIELD_DEFINITIONS.map(def => ({
-    def,
-    input: root.querySelector(`#cron-${def.key}`),
-    card: root.querySelector(`[data-field-card="${def.key}"]`)
-  }));
-
-  if (fieldInputs.some(entry => !entry.input || !entry.card)) return;
-
-  const fullExprInput = root.querySelector('#full-expression-input');
-  const tokenBar = root.querySelector('#cron-tokens');
-  const fieldGuideText = root.querySelector('#field-guide-text');
-  const fieldExamplesRow = root.querySelector('#field-guide-examples');
-  const humanOutput = root.querySelector('#cron-human');
-  const fieldBreakdown = root.querySelector('#field-breakdown');
-  const nextCountdown = root.querySelector('#next-countdown');
-  const cadenceBadge = root.querySelector('#cadence-badge');
-  const timezoneLabel = root.querySelector('#timezone-label');
-  const runCountSelect = root.querySelector('#run-count-select');
-  const runsList = root.querySelector('#next-runs');
-  const emptyRunsNote = root.querySelector('#runs-empty-note');
-  const errorBox = root.querySelector('#cron-error');
-  const copyBtn = root.querySelector('#copy-expression-btn');
-  const resetBtn = root.querySelector('#reset-expression-btn');
-  const refreshBtn = root.querySelector('#refresh-runs-btn');
-  const presetBtns = [...root.querySelectorAll('.preset-btn')];
-
-  let activeFieldIndex = 0;
-
-  if (timezoneLabel) {
-    try {
-      timezoneLabel.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local Time';
-    } catch {
-      timezoneLabel.textContent = 'Local Time';
-    }
+  describeList(values, labelFn) {
+    return values.map((v) => (labelFn ? labelFn(v) : String(v))).join(', ');
   }
 
-  function currentTokens() {
-    return fieldInputs.map(entry => entry.input.value.trim());
-  }
+  toHumanReadable(cronStr) {
+    const parsed = typeof cronStr === 'string' ? this.parseExpression(cronStr) : cronStr;
+    const { minute, hour, day, month, weekday } = parsed.fields;
 
-  function applyExpression(expr) {
-    const parts = expr.trim().split(/\s+/);
-    if (parts.length !== 5) return false;
-    fieldInputs.forEach((entry, idx) => {
-      entry.input.value = parts[idx];
-    });
-    render();
-    return true;
-  }
-
-  function setFocusedField(index) {
-    activeFieldIndex = index;
-    const def = FIELD_DEFINITIONS[index];
-
-    fieldInputs.forEach((entry, idx) => {
-      entry.card.classList.toggle('is-focused', idx === index);
-    });
-
-    if (tokenBar) {
-      [...tokenBar.querySelectorAll('.token-pill')].forEach((pill, idx) => {
-        pill.classList.toggle('is-focused', idx === index);
-      });
+    let timePhrase;
+    if (minute.isWildcard && hour.isWildcard) {
+      timePhrase = 'Every minute';
+    } else if (minute.raw.startsWith('*/') && hour.isWildcard) {
+      timePhrase = `Every ${minute.raw.slice(2)} minutes`;
+    } else if (minute.raw.startsWith('*/') && !hour.isWildcard) {
+      timePhrase = `Every ${minute.raw.slice(2)} minutes past hour ${this.describeList(hour.values)}`;
+    } else if (!minute.isWildcard && hour.isWildcard) {
+      timePhrase = `At minute ${this.describeList(minute.values)} of every hour`;
+    } else if (minute.values.length === 1 && hour.values.length === 1) {
+      const hh = String(hour.values[0]).padStart(2, '0');
+      const mm = String(minute.values[0]).padStart(2, '0');
+      timePhrase = `At ${hh}:${mm}`;
+    } else {
+      const mins = minute.values.map((m) => String(m).padStart(2, '0')).join(', ');
+      const hrs = hour.values.map((h) => String(h).padStart(2, '0')).join(', ');
+      timePhrase = `At minute(s) ${mins} past hour(s) ${hrs}`;
     }
 
-    if (fieldBreakdown) {
-      [...fieldBreakdown.querySelectorAll('.breakdown-chip')].forEach((chip, idx) => {
-        chip.classList.toggle('is-focused', idx === index);
-      });
+    const parts = [timePhrase];
+
+    if (!day.isWildcard) {
+      parts.push(`on day ${this.describeList(day.values)} of the month`);
     }
 
-    if (fieldGuideText) {
-      fieldGuideText.textContent = `${def.label} (${def.shortLabel}): ${def.guide}`;
+    if (!weekday.isWildcard) {
+      const prefix = !day.isWildcard ? 'and on' : 'on';
+      parts.push(`${prefix} ${this.describeList(weekday.values, (v) => WEEKDAY_LABELS[v])}`);
     }
 
-    if (fieldExamplesRow) {
-      fieldExamplesRow.replaceChildren();
-      for (const example of def.examples) {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'guide-example-chip';
-        chip.textContent = example;
-        chip.addEventListener('click', () => {
-          fieldInputs[activeFieldIndex].input.value = example;
-          fieldInputs[activeFieldIndex].input.focus();
-          render();
-        });
-        fieldExamplesRow.appendChild(chip);
-      }
-    }
-  }
-
-  function renderTokenPills(inspections) {
-    if (!tokenBar) return;
-    tokenBar.replaceChildren();
-
-    inspections.forEach((item, index) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `token-pill token-${item.kind}${index === activeFieldIndex ? ' is-focused' : ''}`;
-      btn.setAttribute('aria-label', `Focus ${item.label} field (${item.token || 'empty'})`);
-
-      const shortSpan = document.createElement('span');
-      shortSpan.className = 'token-pill-label';
-      shortSpan.textContent = item.shortLabel;
-
-      const valSpan = document.createElement('span');
-      valSpan.className = 'token-pill-value';
-      valSpan.textContent = item.token || '∅';
-
-      btn.append(shortSpan, valSpan);
-      btn.addEventListener('click', () => {
-        fieldInputs[index].input.focus();
-        fieldInputs[index].input.select();
-      });
-      tokenBar.appendChild(btn);
-    });
-  }
-
-  function renderBreakdown(inspections) {
-    if (!fieldBreakdown) return;
-    fieldBreakdown.replaceChildren();
-
-    inspections.forEach((item, index) => {
-      const chip = document.createElement('div');
-      chip.className = `breakdown-chip${index === activeFieldIndex ? ' is-focused' : ''}${item.valid ? '' : ' is-invalid'}`;
-
-      const name = document.createElement('span');
-      name.className = 'breakdown-label';
-      name.textContent = item.label;
-
-      const summary = document.createElement('strong');
-      summary.className = 'breakdown-value';
-      summary.textContent = formatFieldSummary(item);
-
-      chip.append(name, summary);
-      fieldBreakdown.appendChild(chip);
-    });
-  }
-
-  function syncPresetHighlight(expression) {
-    presetBtns.forEach(btn => {
-      btn.classList.toggle('is-active', btn.dataset.cron === expression);
-    });
-  }
-
-  function render(syncFullInput = true) {
-    const tokens = currentTokens();
-    const expression = tokens.join(' ');
-    const inspections = parser.inspectFields(tokens);
-
-    fieldInputs.forEach((entry, idx) => {
-      entry.card.classList.toggle('is-invalid', !inspections[idx].valid);
-    });
-
-    if (syncFullInput && fullExprInput) {
-      fullExprInput.value = expression;
+    if (!month.isWildcard) {
+      parts.push(`in ${this.describeList(month.values, (v) => MONTH_LABELS[v])}`);
     }
 
-    syncPresetHighlight(expression);
-    renderTokenPills(inspections);
-    renderBreakdown(inspections);
-
-    const firstInvalid = inspections.find(item => !item.valid);
-    if (firstInvalid) {
-      if (errorBox) {
-        errorBox.textContent = firstInvalid.error;
-        errorBox.hidden = false;
-      }
-      if (humanOutput) {
-        humanOutput.textContent = 'Fix the highlighted field to decode this schedule.';
-        humanOutput.classList.add('is-error');
-      }
-      if (nextCountdown) nextCountdown.textContent = '—';
-      if (cadenceBadge) cadenceBadge.textContent = 'Invalid';
-      if (runsList) runsList.replaceChildren();
-      if (emptyRunsNote) {
-        emptyRunsNote.textContent = 'Upcoming executions will appear once all 5 fields are valid.';
-        emptyRunsNote.hidden = false;
-      }
-      return;
-    }
-
-    try {
-      const now = new Date();
-      const runCount = runCountSelect ? Number(runCountSelect.value) || 5 : 5;
-      const human = parser.toHumanReadable(expression);
-      const upcoming = parser.getNextExecutionDates(expression, runCount, now);
-
-      if (errorBox) {
-        errorBox.textContent = '';
-        errorBox.hidden = true;
-      }
-      if (humanOutput) {
-        humanOutput.textContent = human;
-        humanOutput.classList.remove('is-error');
-      }
-
-      if (runsList) runsList.replaceChildren();
-
-      if (upcoming.length === 0) {
-        if (nextCountdown) nextCountdown.textContent = 'None';
-        if (cadenceBadge) cadenceBadge.textContent = 'No match';
-        if (emptyRunsNote) {
-          emptyRunsNote.textContent = `No matching date found within the next ${MAX_FORECAST_YEARS} years (for example, Feb 30/31 never occurs).`;
-          emptyRunsNote.hidden = false;
-        }
-        return;
-      }
-
-      if (emptyRunsNote) emptyRunsNote.hidden = true;
-      if (nextCountdown) nextCountdown.textContent = formatRelativeTime(upcoming[0], now);
-      if (cadenceBadge) {
-        cadenceBadge.textContent = upcoming.length >= 2
-          ? formatDeltaBetweenRuns(upcoming[0], upcoming[1]).replace(/^\+/, 'Every ')
-          : 'Single run';
-      }
-
-      const dateFormatter = new Intl.DateTimeFormat(undefined, {
-        weekday: 'short',
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false
-      });
-
-      upcoming.forEach((runDate, idx) => {
-        const li = document.createElement('li');
-        li.className = `run-item${idx === 0 ? ' is-imminent' : ''}`;
-
-        const marker = document.createElement('span');
-        marker.className = 'run-marker';
-        marker.setAttribute('aria-hidden', 'true');
-
-        const indexBadge = document.createElement('span');
-        indexBadge.className = 'run-index';
-        indexBadge.textContent = `#${pad2(idx + 1)}`;
-
-        const info = document.createElement('div');
-        info.className = 'run-info';
-
-        const formatted = document.createElement('strong');
-        formatted.className = 'run-timestamp';
-        formatted.textContent = dateFormatter.format(runDate);
-
-        const iso = document.createElement('span');
-        iso.className = 'run-iso';
-        iso.textContent = runDate.toISOString();
-
-        info.append(formatted, iso);
-
-        const meta = document.createElement('div');
-        meta.className = 'run-meta';
-
-        const relative = document.createElement('span');
-        relative.className = 'run-relative';
-        relative.textContent = formatRelativeTime(runDate, now);
-        meta.appendChild(relative);
-
-        if (idx > 0) {
-          const delta = document.createElement('span');
-          delta.className = 'run-delta';
-          delta.textContent = formatDeltaBetweenRuns(upcoming[idx - 1], runDate);
-          meta.appendChild(delta);
-        } else {
-          const badge = document.createElement('span');
-          badge.className = 'run-next-badge';
-          badge.textContent = 'NEXT';
-          meta.appendChild(badge);
-        }
-
-        li.append(marker, indexBadge, info, meta);
-        runsList.appendChild(li);
-      });
-    } catch (err) {
-      if (errorBox) {
-        errorBox.textContent = err.message;
-        errorBox.hidden = false;
-      }
-      if (humanOutput) {
-        humanOutput.textContent = 'Unable to decode expression.';
-        humanOutput.classList.add('is-error');
-      }
-      if (runsList) runsList.replaceChildren();
-    }
+    return `${parts.join(' ')}.`;
   }
-
-  fieldInputs.forEach((entry, index) => {
-    entry.input.addEventListener('focus', () => setFocusedField(index));
-    entry.input.addEventListener('input', () => {
-      // Allow pasting a complete 5-part cron string directly into any box.
-      const raw = entry.input.value.trim();
-      if (raw.includes(' ') && raw.split(/\s+/).length === 5) {
-        applyExpression(raw);
-        return;
-      }
-      render();
-    });
-  });
-
-  if (fullExprInput) {
-    fullExprInput.addEventListener('input', () => {
-      const val = fullExprInput.value.trim();
-      const parts = val === '' ? [] : val.split(/\s+/);
-      if (parts.length === 5) {
-        parts.forEach((part, idx) => {
-          fieldInputs[idx].input.value = part;
-        });
-        render(false);
-      } else {
-        syncPresetHighlight('');
-        if (tokenBar) tokenBar.replaceChildren();
-        if (errorBox) {
-          errorBox.textContent = `Expected exactly 5 cron fields, received ${parts.length}`;
-          errorBox.hidden = false;
-        }
-        if (humanOutput) {
-          humanOutput.textContent = 'Enter 5 space-separated fields (min hour day month weekday).';
-          humanOutput.classList.add('is-error');
-        }
-        if (nextCountdown) nextCountdown.textContent = '—';
-        if (cadenceBadge) cadenceBadge.textContent = 'Invalid';
-        if (runsList) runsList.replaceChildren();
-        if (emptyRunsNote) {
-          emptyRunsNote.textContent = 'Enter exactly 5 space-separated cron fields.';
-          emptyRunsNote.hidden = false;
-        }
-      }
-    });
-  }
-
-  presetBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const cron = btn.dataset.cron;
-      if (cron) applyExpression(cron);
-    });
-  });
-
-  if (runCountSelect) {
-    runCountSelect.addEventListener('change', () => render());
-  }
-
-  if (refreshBtn) {
-    refreshBtn.addEventListener('click', () => render());
-  }
-
-  if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
-      applyExpression(DEFAULT_EXPRESSION);
-      setFocusedField(0);
-    });
-  }
-
-  if (copyBtn) {
-    copyBtn.addEventListener('click', async () => {
-      const expr = currentTokens().join(' ');
-      try {
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          await navigator.clipboard.writeText(expr);
-        }
-        const originalText = copyBtn.textContent;
-        copyBtn.textContent = 'Copied!';
-        copyBtn.classList.add('is-copied');
-        setTimeout(() => {
-          copyBtn.textContent = originalText;
-          copyBtn.classList.remove('is-copied');
-        }, 1600);
-      } catch {
-        copyBtn.textContent = 'Select & Ctrl+C';
-        setTimeout(() => {
-          copyBtn.textContent = 'Copy';
-        }, 1600);
-      }
-    });
-  }
-
-  setFocusedField(0);
-  render();
 }
 
 if (typeof document !== 'undefined') {
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountCronParserUI);
-  } else {
-    mountCronParserUI();
-  }
+  const parser = new StreamingCinemaHubCronParser();
+
+  const inputs = {
+    minute: document.getElementById('cron-minute'),
+    hour: document.getElementById('cron-hour'),
+    day: document.getElementById('cron-day'),
+    month: document.getElementById('cron-month'),
+    weekday: document.getElementById('cron-weekday')
+  };
+
+  const statusBadge = document.getElementById('status-badge');
+  const humanOutput = document.getElementById('human-output');
+  const rawExpression = document.getElementById('raw-expression');
+  const tokenPills = document.getElementById('token-pills');
+  const nextRunsList = document.getElementById('next-runs-list');
+  const errorBox = document.getElementById('error-box');
+  const presetBar = document.getElementById('preset-bar');
+  const runCountSelect = document.getElementById('run-count');
+  const copyBtn = document.getElementById('copy-expr-btn');
+
+  const formatDateRow = (date) => {
+    const weekday = date.toLocaleDateString('en-US', { weekday: 'short' });
+    const fullDate = date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit' });
+    const time = date.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+    return { weekday, fullDate, time };
+  };
+
+  const formatRelativeDelta = (target, now) => {
+    const diffMs = Math.max(0, target.getTime() - now.getTime());
+    const totalMins = Math.round(diffMs / 60000);
+    if (totalMins < 60) return `in ${totalMins}m`;
+    const totalHours = Math.floor(totalMins / 60);
+    const remMins = totalMins % 60;
+    if (totalHours < 24) return `in ${totalHours}h ${remMins}m`;
+    const days = Math.floor(totalHours / 24);
+    const remHours = totalHours % 24;
+    return `in ${days}d ${remHours}h`;
+  };
+
+  const getExpressionFromInputs = () => (
+    [inputs.minute, inputs.hour, inputs.day, inputs.month, inputs.weekday]
+      .map((el) => el.value.trim())
+      .join(' ')
+  );
+
+  const renderPills = (parsed) => {
+    tokenPills.innerHTML = '';
+    FIELD_META.forEach((meta) => {
+      const info = parsed.fields[meta.key];
+      const pill = document.createElement('div');
+      pill.className = 'token-pill';
+
+      const keyEl = document.createElement('span');
+      keyEl.className = 'token-pill-key';
+      keyEl.textContent = meta.label;
+
+      const valEl = document.createElement('code');
+      valEl.className = 'token-pill-value';
+      valEl.textContent = info.raw;
+
+      const countEl = document.createElement('span');
+      countEl.className = 'token-pill-meta';
+      countEl.textContent = info.isWildcard ? 'all' : `${info.values.length} val`;
+
+      pill.append(keyEl, valEl, countEl);
+      tokenPills.appendChild(pill);
+    });
+  };
+
+  const renderSchedule = (dates) => {
+    nextRunsList.innerHTML = '';
+    if (!dates.length) {
+      const empty = document.createElement('li');
+      empty.className = 'schedule-empty';
+      empty.textContent = 'No upcoming executions found within the next 5 years.';
+      nextRunsList.appendChild(empty);
+      return;
+    }
+
+    const now = new Date();
+    dates.forEach((date, index) => {
+      const { weekday, fullDate, time } = formatDateRow(date);
+      const li = document.createElement('li');
+      li.className = 'schedule-item';
+
+      const idx = document.createElement('span');
+      idx.className = 'schedule-index';
+      idx.textContent = String(index + 1).padStart(2, '0');
+
+      const main = document.createElement('div');
+      main.className = 'schedule-main';
+
+      const dateText = document.createElement('span');
+      dateText.className = 'schedule-date';
+      dateText.textContent = `${weekday}, ${fullDate}`;
+
+      const timeText = document.createElement('code');
+      timeText.className = 'schedule-time';
+      timeText.textContent = time;
+
+      main.append(dateText, timeText);
+
+      const delta = document.createElement('span');
+      delta.className = 'schedule-delta';
+      delta.textContent = formatRelativeDelta(date, now);
+
+      li.append(idx, main, delta);
+      nextRunsList.appendChild(li);
+    });
+  };
+
+  const setActiveField = (activeKey) => {
+    document.querySelectorAll('.field-box').forEach((box) => {
+      box.classList.toggle('is-active', box.dataset.field === activeKey);
+    });
+  };
+
+  const update = () => {
+    const expr = getExpressionFromInputs();
+    rawExpression.textContent = expr || '—';
+
+    try {
+      const parsed = parser.parseExpression(expr);
+      const count = Number(runCountSelect.value) || 5;
+      const dates = parser.getNextExecutionDates(parsed, count);
+
+      statusBadge.textContent = 'Valid Schedule';
+      statusBadge.className = 'status-badge is-valid';
+      errorBox.hidden = true;
+      errorBox.textContent = '';
+
+      humanOutput.textContent = parser.toHumanReadable(parsed);
+      renderPills(parsed);
+      renderSchedule(dates);
+    } catch (err) {
+      statusBadge.textContent = 'Invalid Expression';
+      statusBadge.className = 'status-badge is-invalid';
+      errorBox.hidden = false;
+      errorBox.textContent = err.message;
+      humanOutput.textContent = 'Adjust the highlighted cron fields to generate a valid broadcast schedule.';
+      tokenPills.innerHTML = '';
+      nextRunsList.innerHTML = '';
+    }
+  };
+
+  PRESETS.forEach((preset) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset-btn';
+    btn.textContent = preset.label;
+    btn.addEventListener('click', () => {
+      const [m, h, d, mo, w] = preset.expr.split(' ');
+      inputs.minute.value = m;
+      inputs.hour.value = h;
+      inputs.day.value = d;
+      inputs.month.value = mo;
+      inputs.weekday.value = w;
+      update();
+    });
+    presetBar.appendChild(btn);
+  });
+
+  Object.entries(inputs).forEach(([key, el]) => {
+    el.addEventListener('input', update);
+    el.addEventListener('focus', () => setActiveField(key));
+    el.addEventListener('blur', () => setActiveField(''));
+  });
+
+  runCountSelect.addEventListener('change', update);
+
+  copyBtn.addEventListener('click', async () => {
+    const expr = getExpressionFromInputs();
+    if (!expr) return;
+    try {
+      await navigator.clipboard.writeText(expr);
+      const original = copyBtn.textContent;
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => { copyBtn.textContent = original; }, 1400);
+    } catch {
+      copyBtn.textContent = 'Press Ctrl+C';
+      setTimeout(() => { copyBtn.textContent = 'Copy Cron'; }, 1400);
+    }
+  });
+
+  update();
 }
