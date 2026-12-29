@@ -1,56 +1,104 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Smart IoT Nexus - Telemetry Task Kanban Board</title>
-  <link rel="stylesheet" href="./kanban-board.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart IoT Nexus — Device Operations Kanban Board</title>
+  <link rel="stylesheet" href="./kanban-board.css" />
 </head>
+
 <body>
-  <main class="kanban-container">
-    <header class="board-header">
-      <a href="index.html" class="back-link">&larr; Back to Smart IoT Nexus</a>
-      <div class="header-badge">IOT-KANBAN-DISPATCH v2.1</div>
-      <h1>Smart IoT Nexus - Fleet &amp; Telemetry Task Board</h1>
-      <p class="subtitle">Drag task cards between workflow column lanes, reorder device deployments, or manage operational priorities in real time.</p>
-      
-      <div class="toolbar">
-        <button id="open" type="button" class="primary-btn">➕ New Task</button>
-        <span id="saved" class="status-indicator" role="status"></span>
+  <main class="kanban-shell">
+    <header class="kanban-header">
+      <div>
+        <p class="eyebrow">Smart IoT Nexus • Fleet Firmware & Sensor Ops</p>
+        <h1>Operations Kanban Board</h1>
+      </div>
+      <div class="header-actions">
+        <span id="total-tasks-badge" class="count-pill">4 Active Tasks</span>
+        <button id="open-task-modal-btn" type="button" class="btn-primary">+ New Task</button>
       </div>
     </header>
 
-    <!-- Kanban column lanes -->
-    <div id="board" class="kanban-board"></div>
+    <section id="kanban-board" class="board-grid" aria-label="Kanban Board">
+      <div class="kanban-column" data-column="backlog">
+        <div class="column-header">
+          <h2>Backlog</h2>
+          <span class="lane-count" data-column-count="backlog">0</span>
+        </div>
+        <div class="column-body" data-column-body="backlog"></div>
+      </div>
 
-    <!-- New task creation modal -->
-    <dialog id="dialog" class="task-modal" aria-labelledby="dialog-title">
-      <form method="dialog" class="task-form">
-        <h2 id="dialog-title">Create Deployment Task</h2>
-        
-        <label for="title" class="form-label">
-          Task Title
-          <input id="title" class="form-input" required maxlength="120" placeholder="e.g. Firmware patch on Gateway-Alpha">
+      <div class="kanban-column" data-column="in-progress">
+        <div class="column-header">
+          <h2>In Progress</h2>
+          <span class="lane-count" data-column-count="in-progress">0</span>
+        </div>
+        <div class="column-body" data-column-body="in-progress"></div>
+      </div>
+
+      <div class="kanban-column" data-column="testing">
+        <div class="column-header">
+          <h2>Testing</h2>
+          <span class="lane-count" data-column-count="testing">0</span>
+        </div>
+        <div class="column-body" data-column-body="testing"></div>
+      </div>
+
+      <div class="kanban-column" data-column="done">
+        <div class="column-header">
+          <h2>Done</h2>
+          <span class="lane-count" data-column-count="done">0</span>
+        </div>
+        <div class="column-body" data-column-body="done"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="task-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Create New IoT Task</h3>
+        <button id="close-task-modal-btn" type="button" class="btn-icon" aria-label="Close modal">×</button>
+      </div>
+
+      <form id="new-task-form" class="task-form">
+        <label>
+          <span>Task Title</span>
+          <input id="task-title-input" type="text" required placeholder="e.g., Provision LoRaWAN node battery alert" />
         </label>
-        
-        <label for="priority" class="form-label">
-          Priority Level
-          <select id="priority" class="form-select">
-            <option value="low">Low Priority</option>
-            <option value="medium" selected>Medium Priority</option>
-            <option value="high">High Priority</option>
-            <option value="critical">Critical Priority</option>
-          </select>
-        </label>
-        
+
+        <div class="form-row">
+          <label>
+            <span>Priority</span>
+            <select id="task-priority-select">
+              <option value="high">High</option>
+              <option value="medium" selected>Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Initial Column</span>
+            <select id="task-column-select">
+              <option value="backlog" selected>Backlog</option>
+              <option value="in-progress">In Progress</option>
+              <option value="testing">Testing</option>
+              <option value="done">Done</option>
+            </select>
+          </label>
+        </div>
+
         <div class="modal-actions">
-          <button value="add" class="primary-btn">Add Task</button>
-          <button value="cancel" class="cancel-btn" formnovalidate>Cancel</button>
+          <button id="cancel-task-modal-btn" type="button" class="btn-ghost">Cancel</button>
+          <button type="submit" class="btn-primary">Add Task</button>
         </div>
       </form>
-    </dialog>
-  </main>
+    </div>
+  </div>
 
   <script type="module" src="./kanban-board.js"></script>
 </body>
+
 </html>
