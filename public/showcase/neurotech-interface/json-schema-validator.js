@@ -1,147 +1,239 @@
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&')
+    .replaceAll('<', '<')
+    .replaceAll('>', '>')
+    .replaceAll('"', '"')
+    .replaceAll("'", ''');
+}
+
 export class NeurotechInterfaceSchemaValidator {
-  #lastErrors = [];
+  constructor() {
+    this.errors = [];
+  }
 
   checkTypes(expected, actual) {
-    if (expected === 'null') return actual === null;
-    if (actual === null || actual === undefined) return false;
     if (expected === 'array') return Array.isArray(actual);
-    if (expected === 'integer') return typeof actual === 'number' && Number.isInteger(actual);
+    if (expected === 'integer') return Number.isInteger(actual);
     if (expected === 'number') return typeof actual === 'number' && !Number.isNaN(actual);
-    if (expected === 'object') return typeof actual === 'object' && !Array.isArray(actual);
+    if (expected === 'object') return actual !== null && typeof actual === 'object' && !Array.isArray(actual);
+    if (expected === 'null') return actual === null;
     return typeof actual === expected;
   }
 
-  validate(schema, payload) {
-    this.#lastErrors = [];
-    if (!schema || typeof schema !== 'object') {
-      this.#lastErrors.push({ path: '#', message: 'Schema must be an object' });
-      return { valid: false, errors: [...this.#lastErrors] };
-    }
+  validateNode(schema, value, path) {
+    if (!schema || typeof schema !== 'object') return;
 
-    this.#validateNode(schema, payload, '#');
-    return {
-      valid: this.#lastErrors.length === 0,
-      errors: [...this.#lastErrors]
-    };
-  }
-
-  #validateNode(schema, value, path) {
     if (schema.type && !this.checkTypes(schema.type, value)) {
-      this.#lastErrors.push({
+      const actualType = Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value;
+      this.errors.push({
         path,
-        message: `Expected type ${schema.type}, received ${Array.isArray(value) ? 'array' : typeof value}`
+        message: `Expected type "${schema.type}", received "${actualType}".`,
       });
       return;
     }
 
-    if (schema.enum && Array.isArray(schema.enum)) {
-      if (!schema.enum.includes(value)) {
-        this.#lastErrors.push({
-          path,
-          message: `Value must be one of [${schema.enum.join(', ')}]`
-        });
-      }
+    if (schema.enum && !schema.enum.includes(value)) {
+      this.errors.push({
+        path,
+        message: `Value "${value}" must be one of [${schema.enum.join(', ')}].`,
+      });
     }
 
     if (typeof value === 'number') {
-      if (typeof schema.minimum === 'number' && value < schema.minimum) {
-        this.#lastErrors.push({ path, message: `Value ${value} is less than minimum ${schema.minimum}` });
+      if (schema.minimum !== undefined && value < schema.minimum) {
+        this.errors.push({ path, message: `Value ${value} is below minimum ${schema.minimum}.` });
       }
-      if (typeof schema.maximum === 'number' && value > schema.maximum) {
-        this.#lastErrors.push({ path, message: `Value ${value} is greater than maximum ${schema.maximum}` });
+      if (schema.maximum !== undefined && value > schema.maximum) {
+        this.errors.push({ path, message: `Value ${value} exceeds maximum ${schema.maximum}.` });
       }
     }
 
     if (typeof value === 'string') {
-      if (typeof schema.minLength === 'number' && value.length < schema.minLength) {
-        this.#lastErrors.push({ path, message: `String length ${value.length} is less than minLength ${schema.minLength}` });
-      }
-      if (typeof schema.maxLength === 'number' && value.length > schema.maxLength) {
-        this.#lastErrors.push({ path, message: `String length ${value.length} exceeds maxLength ${schema.maxLength}` });
-      }
-      if (schema.pattern) {
-        const regex = new RegExp(schema.pattern);
-        if (!regex.test(value)) {
-          this.#lastErrors.push({ path, message: `String does not match pattern ${schema.pattern}` });
-        }
+      if (schema.minLength !== undefined && value.length < schema.minLength) {
+        this.errors.push({ path, message: `String length ${value.length} is less than minLength ${schema.minLength}.` });
       }
     }
 
-    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    if (schema.type === 'object' && this.checkTypes('object', value)) {
       if (Array.isArray(schema.required)) {
         for (const reqKey of schema.required) {
-          if (!Object.prototype.hasOwnProperty.call(value, reqKey)) {
-            this.#lastErrors.push({
-              path: `${path}/${reqKey}`,
-              message: `Missing required property: ${reqKey}`
+          if (!(reqKey in value)) {
+            this.errors.push({
+              path: `${path}.${reqKey}`,
+              message: `Missing required property "${reqKey}".`,
             });
           }
         }
       }
 
-      if (schema.properties && typeof schema.properties === 'object') {
-        for (const [propKey, propSchema] of Object.entries(schema.properties)) {
-          if (Object.prototype.hasOwnProperty.call(value, propKey)) {
-            this.#validateNode(propSchema, value[propKey], `${path}/${propKey}`);
+      if (schema.properties) {
+        for (const [key, propSchema] of Object.entries(schema.properties)) {
+          if (key in value) {
+            this.validateNode(propSchema, value[key], `${path}.${key}`);
           }
         }
       }
     }
 
-    if (Array.isArray(value) && schema.items && typeof schema.items === 'object') {
-      value.forEach((item, index) => {
-        this.#validateNode(schema.items, item, `${path}[${index}]`);
-      });
+    if (schema.type === 'array' && Array.isArray(value)) {
+      if (schema.minItems !== undefined && value.length < schema.minItems) {
+        this.errors.push({ path, message: `Array has ${value.length} items; minimum is ${schema.minItems}.` });
+      }
+      if (schema.items) {
+        value.forEach((item, idx) => {
+          this.validateNode(schema.items, item, `${path}[${idx}]`);
+        });
+      }
     }
+  }
+
+  validate(schema, payload) {
+    this.errors = [];
+    this.validateNode(schema, payload, '$');
+    return {
+      valid: this.errors.length === 0,
+      errors: this.formatValidationErrors(),
+    };
   }
 
   formatValidationErrors() {
-    if (this.#lastErrors.length === 0) return 'Validation passed: No errors detected.';
-    return this.#lastErrors.map(e => `[${e.path}] ${e.message}`).join('\n');
+    return this.errors.map((err) => ({
+      path: err.path,
+      message: err.message,
+      formatted: `${err.path}: ${err.message}`,
+    }));
   }
 }
 
-function mount() {
-  const root = document.querySelector('[data-schema-lab]');
-  if (!root) return;
-
-  const validator = new NeurotechInterfaceSchemaValidator();
-  const schemaInput = root.querySelector('#schema-input');
-  const payloadInput = root.querySelector('#payload-input');
-  const reportEl = root.querySelector('#validation-report');
-  const statusBadge = root.querySelector('#validation-status');
-
-  function validate() {
-    try {
-      const schema = JSON.parse(schemaInput.value);
-      const payload = JSON.parse(payloadInput.value);
-
-      const result = validator.validate(schema, payload);
-      if (result.valid) {
-        statusBadge.textContent = 'PASS';
-        statusBadge.className = 'status-pill status-pass';
-        reportEl.textContent = 'Payload strictly matches the JSON schema specification.';
-      } else {
-        statusBadge.textContent = 'FAIL';
-        statusBadge.className = 'status-pill status-fail';
-        reportEl.textContent = validator.formatValidationErrors();
-      }
-    } catch (e) {
-      statusBadge.textContent = 'SYNTAX ERROR';
-      statusBadge.className = 'status-pill status-error';
-      reportEl.textContent = `JSON Parse Error: ${e.message}`;
-    }
-  }
-
-  schemaInput.addEventListener('input', validate);
-  payloadInput.addEventListener('input', validate);
-  validate();
-}
+const SCHEMA_TEMPLATES = {
+  eeg: {
+    label: 'EEG Signal Frame',
+    schema: {
+      type: 'object',
+      required: ['streamId', 'sampleRateHz', 'band', 'calibrated', 'channels'],
+      properties: {
+        streamId: { type: 'string', minLength: 3 },
+        sampleRateHz: { type: 'integer', minimum: 64, maximum: 2048 },
+        band: { type: 'string', enum: ['Delta', 'Theta', 'Alpha', 'Beta', 'Gamma'] },
+        calibrated: { type: 'boolean' },
+        channels: {
+          type: 'array',
+          minItems: 1,
+          items: { type: 'string', minLength: 2 },
+        },
+      },
+    },
+    sample: {
+      streamId: 'BCI-EEG-04',
+      sampleRateHz: 256,
+      band: 'Alpha',
+      calibrated: true,
+      channels: ['Fp1', 'Fp2', 'C3', 'C4', 'O1', 'O2'],
+    },
+  },
+  impedance: {
+    label: 'Electrode Impedance Check',
+    schema: {
+      type: 'object',
+      required: ['sensorId', 'impedanceKOhm', 'status', 'contactGood'],
+      properties: {
+        sensorId: { type: 'string', minLength: 3 },
+        impedanceKOhm: { type: 'number', minimum: 0.1, maximum: 100 },
+        status: { type: 'string', enum: ['Optimal', 'Marginal', 'Disconnected'] },
+        contactGood: { type: 'boolean' },
+      },
+    },
+    sample: {
+      sensorId: 'EL-C3',
+      impedanceKOhm: 4.8,
+      status: 'Optimal',
+      contactGood: true,
+    },
+  },
+  decoder: {
+    label: 'Intent Decoder Output',
+    schema: {
+      type: 'object',
+      required: ['sessionId', 'predictedClass', 'confidence', 'latencyMs'],
+      properties: {
+        sessionId: { type: 'string', minLength: 4 },
+        predictedClass: { type: 'string', enum: ['LeftHand', 'RightHand', 'Rest', 'Blink'] },
+        confidence: { type: 'number', minimum: 0, maximum: 1 },
+        latencyMs: { type: 'number', minimum: 1, maximum: 500 },
+      },
+    },
+    sample: {
+      sessionId: 'SES-9921',
+      predictedClass: 'RightHand',
+      confidence: 0.91,
+      latencyMs: 38.4,
+    },
+  },
+};
 
 if (typeof document !== 'undefined') {
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mount);
-  } else {
-    mount();
-  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const templateSelect = document.getElementById('schema-template');
+    const schemaPreview = document.getElementById('schema-preview');
+    const payloadInput = document.getElementById('payload-input');
+    const badgeEl = document.getElementById('validation-badge');
+    const errorListEl = document.getElementById('error-list');
+    const injectErrBtn = document.getElementById('inject-error-btn');
+
+    if (!templateSelect || !schemaPreview || !payloadInput || !badgeEl || !errorListEl) return;
+
+    const validator = new NeurotechInterfaceSchemaValidator();
+
+    function loadTemplate() {
+      const tpl = SCHEMA_TEMPLATES[templateSelect.value] || SCHEMA_TEMPLATES.eeg;
+      schemaPreview.textContent = JSON.stringify(tpl.schema, null, 2);
+      payloadInput.value = JSON.stringify(tpl.sample, null, 2);
+      runValidation();
+    }
+
+    function runValidation() {
+      const tpl = SCHEMA_TEMPLATES[templateSelect.value] || SCHEMA_TEMPLATES.eeg;
+      try {
+        const parsed = JSON.parse(payloadInput.value);
+        const result = validator.validate(tpl.schema, parsed);
+
+        if (result.valid) {
+          badgeEl.className = 'report-badge is-pass';
+          badgeEl.textContent = 'VALID PAYLOAD (0 ERRORS)';
+          errorListEl.innerHTML = '<li class="callout-pass">All schema type checks, bounds, and required fields passed.</li>';
+        } else {
+          badgeEl.className = 'report-badge is-fail';
+          badgeEl.textContent = `FAILED (${result.errors.length} ERROR${result.errors.length > 1 ? 'S' : ''})`;
+          errorListEl.innerHTML = result.errors
+            .map(
+              (err) => `
+              <li class="callout-error">
+                <span class="err-path">${escapeHtml(err.path)}</span>
+                <span class="err-msg">${escapeHtml(err.message)}</span>
+              </li>`
+            )
+            .join('');
+        }
+      } catch (err) {
+        badgeEl.className = 'report-badge is-fail';
+        badgeEl.textContent = 'SYNTAX ERROR';
+        errorListEl.innerHTML = `
+          <li class="callout-error">
+            <span class="err-path">JSON.parse</span>
+            <span class="err-msg">${escapeHtml(err.message)}</span>
+          </li>`;
+      }
+    }
+
+    templateSelect.addEventListener('change', loadTemplate);
+    payloadInput.addEventListener('input', runValidation);
+
+    injectErrBtn?.addEventListener('click', () => {
+      payloadInput.value = JSON.stringify({ streamId: 'B1', sampleRateHz: '256', band: 'Ultrasonic', calibrated: 'yes', channels: [] }, null, 2);
+      runValidation();
+    });
+
+    loadTemplate();
+  });
 }
