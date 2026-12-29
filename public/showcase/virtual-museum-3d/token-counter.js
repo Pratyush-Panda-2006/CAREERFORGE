@@ -8,36 +8,27 @@ function escapeHtml(value) {
 }
 
 export class VirtualMuseum3dTokenAnalyzer {
-    constructor(warningThreshold = 64, dangerThreshold = 128) {
-        this.warningThreshold = warningThreshold;
-        this.dangerThreshold = dangerThreshold;
-    }
-
     tokenize(text = '') {
-        const input = String(text);
-        if (!input) return [];
-
-        const rawChunks = input.match(/\s+|[A-Za-z0-9]+|[^\sA-Za-z0-9]/g) || [];
-        const tokens = [];
-
-        for (const chunk of rawChunks) {
-            if (/^\s+$/.test(chunk)) {
-                continue;
-            }
-            if (/^[A-Za-z0-9]+$/.test(chunk) && chunk.length > 5) {
-                for (let i = 0; i < chunk.length; i += 4) {
-                    tokens.push(chunk.slice(i, i + 4));
-                }
-            } else {
-                tokens.push(chunk);
-            }
-        }
-
-        return tokens;
+        const str = String(text);
+        if (!str) return [];
+        return str.match(/[A-Za-z0-9]+|[^\sA-Za-z0-9]|\s+/g) || [];
     }
 
     estimateTokens(text = '') {
-        return this.tokenize(text).length;
+        const str = String(text);
+        if (!str.trim()) return 0;
+
+        const rawChunks = this.tokenize(str);
+        let count = 0;
+        for (const chunk of rawChunks) {
+            if (/^\s+$/.test(chunk)) continue;
+            if (/^[A-Za-z0-9]+$/.test(chunk)) {
+                count += Math.max(1, Math.ceil(chunk.length / 4));
+            } else {
+                count += 1;
+            }
+        }
+        return count;
     }
 
     getWordCount(text = '') {
@@ -49,70 +40,68 @@ export class VirtualMuseum3dTokenAnalyzer {
     calculateByteSize(text = '') {
         return new TextEncoder().encode(String(text)).length;
     }
-
-    getThresholdStatus(tokenCount) {
-        if (tokenCount >= this.dangerThreshold) return 'danger';
-        if (tokenCount >= this.warningThreshold) return 'warning';
-        return 'normal';
-    }
 }
 
 if (typeof document !== 'undefined') {
     document.addEventListener('DOMContentLoaded', () => {
-        const editorEl = document.getElementById('token-editor');
+        const inputEl = document.getElementById('token-input');
         const tokensEl = document.getElementById('metric-tokens');
         const wordsEl = document.getElementById('metric-words');
         const charsEl = document.getElementById('metric-chars');
         const bytesEl = document.getElementById('metric-bytes');
-        const tokenCardEl = document.getElementById('token-metric-card');
-        const thresholdBadgeEl = document.getElementById('threshold-badge');
-        const pillContainerEl = document.getElementById('token-pill-view');
+        const tokensCardEl = document.getElementById('tokens-card');
+        const limitSelectEl = document.getElementById('context-limit');
+        const thresholdBannerEl = document.getElementById('threshold-banner');
+        const pillsEl = document.getElementById('token-pills');
 
-        if (!editorEl || !pillContainerEl) return;
+        if (!inputEl || !tokensEl || !pillsEl) return;
 
-        const analyzer = new VirtualMuseum3dTokenAnalyzer(64, 128);
+        const analyzer = new VirtualMuseum3dTokenAnalyzer();
 
         function render() {
-            const text = editorEl.value;
-            const tokens = analyzer.tokenize(text);
-            const tokenCount = analyzer.estimateTokens(text);
-            const wordCount = analyzer.getWordCount(text);
-            const charCount = text.length;
-            const byteCount = analyzer.calculateByteSize(text);
-            const status = analyzer.getThresholdStatus(tokenCount);
+            const text = inputEl.value;
+            const tokens = analyzer.estimateTokens(text);
+            const words = analyzer.getWordCount(text);
+            const chars = text.length;
+            const bytes = analyzer.calculateByteSize(text);
+            const limit = Math.max(1, Number(limitSelectEl?.value || 512));
 
-            if (tokensEl) tokensEl.textContent = String(tokenCount);
-            if (wordsEl) wordsEl.textContent = String(wordCount);
-            if (charsEl) charsEl.textContent = String(charCount);
-            if (bytesEl) bytesEl.textContent = `${byteCount} B`;
+            tokensEl.textContent = tokens.toLocaleString();
+            if (wordsEl) wordsEl.textContent = words.toLocaleString();
+            if (charsEl) charsEl.textContent = chars.toLocaleString();
+            if (bytesEl) bytesEl.textContent = bytes.toLocaleString();
 
-            if (tokenCardEl) {
-                tokenCardEl.dataset.status = status;
-            }
-            if (thresholdBadgeEl) {
-                thresholdBadgeEl.dataset.status = status;
-                thresholdBadgeEl.textContent =
-                    status === 'danger'
-                        ? 'Limit Exceeded (128+)'
-                        : status === 'warning'
-                            ? 'Approaching Limit (64+)'
-                            : 'Within Budget';
+            const ratio = tokens / limit;
+            let statusClass = 'is-safe';
+            let statusText = `Healthy budget: ${tokens} / ${limit} tokens (${Math.round(ratio * 100)}%)`;
+
+            if (ratio >= 1) {
+                statusClass = 'is-danger';
+                statusText = `Limit exceeded: ${tokens} / ${limit} tokens (${Math.round(ratio * 100)}%)`;
+            } else if (ratio >= 0.75) {
+                statusClass = 'is-warning';
+                statusText = `Approaching limit: ${tokens} / ${limit} tokens (${Math.round(ratio * 100)}%)`;
             }
 
-            if (tokens.length === 0) {
-                pillContainerEl.innerHTML = '<p class="empty-tokens">Start typing museum audio-guide text to inspect tokens.</p>';
-                return;
+            if (tokensCardEl) {
+                tokensCardEl.className = `metric-card ${statusClass}`;
+            }
+            if (thresholdBannerEl) {
+                thresholdBannerEl.className = `threshold-banner ${statusClass}`;
+                thresholdBannerEl.textContent = statusText;
             }
 
-            pillContainerEl.innerHTML = tokens
-                .map(
-                    (tok, idx) =>
-                        `<span class="token-pill token-pill--alt-${idx % 4}">${escapeHtml(tok)}</span>`
-                )
-                .join('');
+            const chunks = analyzer.tokenize(text).filter((c) => !/^\s+$/.test(c));
+            pillsEl.innerHTML = chunks.length
+                ? chunks
+                    .slice(0, 250)
+                    .map((tok, idx) => `<span class="token-badge alt-${idx % 4}">${escapeHtml(tok)}</span>`)
+                    .join('')
+                : '<span class="token-empty">Type or paste exhibit narration text above to inspect tokens.</span>';
         }
 
-        editorEl.addEventListener('input', render);
+        inputEl.addEventListener('input', render);
+        limitSelectEl?.addEventListener('change', render);
         render();
     });
 }
