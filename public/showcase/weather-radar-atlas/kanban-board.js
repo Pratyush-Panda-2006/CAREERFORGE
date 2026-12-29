@@ -1,190 +1,185 @@
+const STORAGE_KEY = 'weather_radar_atlas_kanban_v1';
+const VALID_COLUMNS = ['backlog', 'in-progress', 'testing', 'done'];
+const VALID_PRIORITIES = ['high', 'medium', 'low'];
+
+const DEFAULT_TASKS = [
+  { id: 'wx-101', title: 'Calibrate Doppler reflectivity sweep', priority: 'high', column: 'backlog' },
+  { id: 'wx-102', title: 'Ingest GOES-18 IR tile stream', priority: 'medium', column: 'in-progress' },
+  { id: 'wx-103', title: 'Validate storm cell track polygon', priority: 'high', column: 'testing' },
+  { id: 'wx-104', title: 'Archive regional rainfall totals', priority: 'low', column: 'done' },
+];
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&')
+    .replaceAll('<', '<')
+    .replaceAll('>', '>')
+    .replaceAll('"', '"')
+    .replaceAll("'", ''');
+}
+
 export class WeatherRadarAtlasKanbanBoard {
-  #tasks = [];
-  #storageKey = 'weather-radar-atlas-kanban';
-  #validColumns = ['backlog', 'in-progress', 'review', 'done'];
-  #validPriorities = ['low', 'medium', 'high', 'critical'];
-
-  constructor(storageKey = 'weather-radar-atlas-kanban') {
-    this.#storageKey = storageKey;
-    this.#loadBoardState();
+  constructor(initialTasks = DEFAULT_TASKS) {
+    this.columns = VALID_COLUMNS;
+    this.tasks = this.loadBoardState() || initialTasks.map((t) => ({ ...t }));
   }
 
-  #loadBoardState() {
-    if (typeof localStorage !== 'undefined') {
-      try {
-        const stored = localStorage.getItem(this.#storageKey);
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed)) {
-            this.#tasks = parsed.filter(t => t && t.id && t.title);
-            return;
-          }
-        }
-      } catch {
-        // Fallback
-      }
+  loadBoardState() {
+    if (typeof localStorage === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
     }
-    if (this.#tasks.length === 0) {
-      this.#tasks = [
-        { id: 'task-1', title: 'System Architecture Review', priority: 'high', column: 'backlog', createdAt: Date.now() - 3600000 },
-        { id: 'task-2', title: 'Implement Core Data Pipe', priority: 'critical', column: 'in-progress', createdAt: Date.now() - 7200000 },
-        { id: 'task-3', title: 'UI Accessibility Audit', priority: 'medium', column: 'review', createdAt: Date.now() - 10800000 },
-        { id: 'task-4', title: 'Deploy Staging Environment', priority: 'low', column: 'done', createdAt: Date.now() - 86400000 }
-      ];
-    }
-  }
-
-  addTask(title, priority = 'medium', column = 'backlog') {
-    if (!title || typeof title !== 'string' || !title.trim()) {
-      throw new Error('Task title cannot be empty');
-    }
-    const cleanPriority = this.#validPriorities.includes(priority) ? priority : 'medium';
-    const cleanColumn = this.#validColumns.includes(column) ? column : 'backlog';
-
-    const newTask = {
-      id: `task-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      title: title.trim(),
-      priority: cleanPriority,
-      column: cleanColumn,
-      createdAt: Date.now()
-    };
-
-    this.#tasks.push(newTask);
-    this.saveBoardState();
-    return structuredClone(newTask);
-  }
-
-  moveTask(taskId, targetColumn) {
-    if (!this.#validColumns.includes(targetColumn)) {
-      throw new Error(`Invalid target column: ${targetColumn}`);
-    }
-    const task = this.#tasks.find(t => t.id === taskId);
-    if (!task) {
-      throw new Error(`Task not found with ID: ${taskId}`);
-    }
-    task.column = targetColumn;
-    this.saveBoardState();
-    return structuredClone(task);
   }
 
   saveBoardState() {
+    const serialized = JSON.stringify(this.tasks);
     if (typeof localStorage !== 'undefined') {
       try {
-        localStorage.setItem(this.#storageKey, JSON.stringify(this.#tasks));
+        localStorage.setItem(STORAGE_KEY, serialized);
       } catch {
-        // Storage quota
+        return serialized;
       }
     }
-    return this.getBoardState();
+    return serialized;
   }
 
-  getBoardState() {
-    return structuredClone(this.#tasks);
+  addTask(title, priority = 'medium', column = 'backlog') {
+    const cleanTitle = String(title || '').trim();
+    if (!cleanTitle) throw new Error('Task title cannot be empty.');
+
+    const normalizedPriority = VALID_PRIORITIES.includes(String(priority).toLowerCase())
+      ? String(priority).toLowerCase()
+      : 'medium';
+    const normalizedColumn = VALID_COLUMNS.includes(column) ? column : 'backlog';
+
+    const task = {
+      id: `wx-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      title: cleanTitle,
+      priority: normalizedPriority,
+      column: normalizedColumn,
+    };
+
+    this.tasks.push(task);
+    this.saveBoardState();
+    return task;
+  }
+
+  moveTask(taskId, targetColumn) {
+    if (!VALID_COLUMNS.includes(targetColumn)) {
+      throw new Error(`Invalid target column "${targetColumn}".`);
+    }
+    const task = this.tasks.find((t) => t.id === taskId);
+    if (!task) return null;
+    task.column = targetColumn;
+    this.saveBoardState();
+    return task;
   }
 
   getTasksByColumn(column) {
-    return this.#tasks.filter(t => t.column === column).map(t => structuredClone(t));
+    return this.tasks.filter((t) => t.column === column);
   }
-
-  clearBoard() {
-    this.#tasks = [];
-    this.saveBoardState();
-  }
-}
-
-function mount() {
-  const root = document.querySelector('[data-kanban-lab]');
-  if (!root) return;
-
-  const board = new WeatherRadarAtlasKanbanBoard();
-  const taskInput = root.querySelector('#new-task-title');
-  const prioritySelect = root.querySelector('#new-task-priority');
-  const addBtn = root.querySelector('#add-task-btn');
-
-  function render() {
-    ['backlog', 'in-progress', 'review', 'done'].forEach(col => {
-      const colEl = root.querySelector(`[data-col="${col}"]`);
-      if (!colEl) return;
-      colEl.innerHTML = '';
-      const tasks = board.getTasksByColumn(col);
-      tasks.forEach(t => {
-        const card = document.createElement('div');
-        card.className = 'kanban-card';
-        card.draggable = true;
-        card.dataset.id = t.id;
-        card.innerHTML = `
-          <div class="card-title">${t.title}</div>
-          <div class="card-footer">
-            <span class="prio-tag prio-${t.priority}">${t.priority}</span>
-            <div class="move-actions">
-              ${col !== 'backlog' ? '<button class="btn-prev">←</button>' : ''}
-              ${col !== 'done' ? '<button class="btn-next">→</button>' : ''}
-            </div>
-          </div>
-        `;
-
-        card.addEventListener('dragstart', (e) => {
-          e.dataTransfer.setData('text/plain', t.id);
-        });
-
-        const prevBtn = card.querySelector('.btn-prev');
-        if (prevBtn) {
-          prevBtn.addEventListener('click', () => {
-            const cols = ['backlog', 'in-progress', 'review', 'done'];
-            const idx = cols.indexOf(col);
-            if (idx > 0) {
-              board.moveTask(t.id, cols[idx - 1]);
-              render();
-            }
-          });
-        }
-
-        const nextBtn = card.querySelector('.btn-next');
-        if (nextBtn) {
-          nextBtn.addEventListener('click', () => {
-            const cols = ['backlog', 'in-progress', 'review', 'done'];
-            const idx = cols.indexOf(col);
-            if (idx < cols.length - 1) {
-              board.moveTask(t.id, cols[idx + 1]);
-              render();
-            }
-          });
-        }
-
-        colEl.appendChild(card);
-      });
-    });
-  }
-
-  root.querySelectorAll('.kanban-column-body').forEach(colBody => {
-    colBody.addEventListener('dragover', (e) => e.preventDefault());
-    colBody.addEventListener('drop', (e) => {
-      e.preventDefault();
-      const taskId = e.dataTransfer.getData('text/plain');
-      const targetCol = colBody.dataset.col;
-      if (taskId && targetCol) {
-        board.moveTask(taskId, targetCol);
-        render();
-      }
-    });
-  });
-
-  addBtn.addEventListener('click', () => {
-    const title = taskInput.value.trim();
-    if (title) {
-      board.addTask(title, prioritySelect.value);
-      taskInput.value = '';
-      render();
-    }
-  });
-
-  render();
 }
 
 if (typeof document !== 'undefined') {
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mount);
-  } else {
-    mount();
-  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const boardEl = document.getElementById('kanban-board');
+    const openModalBtn = document.getElementById('open-task-modal-btn');
+    const closeModalBtn = document.getElementById('close-task-modal-btn');
+    const cancelModalBtn = document.getElementById('cancel-task-modal-btn');
+    const modalEl = document.getElementById('task-modal');
+    const formEl = document.getElementById('new-task-form');
+    const titleInput = document.getElementById('task-title-input');
+    const prioritySelect = document.getElementById('task-priority-select');
+    const columnSelect = document.getElementById('task-column-select');
+    const totalCountEl = document.getElementById('total-tasks-badge');
+
+    if (!boardEl || !modalEl || !formEl) return;
+
+    const board = new WeatherRadarAtlasKanbanBoard();
+    let draggedTaskId = null;
+
+    function toggleModal(show) {
+      modalEl.classList.toggle('is-open', show);
+      if (show) titleInput?.focus();
+    }
+
+    function render() {
+      if (totalCountEl) {
+        totalCountEl.textContent = `${board.tasks.length} Active Tasks`;
+      }
+
+      board.columns.forEach((colKey) => {
+        const laneBody = boardEl.querySelector(`[data-column-body="${colKey}"]`);
+        const laneCount = boardEl.querySelector(`[data-column-count="${colKey}"]`);
+        if (!laneBody) return;
+
+        const items = board.getTasksByColumn(colKey);
+        if (laneCount) laneCount.textContent = String(items.length);
+
+        laneBody.innerHTML = items
+          .map(
+            (task) => `
+            <article class="task-card" draggable="true" data-task-id="${escapeHtml(task.id)}">
+              <div class="task-card-top">
+                <span class="priority-tag is-${escapeHtml(task.priority)}">${escapeHtml(task.priority)}</span>
+                <span class="task-id">${escapeHtml(task.id.slice(0, 8))}</span>
+              </div>
+              <p class="task-title">${escapeHtml(task.title)}</p>
+            </article>`
+          )
+          .join('');
+      });
+
+      boardEl.querySelectorAll('.task-card').forEach((card) => {
+        card.addEventListener('dragstart', () => {
+          draggedTaskId = card.dataset.taskId;
+          card.classList.add('is-dragging');
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('is-dragging');
+          draggedTaskId = null;
+          boardEl.querySelectorAll('.kanban-column').forEach((col) => col.classList.remove('is-drag-over'));
+        });
+      });
+    }
+
+    boardEl.querySelectorAll('.kanban-column').forEach((columnEl) => {
+      const colKey = columnEl.dataset.column;
+      columnEl.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        columnEl.classList.add('is-drag-over');
+      });
+      columnEl.addEventListener('dragleave', () => {
+        columnEl.classList.remove('is-drag-over');
+      });
+      columnEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        columnEl.classList.remove('is-drag-over');
+        if (!draggedTaskId || !colKey) return;
+        board.moveTask(draggedTaskId, colKey);
+        render();
+      });
+    });
+
+    openModalBtn?.addEventListener('click', () => toggleModal(true));
+    closeModalBtn?.addEventListener('click', () => toggleModal(false));
+    cancelModalBtn?.addEventListener('click', () => toggleModal(false));
+
+    formEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = titleInput?.value.trim();
+      if (!title) return;
+      board.addTask(title, prioritySelect?.value || 'medium', columnSelect?.value || 'backlog');
+      formEl.reset();
+      toggleModal(false);
+      render();
+    });
+
+    render();
+  });
 }
