@@ -1,261 +1,220 @@
-const formatMs = (ms) => {
-    const safe = Math.max(0, Math.floor(ms));
-    const hours = Math.floor(safe / 3600000);
-    const minutes = Math.floor((safe % 3600000) / 60000);
-    const seconds = Math.floor((safe % 60000) / 1000);
-    const centiseconds = Math.floor((safe % 1000) / 10);
-
-    const hh = String(hours).padStart(2, '0');
-    const mm = String(minutes).padStart(2, '0');
-    const ss = String(seconds).padStart(2, '0');
-    const cs = String(centiseconds).padStart(2, '0');
-    return hours > 0 ? `${hh}:${mm}:${ss}.${cs}` : `${mm}:${ss}.${cs}`;
-};
-
-const getMonotonicNow = () => (
-    typeof performance !== 'undefined' && typeof performance.now === 'function'
-        ? performance.now()
-        : Date.now()
-);
-
 export class VrMetaverseHubLapStopwatch {
-    constructor(nowFn = getMonotonicNow) {
-        this.nowFn = nowFn;
-        this.running = false;
-        this.startedAt = 0;
-        this.accumulatedMs = 0;
-        this.lastLapElapsedMs = 0;
-        this.laps = [];
+  constructor() {
+    this.running = false;
+    this.startTime = 0;
+    this.elapsed = 0;
+    this.laps = [];
+  }
+
+  start() {
+    if (!this.running) {
+      this.running = true;
+      this.startTime = performance.now() - this.elapsed;
     }
+  }
 
-    getElapsedMs() {
-        if (!this.running) {
-            return this.accumulatedMs;
-        }
-        return this.accumulatedMs + Math.max(0, this.nowFn() - this.startedAt);
+  pause() {
+    if (this.running) {
+      this.elapsed = performance.now() - this.startTime;
+      this.running = false;
     }
+  }
 
-    start() {
-        if (this.running) {
-            return false;
-        }
-        this.startedAt = this.nowFn();
-        this.running = true;
-        return true;
+  getElapsed() {
+    return this.running ? performance.now() - this.startTime : this.elapsed;
+  }
+
+  recordLap() {
+    const total = this.getElapsed();
+    const prevLap = this.laps.length ? this.laps[this.laps.length - 1] : null;
+    const prevTotal = prevLap ? prevLap.total : 0;
+    const split = total - prevTotal;
+    const delta = prevLap ? split - prevLap.split : 0;
+    const lap = {
+      index: this.laps.length + 1,
+      split,
+      delta,
+      total,
+    };
+    this.laps.push(lap);
+    return lap;
+  }
+
+  reset() {
+    this.running = false;
+    this.startTime = 0;
+    this.elapsed = 0;
+    this.laps = [];
+  }
+
+  getLapStats() {
+    if (this.laps.length === 0) {
+      return { fastest: null, slowest: null, average: null, count: 0 };
     }
+    const splits = this.laps.map((l) => l.split);
+    const sum = splits.reduce((acc, v) => acc + v, 0);
+    return {
+      fastest: Math.min(...splits),
+      slowest: Math.max(...splits),
+      average: sum / splits.length,
+      count: splits.length,
+    };
+  }
 
-    pause() {
-        if (!this.running) {
-            return false;
-        }
-        this.accumulatedMs = this.getElapsedMs();
-        this.startedAt = 0;
-        this.running = false;
-        return true;
-    }
+  exportJSON() {
+    return JSON.stringify({ stats: this.getLapStats(), laps: this.laps }, null, 2);
+  }
 
-    recordLap() {
-        const totalMs = this.getElapsedMs();
-        if (totalMs <= 0 && this.laps.length === 0) {
-            return null;
-        }
-        const splitMs = Math.max(0, totalMs - this.lastLapElapsedMs);
-        this.lastLapElapsedMs = totalMs;
-
-        const lap = {
-            index: this.laps.length + 1,
-            splitMs,
-            totalMs
-        };
-        this.laps.push(lap);
-        return lap;
-    }
-
-    reset() {
-        this.running = false;
-        this.startedAt = 0;
-        this.accumulatedMs = 0;
-        this.lastLapElapsedMs = 0;
-        this.laps = [];
-    }
-
-    getLapStats() {
-        if (!this.laps.length) {
-            return {
-                count: 0,
-                fastestIndex: null,
-                slowestIndex: null,
-                fastestMs: null,
-                slowestMs: null,
-                averageMs: null
-            };
-        }
-
-        let fastest = this.laps[0];
-        let slowest = this.laps[0];
-        let sum = 0;
-
-        for (const lap of this.laps) {
-            sum += lap.splitMs;
-            if (lap.splitMs < fastest.splitMs) fastest = lap;
-            if (lap.splitMs > slowest.splitMs) slowest = lap;
-        }
-
-        const distinct = this.laps.length > 1 && fastest.splitMs !== slowest.splitMs;
-
-        return {
-            count: this.laps.length,
-            fastestIndex: distinct ? fastest.index : null,
-            slowestIndex: distinct ? slowest.index : null,
-            fastestMs: fastest.splitMs,
-            slowestMs: slowest.splitMs,
-            averageMs: Math.round(sum / this.laps.length)
-        };
-    }
+  exportCSV() {
+    const header = 'lap,split_ms,delta_ms,total_ms';
+    const rows = this.laps.map(
+      (l) => `${l.index},${l.split.toFixed(2)},${l.delta.toFixed(2)},${l.total.toFixed(2)}`
+    );
+    return [header, ...rows].join('\n');
+  }
 }
 
+const formatMs = (ms) => {
+  const safe = Math.max(0, ms);
+  const totalSec = Math.floor(safe / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  const millis = Math.floor(safe % 1000);
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(millis).padStart(3, '0')}`;
+};
+
 if (typeof document !== 'undefined') {
-    const stopwatch = new VrMetaverseHubLapStopwatch();
+  const sw = new VrMetaverseHubLapStopwatch();
+  const readoutEl = document.getElementById('sw-readout');
+  const statsEl = document.getElementById('sw-stats');
+  const bodyEl = document.getElementById('sw-laps');
+  const statusEl = document.getElementById('sw-status');
+  const startBtn = document.getElementById('sw-start');
+  const pauseBtn = document.getElementById('sw-pause');
+  const lapBtn = document.getElementById('sw-lap');
+  const resetBtn = document.getElementById('sw-reset');
+  const csvBtn = document.getElementById('sw-export-csv');
+  const jsonBtn = document.getElementById('sw-export-json');
 
-    const timerDisplay = document.getElementById('timer-display');
-    const lapPreview = document.getElementById('current-lap-display');
-    const stateBadge = document.getElementById('timer-state-badge');
-    const startBtn = document.getElementById('start-btn');
-    const pauseBtn = document.getElementById('pause-btn');
-    const lapBtn = document.getElementById('lap-btn');
-    const resetBtn = document.getElementById('reset-btn');
-    const lapCountEl = document.getElementById('stat-lap-count');
-    const fastestEl = document.getElementById('stat-fastest');
-    const slowestEl = document.getElementById('stat-slowest');
-    const avgEl = document.getElementById('stat-average');
-    const lapTableBody = document.getElementById('lap-table-body');
+  let rafId = null;
 
-    let rafId = null;
+  const updateControls = () => {
+    startBtn.disabled = sw.running;
+    pauseBtn.disabled = !sw.running;
+    lapBtn.disabled = !sw.running && sw.getElapsed() === 0;
+    const hasLaps = sw.laps.length > 0;
+    csvBtn.disabled = !hasLaps;
+    jsonBtn.disabled = !hasLaps;
+  };
 
-    const updateControls = () => {
-        startBtn.disabled = stopwatch.running;
-        pauseBtn.disabled = !stopwatch.running;
-        lapBtn.disabled = !stopwatch.running && stopwatch.getElapsedMs() === 0;
-        resetBtn.disabled = stopwatch.getElapsedMs() === 0 && stopwatch.laps.length === 0;
+  const renderLaps = () => {
+    const stats = sw.getLapStats();
+    statsEl.textContent = stats.count
+      ? `Laps: ${stats.count} · Avg: ${formatMs(stats.average)} · Fastest: ${formatMs(stats.fastest)} · Slowest: ${formatMs(stats.slowest)}`
+      : 'No laps recorded yet.';
 
-        if (stopwatch.running) {
-            stateBadge.textContent = 'RUNNING';
-            stateBadge.className = 'state-pill is-running';
-        } else if (stopwatch.getElapsedMs() > 0) {
-            stateBadge.textContent = 'PAUSED';
-            stateBadge.className = 'state-pill is-paused';
+    const rows = sw.laps
+      .slice()
+      .reverse()
+      .map((lap) => {
+        const tr = document.createElement('tr');
+
+        const tdIdx = document.createElement('td');
+        tdIdx.textContent = `#${lap.index}`;
+
+        const tdSplit = document.createElement('td');
+        tdSplit.textContent = formatMs(lap.split);
+
+        const tdDelta = document.createElement('td');
+        if (lap.index === 1) {
+          tdDelta.textContent = '—';
         } else {
-            stateBadge.textContent = 'READY';
-            stateBadge.className = 'state-pill is-ready';
-        }
-    };
-
-    const renderFrame = () => {
-        const total = stopwatch.getElapsedMs();
-        const currentSplit = Math.max(0, total - stopwatch.lastLapElapsedMs);
-        timerDisplay.textContent = formatMs(total);
-        lapPreview.textContent = `Current lap: ${formatMs(currentSplit)}`;
-        if (stopwatch.running) {
-            rafId = requestAnimationFrame(renderFrame);
-        }
-    };
-
-    const renderLaps = () => {
-        const stats = stopwatch.getLapStats();
-        lapCountEl.textContent = String(stats.count);
-        fastestEl.textContent = stats.fastestMs !== null ? formatMs(stats.fastestMs) : '—';
-        slowestEl.textContent = stats.slowestMs !== null ? formatMs(stats.slowestMs) : '—';
-        avgEl.textContent = stats.averageMs !== null ? formatMs(stats.averageMs) : '—';
-
-        lapTableBody.innerHTML = '';
-
-        if (!stopwatch.laps.length) {
-            const tr = document.createElement('tr');
-            const td = document.createElement('td');
-            td.colSpan = 4;
-            td.className = 'empty-row';
-            td.textContent = 'Start the timer and press Lap to record split intervals.';
-            tr.appendChild(td);
-            lapTableBody.appendChild(tr);
-            return;
+          const sign = lap.delta >= 0 ? '+' : '-';
+          tdDelta.textContent = `${sign}${formatMs(Math.abs(lap.delta))}`;
+          tdDelta.className = lap.delta <= 0 ? 'delta-fast' : 'delta-slow';
         }
 
-        const ordered = [...stopwatch.laps].reverse();
-        ordered.forEach((lap) => {
-            const tr = document.createElement('tr');
+        const tdTotal = document.createElement('td');
+        tdTotal.textContent = formatMs(lap.total);
 
-            const indexTd = document.createElement('td');
-            indexTd.className = 'mono-num';
-            indexTd.textContent = `Lap ${String(lap.index).padStart(2, '0')}`;
-
-            const splitTd = document.createElement('td');
-            splitTd.className = 'mono-num split-cell';
-            splitTd.textContent = formatMs(lap.splitMs);
-
-            const totalTd = document.createElement('td');
-            totalTd.className = 'mono-num total-cell';
-            totalTd.textContent = formatMs(lap.totalMs);
-
-            const badgeTd = document.createElement('td');
-            if (lap.index === stats.fastestIndex) {
-                const badge = document.createElement('span');
-                badge.className = 'lap-badge is-fastest';
-                badge.textContent = 'Fastest';
-                badgeTd.appendChild(badge);
-            } else if (lap.index === stats.slowestIndex) {
-                const badge = document.createElement('span');
-                badge.className = 'lap-badge is-slowest';
-                badge.textContent = 'Slowest';
-                badgeTd.appendChild(badge);
-            } else {
-                const dash = document.createElement('span');
-                dash.className = 'muted-dash';
-                dash.textContent = '—';
-                badgeTd.appendChild(dash);
-            }
-
-            tr.append(indexTd, splitTd, totalTd, badgeTd);
-            lapTableBody.appendChild(tr);
-        });
-    };
-
-    startBtn.addEventListener('click', () => {
-        if (stopwatch.start()) {
-            updateControls();
-            renderFrame();
+        const tdTag = document.createElement('td');
+        if (stats.count >= 2 && lap.split === stats.fastest) {
+          const b = document.createElement('span');
+          b.className = 'lap-badge fastest';
+          b.textContent = 'Fastest';
+          tdTag.appendChild(b);
+        } else if (stats.count >= 2 && lap.split === stats.slowest) {
+          const b = document.createElement('span');
+          b.className = 'lap-badge slowest';
+          b.textContent = 'Slowest';
+          tdTag.appendChild(b);
         }
-    });
 
-    pauseBtn.addEventListener('click', () => {
-        if (stopwatch.pause()) {
-            if (rafId !== null) {
-                cancelAnimationFrame(rafId);
-                rafId = null;
-            }
-            updateControls();
-            renderFrame();
-        }
-    });
+        tr.append(tdIdx, tdSplit, tdDelta, tdTotal, tdTag);
+        return tr;
+      });
 
-    lapBtn.addEventListener('click', () => {
-        if (stopwatch.recordLap()) {
-            renderLaps();
-            updateControls();
-        }
-    });
-
-    resetBtn.addEventListener('click', () => {
-        if (rafId !== null) {
-            cancelAnimationFrame(rafId);
-            rafId = null;
-        }
-        stopwatch.reset();
-        renderFrame();
-        renderLaps();
-        updateControls();
-    });
-
-    renderFrame();
-    renderLaps();
+    bodyEl.replaceChildren(...rows);
     updateControls();
+  };
+
+  const tick = () => {
+    readoutEl.textContent = formatMs(sw.getElapsed());
+    if (sw.running) {
+      rafId = requestAnimationFrame(tick);
+    }
+  };
+
+  const triggerDownload = (content, filename, mime) => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  startBtn.addEventListener('click', () => {
+    sw.start();
+    statusEl.textContent = 'Timer running.';
+    updateControls();
+    tick();
+  });
+
+  pauseBtn.addEventListener('click', () => {
+    sw.pause();
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    readoutEl.textContent = formatMs(sw.getElapsed());
+    statusEl.textContent = 'Timer paused.';
+    updateControls();
+  });
+
+  lapBtn.addEventListener('click', () => {
+    const lap = sw.recordLap();
+    statusEl.textContent = `Recorded lap #${lap.index} (${formatMs(lap.split)}).`;
+    renderLaps();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    sw.reset();
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    readoutEl.textContent = formatMs(0);
+    statusEl.textContent = 'Stopwatch reset.';
+    renderLaps();
+  });
+
+  csvBtn.addEventListener('click', () => {
+    triggerDownload(sw.exportCSV(), 'vr-metaverse-laps.csv', 'text/csv;charset=utf-8');
+    statusEl.textContent = 'Exported laps as CSV.';
+  });
+
+  jsonBtn.addEventListener('click', () => {
+    triggerDownload(sw.exportJSON(), 'vr-metaverse-laps.json', 'application/json;charset=utf-8');
+    statusEl.textContent = 'Exported laps as JSON.';
+  });
+
+  renderLaps();
 }
