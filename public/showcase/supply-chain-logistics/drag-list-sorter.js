@@ -1,251 +1,264 @@
 const DEFAULT_ITEMS = [
-    { id: 'leg-01', label: 'Port Loading & Manifest Seal', tag: 'Origin' },
-    { id: 'leg-02', label: 'Customs Pre-Clearance Filing', tag: 'Compliance' },
-    { id: 'leg-03', label: 'Ocean Container Transit', tag: 'Freight' },
-    { id: 'leg-04', label: 'Destination Terminal Unloading', tag: 'Hub' },
-    { id: 'leg-05', label: 'Last-Mile Distribution Dispatch', tag: 'Delivery' }
+  'Port Manifest Verification',
+  'Customs Clearance Filing',
+  'Cold-Chain Sensor Audit',
+  'Rail Transfer Allocation',
+  'Last-Mile Carrier Handoff',
 ];
 
+const STORAGE_KEY = 'supply-chain-logistics:drag-list-order';
+
 export class SupplyChainLogisticsSortableList {
-    constructor(initialItems = DEFAULT_ITEMS, container = null, onChange = null) {
-        this.items = initialItems.map((item) => ({ ...item }));
-        this.container = container;
-        this.onChange = typeof onChange === 'function' ? onChange : null;
-        this.draggedIndex = null;
-        this.bound = false;
+  constructor(items = DEFAULT_ITEMS, storageKey = STORAGE_KEY) {
+    this.defaultItems = [...items];
+    this.storageKey = storageKey;
+    this.items = this.#loadOrder() || [...items];
+    this.dragSourceIdx = null;
+  }
+
+  #loadOrder() {
+    try {
+      if (typeof localStorage === 'undefined') return null;
+      const raw = localStorage.getItem(this.storageKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed.map(String) : null;
+    } catch {
+      return null;
     }
+  }
 
-    moveItem(fromIdx, toIdx) {
-        const length = this.items.length;
-        if (
-            !Number.isInteger(fromIdx) ||
-            !Number.isInteger(toIdx) ||
-            fromIdx < 0 ||
-            fromIdx >= length ||
-            toIdx < 0 ||
-            toIdx >= length ||
-            fromIdx === toIdx
-        ) {
-            return this.getOrder();
-        }
-
-        const [moved] = this.items.splice(fromIdx, 1);
-        this.items.splice(toIdx, 0, moved);
-
-        if (this.onChange) {
-            this.onChange(this.getOrder());
-        }
-        return this.getOrder();
+  #saveOrder() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(this.storageKey, JSON.stringify(this.items));
+      }
+    } catch {
+      // Ignore storage quota or privacy restrictions
     }
+  }
 
-    getOrder() {
-        return this.items.map((item) => item.id);
+  moveItem(fromIdx, toIdx) {
+    if (
+      !Number.isInteger(fromIdx) ||
+      !Number.isInteger(toIdx) ||
+      fromIdx < 0 ||
+      fromIdx >= this.items.length ||
+      toIdx < 0 ||
+      toIdx >= this.items.length ||
+      fromIdx === toIdx
+    ) {
+      return this.getOrder();
     }
+    const [moved] = this.items.splice(fromIdx, 1);
+    this.items.splice(toIdx, 0, moved);
+    this.#saveOrder();
+    return this.getOrder();
+  }
 
-    resetOrder(seedItems = DEFAULT_ITEMS) {
-        this.items = seedItems.map((item) => ({ ...item }));
-        if (this.onChange) {
-            this.onChange(this.getOrder());
-        }
-        return this.getOrder();
-    }
+  resetOrder() {
+    this.items = [...this.defaultItems];
+    this.#saveOrder();
+    return this.getOrder();
+  }
 
-    clearDropIndicators() {
-        if (!this.container) return;
-        this.container.querySelectorAll('.sortable-item').forEach((el) => {
-            el.classList.remove('drop-before', 'drop-after', 'is-dragging');
-        });
-    }
+  getOrder() {
+    return [...this.items];
+  }
 
-    bindDragAndKeyboard() {
-        if (!this.container || this.bound) {
-            return false;
-        }
+  bindDragAndKeyboard(container, onUpdate, onAnnounce) {
+    if (!container) return;
 
-        this.bound = true;
+    const clearIndicators = () => {
+      container.querySelectorAll('.drop-above, .drop-below, .is-dragging').forEach((el) => {
+        el.classList.remove('drop-above', 'drop-below', 'is-dragging');
+      });
+    };
 
-        this.container.addEventListener('dragstart', (event) => {
-            const itemEl = event.target.closest('.sortable-item');
-            if (!itemEl) return;
-            this.draggedIndex = Number(itemEl.dataset.index);
-            itemEl.classList.add('is-dragging');
-            if (event.dataTransfer) {
-                event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData('text/plain', String(this.draggedIndex));
-            }
-        });
+    const announce = (msg) => {
+      if (typeof onAnnounce === 'function') onAnnounce(msg);
+    };
 
-        this.container.addEventListener('dragover', (event) => {
-            const targetEl = event.target.closest('.sortable-item');
-            if (!targetEl || this.draggedIndex === null) return;
-            event.preventDefault();
+    container.addEventListener('keydown', (ev) => {
+      const row = ev.target.closest('[data-idx]');
+      if (!row || !ev.altKey) return;
+      const idx = Number(row.dataset.idx);
+      const label = this.items[idx];
+      if (ev.key === 'ArrowUp' && idx > 0) {
+        ev.preventDefault();
+        this.moveItem(idx, idx - 1);
+        onUpdate(idx - 1);
+        announce(`${label} moved to position ${idx} of ${this.items.length}.`);
+      } else if (ev.key === 'ArrowDown' && idx < this.items.length - 1) {
+        ev.preventDefault();
+        this.moveItem(idx, idx + 1);
+        onUpdate(idx + 1);
+        announce(`${label} moved to position ${idx + 2} of ${this.items.length}.`);
+      }
+    });
 
-            this.container.querySelectorAll('.sortable-item').forEach((el) => {
-                el.classList.remove('drop-before', 'drop-after');
-            });
+    container.addEventListener('dragstart', (ev) => {
+      const row = ev.target.closest('[data-idx]');
+      if (!row) return;
+      this.dragSourceIdx = Number(row.dataset.idx);
+      row.classList.add('is-dragging');
+      if (ev.dataTransfer) {
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('text/plain', String(this.dragSourceIdx));
+      }
+    });
 
-            const rect = targetEl.getBoundingClientRect();
-            const isBefore = event.clientY < rect.top + rect.height / 2;
-            targetEl.classList.add(isBefore ? 'drop-before' : 'drop-after');
-        });
+    container.addEventListener('dragover', (ev) => {
+      const row = ev.target.closest('[data-idx]');
+      if (!row || this.dragSourceIdx === null) return;
+      ev.preventDefault();
+      if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+      const targetIdx = Number(row.dataset.idx);
+      container.querySelectorAll('.drop-above, .drop-below').forEach((el) => {
+        el.classList.remove('drop-above', 'drop-below');
+      });
+      if (targetIdx !== this.dragSourceIdx) {
+        const rect = row.getBoundingClientRect();
+        const isAbove = ev.clientY < rect.top + rect.height / 2;
+        row.classList.add(isAbove ? 'drop-above' : 'drop-below');
+      }
+    });
 
-        this.container.addEventListener('drop', (event) => {
-            const targetEl = event.target.closest('.sortable-item');
-            if (!targetEl || this.draggedIndex === null) return;
-            event.preventDefault();
+    container.addEventListener('dragleave', (ev) => {
+      const row = ev.target.closest('[data-idx]');
+      if (row) row.classList.remove('drop-above', 'drop-below');
+    });
 
-            const targetIdx = Number(targetEl.dataset.index);
-            const rect = targetEl.getBoundingClientRect();
-            const isBefore = event.clientY < rect.top + rect.height / 2;
+    container.addEventListener('drop', (ev) => {
+      ev.preventDefault();
+      const row = ev.target.closest('[data-idx]');
+      const fromIdx = this.dragSourceIdx;
+      this.dragSourceIdx = null;
+      if (!row || fromIdx === null) {
+        clearIndicators();
+        return;
+      }
+      const targetIdx = Number(row.dataset.idx);
+      const isAbove = row.classList.contains('drop-above');
+      clearIndicators();
+      if (fromIdx === targetIdx) return;
+      const movedLabel = this.items[fromIdx];
+      let destIdx = isAbove ? targetIdx : targetIdx + 1;
+      if (fromIdx < destIdx) destIdx -= 1;
+      destIdx = Math.max(0, Math.min(this.items.length - 1, destIdx));
+      this.moveItem(fromIdx, destIdx);
+      onUpdate(destIdx);
+      announce(`${movedLabel} moved to position ${destIdx + 1} of ${this.items.length}.`);
+    });
 
-            let toIdx = isBefore ? targetIdx : targetIdx + 1;
-            if (this.draggedIndex < toIdx) {
-                toIdx -= 1;
-            }
-            toIdx = Math.max(0, Math.min(this.items.length - 1, toIdx));
-
-            const fromIdx = this.draggedIndex;
-            this.draggedIndex = null;
-            this.clearDropIndicators();
-            this.moveItem(fromIdx, toIdx);
-        });
-
-        this.container.addEventListener('dragend', () => {
-            this.draggedIndex = null;
-            this.clearDropIndicators();
-        });
-
-        this.container.addEventListener('click', (event) => {
-            const moveBtn = event.target.closest('[data-move]');
-            if (!moveBtn) return;
-            const itemEl = moveBtn.closest('.sortable-item');
-            if (!itemEl) return;
-
-            const idx = Number(itemEl.dataset.index);
-            const dir = moveBtn.dataset.move;
-            const nextIdx = dir === 'up' ? idx - 1 : idx + 1;
-
-            if (nextIdx >= 0 && nextIdx < this.items.length) {
-                this.moveItem(idx, nextIdx);
-                const focused = this.container.querySelector(`.sortable-item[data-index="${nextIdx}"] [data-move="${dir}"]`);
-                if (focused && !focused.disabled) {
-                    focused.focus();
-                } else {
-                    const row = this.container.querySelector(`.sortable-item[data-index="${nextIdx}"]`);
-                    if (row) row.focus();
-                }
-            }
-        });
-
-        this.container.addEventListener('keydown', (event) => {
-            const itemEl = event.target.closest('.sortable-item');
-            if (!itemEl) return;
-            if (event.target.matches('button')) return;
-
-            const idx = Number(itemEl.dataset.index);
-            if (event.key === 'ArrowUp' && idx > 0) {
-                event.preventDefault();
-                this.moveItem(idx, idx - 1);
-                const nextRow = this.container.querySelector(`.sortable-item[data-index="${idx - 1}"]`);
-                if (nextRow) nextRow.focus();
-            } else if (event.key === 'ArrowDown' && idx < this.items.length - 1) {
-                event.preventDefault();
-                this.moveItem(idx, idx + 1);
-                const nextRow = this.container.querySelector(`.sortable-item[data-index="${idx + 1}"]`);
-                if (nextRow) nextRow.focus();
-            }
-        });
-
-        return true;
-    }
+    container.addEventListener('dragend', () => {
+      this.dragSourceIdx = null;
+      clearIndicators();
+    });
+  }
 }
 
 if (typeof document !== 'undefined') {
-    const listEl = document.getElementById('sortable-list');
-    const readoutEl = document.getElementById('order-readout');
-    const resetBtn = document.getElementById('reset-order-btn');
-    const copyBtn = document.getElementById('copy-order-btn');
+  const sorter = new SupplyChainLogisticsSortableList();
+  const listEl = document.getElementById('sort-list');
+  const outEl = document.getElementById('order-out');
+  const announcer = document.getElementById('aria-announcer');
+  const resetBtn = document.getElementById('reset-order');
 
-    let sorter;
+  const announce = (message) => {
+    if (announcer) announcer.textContent = message;
+  };
 
-    const render = () => {
-        listEl.innerHTML = '';
+  const render = (focusIdx = null) => {
+    const order = sorter.getOrder();
+    const nodes = order.map((label, idx) => {
+      const li = document.createElement('li');
+      li.className = 'drag-item';
+      li.tabIndex = 0;
+      li.draggable = true;
+      li.dataset.idx = String(idx);
+      li.setAttribute('aria-label', `Position ${idx + 1}: ${label}. Press Alt plus Arrow Up or Arrow Down to move.`);
 
-        sorter.items.forEach((item, index) => {
-            const li = document.createElement('li');
-            li.className = 'sortable-item';
-            li.draggable = true;
-            li.tabIndex = 0;
-            li.dataset.index = String(index);
-            li.dataset.id = item.id;
-            li.setAttribute('aria-label', `${index + 1}. ${item.label}. Use Arrow Up or Arrow Down to reorder.`);
+      const main = document.createElement('div');
+      main.className = 'item-main';
 
-            const grip = document.createElement('span');
-            grip.className = 'grip-handle';
-            grip.setAttribute('aria-hidden', 'true');
-            grip.textContent = '⋮⋮';
+      const grip = document.createElement('span');
+      grip.className = 'grip-handle';
+      grip.setAttribute('aria-hidden', 'true');
+      grip.textContent = '⋮⋮';
 
-            const step = document.createElement('span');
-            step.className = 'step-index';
-            step.textContent = String(index + 1).padStart(2, '0');
+      const num = document.createElement('span');
+      num.className = 'item-index';
+      num.textContent = `#${idx + 1}`;
 
-            const body = document.createElement('div');
-            body.className = 'item-body';
+      const text = document.createElement('span');
+      text.className = 'item-label';
+      text.textContent = label;
 
-            const title = document.createElement('span');
-            title.className = 'item-label';
-            title.textContent = item.label;
+      main.append(grip, num, text);
 
-            const meta = document.createElement('span');
-            meta.className = 'item-meta';
-            meta.textContent = `${item.id} · ${item.tag}`;
+      const actions = document.createElement('div');
+      actions.className = 'item-actions';
 
-            body.append(title, meta);
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'secondary';
+      upBtn.dataset.up = String(idx);
+      upBtn.textContent = '↑';
+      upBtn.disabled = idx === 0;
+      upBtn.setAttribute('aria-label', `Move ${label} up`);
 
-            const controls = document.createElement('div');
-            controls.className = 'move-controls';
+      const dnBtn = document.createElement('button');
+      dnBtn.type = 'button';
+      dnBtn.className = 'secondary';
+      dnBtn.dataset.dn = String(idx);
+      dnBtn.textContent = '↓';
+      dnBtn.disabled = idx === order.length - 1;
+      dnBtn.setAttribute('aria-label', `Move ${label} down`);
 
-            const upBtn = document.createElement('button');
-            upBtn.type = 'button';
-            upBtn.className = 'move-btn';
-            upBtn.dataset.move = 'up';
-            upBtn.disabled = index === 0;
-            upBtn.setAttribute('aria-label', `Move ${item.label} up`);
-            upBtn.textContent = '↑';
+      actions.append(upBtn, dnBtn);
+      li.append(main, actions);
+      return li;
+    });
 
-            const downBtn = document.createElement('button');
-            downBtn.type = 'button';
-            downBtn.className = 'move-btn';
-            downBtn.dataset.move = 'down';
-            downBtn.disabled = index === sorter.items.length - 1;
-            downBtn.setAttribute('aria-label', `Move ${item.label} down`);
-            downBtn.textContent = '↓';
+    listEl.replaceChildren(...nodes);
+    outEl.textContent = JSON.stringify(order);
 
-            controls.append(upBtn, downBtn);
-            li.append(grip, step, body, controls);
-            listEl.appendChild(li);
-        });
+    if (focusIdx !== null && listEl.children[focusIdx]) {
+      listEl.children[focusIdx].focus();
+    }
+  };
 
-        readoutEl.textContent = JSON.stringify(sorter.getOrder(), null, 2);
-    };
+  listEl.addEventListener('click', (ev) => {
+    const up = ev.target.closest('[data-up]');
+    const dn = ev.target.closest('[data-dn]');
+    if (up) {
+      const i = Number(up.dataset.up);
+      if (i > 0) {
+        const label = sorter.items[i];
+        sorter.moveItem(i, i - 1);
+        render(i - 1);
+        announce(`${label} moved to position ${i} of ${sorter.items.length}.`);
+      }
+    } else if (dn) {
+      const i = Number(dn.dataset.dn);
+      if (i < sorter.items.length - 1) {
+        const label = sorter.items[i];
+        sorter.moveItem(i, i + 1);
+        render(i + 1);
+        announce(`${label} moved to position ${i + 2} of ${sorter.items.length}.`);
+      }
+    }
+  });
 
-    sorter = new SupplyChainLogisticsSortableList(DEFAULT_ITEMS, listEl, render);
-    sorter.bindDragAndKeyboard();
-    render();
-
+  if (resetBtn) {
     resetBtn.addEventListener('click', () => {
-        sorter.resetOrder(DEFAULT_ITEMS);
+      sorter.resetOrder();
+      render();
+      announce('Dispatch order reset to default.');
     });
+  }
 
-    copyBtn.addEventListener('click', async () => {
-        try {
-            await navigator.clipboard.writeText(JSON.stringify(sorter.getOrder()));
-            const prev = copyBtn.textContent;
-            copyBtn.textContent = 'Copied!';
-            setTimeout(() => { copyBtn.textContent = prev; }, 1300);
-        } catch {
-            copyBtn.textContent = 'Copy Failed';
-            setTimeout(() => { copyBtn.textContent = 'Copy JSON'; }, 1300);
-        }
-    });
+  sorter.bindDragAndKeyboard(listEl, render, announce);
+  render();
 }
