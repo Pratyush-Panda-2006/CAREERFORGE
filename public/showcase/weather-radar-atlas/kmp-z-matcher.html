@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Radar Atlas — KMP &amp; Z-Algorithm Pattern Matcher</title>
+  <link rel="stylesheet" href="./kmp-z-matcher.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand">
+      <span aria-hidden="true">⚡</span>
+      <span>ATLAS-METEO</span>
+    </div>
+    <span class="nav-badge">O(n + m) · Level 3</span>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="domain-tag">Weather Radar Atlas · Core String Engine</span>
+      <h1>KMP &amp; Z-Algorithm Linear Pattern Matcher</h1>
+      <p class="subtitle">
+        Exact <code>O(n + m)</code> Doppler radar telemetry matching with Longest Prefix-Suffix (LPS) tables,
+        Z-box range brackets, overlapping match highlights, and side-by-side step traces.
+      </p>
+    </section>
+
+    <section class="panel controls-panel" aria-label="Search inputs and presets">
+      <div class="input-grid">
+        <label class="field field-wide" for="text-input">
+          <span>Radar Telemetry Stream (Text, n)</span>
+          <input id="text-input" type="text" value="ABABAABABA" placeholder="Enter text stream..." autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="field" for="pattern-input">
+          <span>Echo Signature (Pattern, m)</span>
+          <input id="pattern-input" type="text" value="ABA" placeholder="Enter pattern..." autocomplete="off" spellcheck="false" />
+        </label>
+        <div class="action-group">
+          <button id="btn-run" type="button" class="btn btn-primary">Match</button>
+          <button id="btn-clear" type="button" class="btn btn-secondary">Clear</button>
+        </div>
+      </div>
+
+      <div class="preset-row" aria-label="Sample radar presets">
+        <span class="preset-label">Presets:</span>
+        <button type="button" class="preset-chip" data-preset="overlap">Overlapping Echo</button>
+        <button type="button" class="preset-chip" data-preset="doppler">Doppler Squall Cell</button>
+        <button type="button" class="preset-chip" data-preset="periodic">Periodic Pulse</button>
+        <button type="button" class="preset-chip" data-preset="nomatch">Clear Sky (No Match)</button>
+      </div>
+
+      <p id="status-line" class="status-line" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="metrics-grid" aria-label="Matching summary metrics">
+      <article class="metric-card">
+        <div class="metric-head">
+          <span class="metric-label">KMP Matches</span>
+          <span id="parity-badge" class="parity-badge is-ok">Parity Verified</span>
+        </div>
+        <div id="kmp-matches" class="metric-val mono">[]</div>
+      </article>
+
+      <article class="metric-card">
+        <span class="metric-label">Z-Algo Matches</span>
+        <div id="z-matches" class="metric-val mono">[]</div>
+      </article>
+
+      <article class="metric-card">
+        <span class="metric-label">Comparisons (KMP / Z)</span>
+        <div id="cmp-counts" class="metric-val mono">0 / 0</div>
+        <span id="cmp-detail" class="metric-sub mono"></span>
+      </article>
+
+      <article class="metric-card">
+        <span class="metric-label">Expanded Z-Boxes</span>
+        <div id="zbox-count" class="metric-val mono">0</div>
+        <span id="zbox-summary" class="metric-sub mono"></span>
+      </article>
+    </section>
+
+    <section class="panel" aria-label="Highlighted matches in text">
+      <div class="panel-head">
+        <h2>Highlighted Match Positions</h2>
+        <div class="legend">
+          <span class="legend-chip legend-match">Match</span>
+          <span class="legend-chip legend-overlap">Overlap (2+)</span>
+          <span class="legend-chip legend-selected">Selected</span>
+        </div>
+      </div>
+      <div id="highlighted-text" class="text-strip" aria-label="Character positions with match highlights"></div>
+      <div class="sub-section">
+        <span class="sub-label">Matched Pattern Badges (click to focus):</span>
+        <div id="match-badges" class="badge-list"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="LPS Prefix Table">
+      <div class="panel-head">
+        <h2>KMP — LPS Prefix Table</h2>
+        <span id="lps-meta" class="meta-text mono">m = 0</span>
+      </div>
+      <div id="lps-table" class="cells" aria-label="LPS array cells"></div>
+    </section>
+
+    <section class="panel" aria-label="Z-Algorithm Array and Z-Boxes">
+      <div class="panel-head">
+        <h2>Z-Algorithm — Z-Array (P ◇ T) &amp; Z-Box Brackets</h2>
+        <span id="z-meta" class="meta-text mono">combined = 0</span>
+      </div>
+      <div class="legend z-legend">
+        <span class="legend-chip legend-pattern">Pattern P</span>
+        <span class="legend-chip legend-sentinel">◇ Sentinel</span>
+        <span class="legend-chip legend-zbox">Active Z-Box [L..R]</span>
+        <span class="legend-chip legend-match">Hit (Z[i] = m)</span>
+      </div>
+      <div id="z-table" class="cells z-cells" aria-label="Z-array cells"></div>
+      <div class="sub-section">
+        <span class="sub-label">Recorded Z-Boxes (click to inspect bracket):</span>
+        <div id="z-boxes" class="badge-list"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Side-by-side comparison step visualizer">
+      <div class="panel-head">
+        <h2>Side-by-Side Comparison-Step Visualizer</h2>
+        <span id="step-label" class="meta-text mono">Step 0 / 0</span>
+      </div>
+
+      <div class="step-controls">
+        <button id="step-reset" type="button" class="btn btn-secondary btn-sm">Reset</button>
+        <button id="step-prev" type="button" class="btn btn-secondary btn-sm">Prev</button>
+        <button id="step-play" type="button" class="btn btn-primary btn-sm" aria-pressed="false">Play</button>
+        <button id="step-next" type="button" class="btn btn-secondary btn-sm">Next</button>
+        <input id="step-scrubber" type="range" min="0" max="0" value="0" aria-label="Step scrubber" />
+      </div>
+
+      <p id="step-notice" class="step-notice" hidden></p>
+
+      <div class="step-grid">
+        <article class="step-card">
+          <div class="step-card-head">
+            <h3>Knuth-Morris-Pratt (KMP)</h3>
+            <span id="kmp-step-meta" class="meta-pill mono">idle</span>
+          </div>
+          <div id="kmp-step-align" class="step-stage"></div>
+          <p id="kmp-step-desc" class="step-desc"></p>
+        </article>
+
+        <article class="step-card">
+          <div class="step-card-head">
+            <h3>Z-Algorithm (Z-Box Window)</h3>
+            <span id="z-step-meta" class="meta-pill mono">idle</span>
+          </div>
+          <div id="z-step-strip" class="step-stage"></div>
+          <p id="z-step-desc" class="step-desc"></p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Weather Radar Atlas · CAREERFORGE Open-Source Isolated Showcase (NSoC '26)</p>
+  </footer>
+
+  <script type="module" src="./kmp-z-matcher.js"></script>
+</body>
+</html>
