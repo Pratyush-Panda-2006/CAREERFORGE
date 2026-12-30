@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YIELD MATRIX — Disjoint Set Union (DSU) with Rollback</title>
+  <link rel="stylesheet" href="./union-find-rollback.css" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">⚡</span>
+      <span>YIELD MATRIX</span>
+    </div>
+    <span class="nav-badge">DSU · UNION-BY-RANK · ROLLBACK</span>
+  </header>
+
+  <main class="dsu-app">
+    <section class="hero-bar">
+      <div class="hero-copy">
+        <span class="domain-tag">DeFi Yield Matrix Core Engine</span>
+        <h1>Disjoint Set Union with Rollback Snapshots</h1>
+        <p>
+          Cluster correlated liquidity pools using union-by-rank without path compression so
+          checkpoints stay exact and every speculative merge reverts in O(log n) worst-case tree height.
+        </p>
+      </div>
+
+      <div class="telemetry-strip" aria-label="DSU state summary">
+        <div class="component-badge" aria-live="polite">
+          <span class="metric-label">Components</span>
+          <strong id="comp-count" class="metric-value">12</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="metric-label">Undo Stack</span>
+          <strong id="op-count" class="stat-value">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="metric-label">Checkpoints</span>
+          <strong id="cp-count" class="stat-value">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="metric-label">Max Depth</span>
+          <strong id="max-depth" class="stat-value">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="controls-grid" aria-label="DSU operations">
+      <div class="control-card">
+        <div class="card-head">
+          <h2>union(u, v)</h2>
+          <span class="complexity-pill">O(log n)</span>
+        </div>
+        <div class="field-row-split">
+          <div class="field-group">
+            <label for="node-u">Pool U</label>
+            <select id="node-u"></select>
+          </div>
+          <div class="field-group">
+            <label for="node-v">Pool V</label>
+            <select id="node-v"></select>
+          </div>
+        </div>
+        <button id="btn-union" type="button" class="btn btn-primary">Union(u, v)</button>
+      </div>
+
+      <div class="control-card">
+        <div class="card-head">
+          <h2>find(x)</h2>
+          <span class="complexity-pill">No compression</span>
+        </div>
+        <div class="field-group">
+          <label for="node-find">Target Pool</label>
+          <select id="node-find"></select>
+        </div>
+        <button id="btn-find" type="button" class="btn btn-secondary">Trace Root Leader</button>
+      </div>
+
+      <div class="control-card">
+        <div class="card-head">
+          <h2>Checkpoint &amp; Rollback</h2>
+          <span class="complexity-pill">O(1) / undo</span>
+        </div>
+        <div class="field-group">
+          <label for="checkpoint-label">Checkpoint Label</label>
+          <input id="checkpoint-label" type="text" maxlength="28" placeholder="e.g. Pre-Rebalance A" />
+        </div>
+        <div class="btn-row">
+          <button id="btn-snap" type="button" class="btn btn-checkpoint">Snapshot</button>
+          <button id="btn-rollback" type="button" class="btn btn-rollback" disabled>Rollback Last</button>
+          <button id="btn-reset" type="button" class="btn btn-ghost">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+      Ready. 12 isolated liquidity pools initialized with rank 0 and size 1.
+    </div>
+
+    <section class="workspace-grid">
+      <section class="panel panel-forest" aria-label="Forest tree visualizer">
+        <div class="panel-head">
+          <div>
+            <h2>Forest Tree Visualizer</h2>
+            <p class="panel-subtitle">Leader roots anchor each cluster; parent-pointer links connect children upward.</p>
+          </div>
+          <div class="legend" aria-label="Node legend">
+            <span class="legend-item"><i class="dot dot-leader"></i>Leader</span>
+            <span class="legend-item"><i class="dot dot-pointer"></i>↑ Parent link</span>
+            <span class="legend-item"><i class="dot dot-traced"></i>find() path</span>
+          </div>
+        </div>
+        <div id="forest-view" class="forest-view"></div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="panel" aria-label="Checkpoint stack">
+          <div class="panel-head">
+            <div>
+              <h2>Checkpoint Stack</h2>
+              <p class="panel-subtitle">LIFO snapshot frames with exact rollback</p>
+            </div>
+          </div>
+          <div id="checkpoint-stack" class="checkpoint-stack"></div>
+        </section>
+
+        <section class="panel" aria-label="Parent, rank, and size table">
+          <div class="panel-head">
+            <div>
+              <h2>Parent · Rank · Size Table</h2>
+              <p class="panel-subtitle">Live backing arrays</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pool</th>
+                  <th>parent[i]</th>
+                  <th>rank[i]</th>
+                  <th>size[i]</th>
+                  <th>root</th>
+                </tr>
+              </thead>
+              <tbody id="parent-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" aria-label="Undo stack log">
+          <div class="panel-head">
+            <div>
+              <h2>Undo History Stack</h2>
+              <p class="panel-subtitle">Most recent merge on top</p>
+            </div>
+          </div>
+          <div id="history-log" class="history-log"></div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="dsu-footer">
+    CAREERFORGE Isolated Showcase · DeFi Yield Matrix · Disjoint Set Union with Rollback (#8008)
+  </footer>
+
+  <script type="module" src="./union-find-rollback.js"></script>
+</body>
+</html>
