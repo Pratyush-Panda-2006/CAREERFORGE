@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crypto Exchange Pro — Randomized Treap (Split &amp; Merge Balanced Index)</title>
+  <link rel="stylesheet" href="./treap-randomized.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-mark">VORTEX DEX</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-sub">Randomized Treap Engine</span>
+      </div>
+      <div class="topbar-badges">
+        <span class="chip chip-tier">Level 3 · Core Engine</span>
+        <span class="chip chip-complexity">O(log n) Expected</span>
+        <a class="chip chip-link" href="./index.html">Back to Exchange</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <span class="eyebrow">// ORDER-BOOK PRICE-LEVEL BALANCED INDEX</span>
+        <h1>Randomized Treap (BST + Min/Max-Heap)</h1>
+        <p class="hero-copy">
+          In-memory split &amp; merge balanced tree maintaining strict BST key ordering, heap priority dominance, and augmented subtree sizes for O(log n) k-th order statistic queries.
+        </p>
+      </div>
+      <div class="preset-bar">
+        <label class="field-inline">
+          <span>Heap Mode</span>
+          <select id="heap-mode-toggle" aria-label="Heap priority orientation">
+            <option value="max" selected>Max-Heap (parent ≥ child)</option>
+            <option value="min">Min-Heap (parent ≤ child)</option>
+          </select>
+        </label>
+        <label class="field-inline">
+          <span>Preset</span>
+          <select id="preset-select" aria-label="Dataset preset">
+            <option value="btc" selected>BTC-PERP Ladder</option>
+            <option value="eth">ETH-PERP Depth</option>
+            <option value="compact">Compact Demo (10–90)</option>
+            <option value="sequential">Sequential Stress (1..15)</option>
+          </select>
+        </label>
+        <button id="load-preset-btn" class="btn btn-secondary" type="button">Load / Reshuffle</button>
+        <button id="clear-btn" class="btn btn-ghost" type="button">Clear</button>
+      </div>
+    </section>
+
+    <section class="metrics-strip" aria-label="Treap telemetry">
+      <div class="metric-card">
+        <span class="metric-label">Nodes (n)</span>
+        <strong id="stat-size" class="metric-value">0</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Height (h)</span>
+        <strong id="stat-height" class="metric-value">0</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Expected ~2 log₂(n+1)</span>
+        <strong id="stat-expected" class="metric-value">0</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Orientation</span>
+        <strong id="stat-heap-mode" class="metric-value accent-amber">MAX</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Invariants</span>
+        <strong id="stat-invariant" class="metric-value" data-valid="true">VALID</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Last Operation</span>
+        <strong id="stat-last-op" class="metric-value metric-sm">init</strong>
+      </div>
+    </section>
+
+    <section class="controls-grid" aria-label="Treap operations">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Key Insert / Delete / Lookup</h2>
+          <span class="panel-tag">BST Key + Priority</span>
+        </div>
+        <div class="form-row">
+          <label class="field">
+            <span>Key (price / int)</span>
+            <input id="key-input" type="number" step="any" value="94480" placeholder="e.g. 94480" />
+          </label>
+          <label class="field">
+            <span>Priority (blank = random)</span>
+            <input id="priority-input" type="number" step="any" placeholder="auto-random" />
+          </label>
+          <label class="field">
+            <span>Payload (optional)</span>
+            <input id="value-input" type="text" placeholder="BID · 12.0 BTC" />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button id="insert-btn" class="btn btn-primary" type="button">Insert / Upsert</button>
+          <button id="find-btn" class="btn btn-secondary" type="button">Find Key</button>
+          <button id="erase-btn" class="btn btn-danger" type="button">Erase Key</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>k-th Order Statistic</h2>
+          <span class="panel-tag">0-indexed rank</span>
+        </div>
+        <div class="form-row form-row-compact">
+          <label class="field">
+            <span>Rank k (0 … n−1)</span>
+            <input id="kth-input" type="number" step="1" min="0" value="4" placeholder="0" />
+          </label>
+          <button id="kth-btn" class="btn btn-accent" type="button">Lookup k-th</button>
+        </div>
+        <p class="panel-hint">Uses augmented subtree size pills (<code>sz</code>) to descend directly to the k-th smallest key without scanning.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Split &amp; Merge Boundary</h2>
+          <span class="panel-tag">Left &lt; T · Right ≥ T</span>
+        </div>
+        <div class="form-row form-row-compact">
+          <label class="field">
+            <span>Split Threshold (T)</span>
+            <input id="split-input" type="number" step="any" value="94450" placeholder="e.g. 94450" />
+          </label>
+          <button id="split-btn" class="btn btn-split" type="button">Split</button>
+        </div>
+        <div class="btn-row">
+          <button id="merge-btn" class="btn btn-emerald" type="button">Merge Back &amp; Verify</button>
+          <button id="clear-split-btn" class="btn btn-ghost" type="button">Reset View</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+      Ready. Click any node to inspect its BST key, heap priority, rank, and subtree metadata.
+    </div>
+
+    <div id="roundtrip-banner" class="roundtrip-banner" hidden role="status" aria-live="polite"></div>
+
+    <section class="panel visualizer-panel">
+      <div class="panel-head">
+        <h2>Balanced Treap Node Visualizer</h2>
+        <div class="legend" aria-label="Node badge legend">
+          <span class="legend-item"><i class="swatch swatch-key"></i>BST Key</span>
+          <span class="legend-item"><i class="swatch swatch-prio"></i>Heap Priority</span>
+          <span class="legend-item"><i class="swatch swatch-size"></i>Subtree Size</span>
+          <span class="legend-item"><i class="swatch swatch-left"></i>Split Left (&lt; T)</span>
+          <span class="legend-item"><i class="swatch swatch-right"></i>Split Right (≥ T)</span>
+        </div>
+      </div>
+      <div id="treap-canvas" class="treap-canvas" aria-label="Main randomized treap diagram"></div>
+    </section>
+
+    <section id="split-panel" class="panel split-panel" hidden aria-label="Split subtree comparison">
+      <div class="panel-head">
+        <h2>Split Partition @ Threshold <span id="split-threshold-label" class="accent-amber"></span></h2>
+        <span class="panel-tag">Non-destructive clone · click Merge Back for roundtrip parity check</span>
+      </div>
+      <div class="split-grid">
+        <div class="split-box split-box-left">
+          <div class="split-box-head">
+            <h3>Left Treap (&lt; Threshold)</h3>
+            <span id="split-left-meta" class="split-meta"></span>
+          </div>
+          <div id="split-left-canvas" class="treap-canvas treap-canvas-mini"></div>
+        </div>
+        <div class="split-box split-box-right">
+          <div class="split-box-head">
+            <h3>Right Treap (≥ Threshold)</h3>
+            <span id="split-right-meta" class="split-meta"></span>
+          </div>
+          <div id="split-right-canvas" class="treap-canvas treap-canvas-mini"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="details-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Sorted Order-Statistic Table</h2>
+          <span class="panel-tag">In-order traversal</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Rank (k)</th>
+                <th>Key</th>
+                <th>Priority</th>
+                <th>Subtree (sz)</th>
+                <th>Payload</th>
+              </tr>
+            </thead>
+            <tbody id="order-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="side-stack">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Selected Node Inspector</h2>
+            <span class="panel-tag">Live</span>
+          </div>
+          <dl id="inspector-body" class="inspector-grid">
+            <dt>Hint</dt>
+            <dd>Click any node or table row to inspect its properties.</dd>
+          </dl>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Operation Log</h2>
+            <span class="panel-tag">Latest 14</span>
+          </div>
+          <ul id="op-log" class="op-log"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./treap-randomized.js"></script>
+</body>
+</html>
