@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cybersecurity Sentinel — KMP &amp; Z-Algorithm Linear Pattern Matcher</title>
+  <link rel="stylesheet" href="./kmp-z-matcher.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body class="sentinel-matcher-body">
+  <main class="matcher-shell" data-kmp-z-app>
+    <!-- Header & Telemetry -->
+    <header class="matcher-header">
+      <div class="header-copy">
+        <div class="header-meta">
+          <a class="back-link" href="./index.html" aria-label="Back to Cybersecurity Sentinel showcase">← Sentinel Home</a>
+          <span class="sentinel-badge">
+            <span class="badge-dot" aria-hidden="true"></span>
+            CYBERSECURITY SENTINEL // O(n + m) PATTERN ENGINE
+          </span>
+        </div>
+        <h1>KMP &amp; Z-Algorithm Linear Pattern Matcher</h1>
+        <p class="header-subtitle">
+          Inspect exact threat-signature scanning in guaranteed <strong>O(n + m)</strong> time.
+          Compare <strong>Knuth-Morris-Pratt</strong> (LPS prefix-suffix table) and the
+          <strong>Z-Algorithm</strong> (<code>[L, R]</code> Z-box array) step by step.
+        </p>
+      </div>
+
+      <section class="kpi-strip" aria-label="Matcher telemetry">
+        <div class="kpi-card">
+          <span class="kpi-label">Parity Check</span>
+          <span class="kpi-value parity-ok" id="parityBadge">VERIFIED</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Matches</span>
+          <span class="kpi-value" id="totalMatchesKpi">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">KMP Checks</span>
+          <span class="kpi-value kmp-accent" id="kmpCompKpi">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Z Checks</span>
+          <span class="kpi-value z-accent" id="zCompKpi">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">vs. Naive</span>
+          <span class="kpi-value" id="naiveSavingsKpi">0%</span>
+        </div>
+      </section>
+    </header>
+
+    <!-- Input & Playback Controls -->
+    <section class="panel controls-panel" aria-labelledby="controlsHeading">
+      <div class="panel-header">
+        <h2 id="controlsHeading">Payload Stream &amp; Signature Input</h2>
+        <div class="preset-strip" id="presetStrip" aria-label="Preset cybersecurity scenarios"></div>
+      </div>
+
+      <div class="input-grid">
+        <label class="field-group" for="textInput">
+          <span class="field-label">Network Payload / Log Stream (<code>T</code>)</span>
+          <textarea id="textInput" rows="2" spellcheck="false" placeholder="Enter text or packet payload stream..."></textarea>
+        </label>
+
+        <div class="pattern-col">
+          <label class="field-group" for="patternInput">
+            <span class="field-label">Threat Signature Pattern (<code>P</code>)</span>
+            <input id="patternInput" type="text" spellcheck="false" placeholder="Enter signature pattern..." />
+          </label>
+
+          <div class="input-actions">
+            <label class="toggle-chip" for="caseSensitiveToggle">
+              <input id="caseSensitiveToggle" type="checkbox" checked />
+              <span>Case-sensitive</span>
+            </label>
+            <button type="button" class="btn btn-primary" id="runBtn">Scan &amp; Compare</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="error-banner" id="errorBanner" role="alert" hidden></p>
+
+      <!-- Step-by-step Playback Toolbar -->
+      <div class="playback-bar" aria-label="Comparison step playback controls">
+        <div class="playback-buttons">
+          <button type="button" class="btn btn-ghost" id="resetBtn" title="Reset to step 1">Reset</button>
+          <button type="button" class="btn btn-ghost" id="prevBtn" aria-label="Previous step">← Prev</button>
+          <button type="button" class="btn btn-accent" id="playBtn" aria-pressed="false">Play</button>
+          <button type="button" class="btn btn-ghost" id="nextBtn" aria-label="Next step">Next →</button>
+        </div>
+
+        <div class="scrubber-wrap">
+          <label class="sr-only" for="stepScrubber">Comparison step timeline</label>
+          <input id="stepScrubber" type="range" min="0" max="0" value="0" />
+          <span class="step-label" id="stepLabel">Step 1 / 1</span>
+        </div>
+
+        <div class="speed-wrap">
+          <label for="speedRange">Speed</label>
+          <input id="speedRange" type="range" min="1" max="10" value="4" />
+          <span id="speedValue">4×</span>
+        </div>
+      </div>
+
+      <p class="truncated-notice" id="truncatedNotice" role="status" hidden></p>
+    </section>
+
+    <!-- Highlighted Match Positions -->
+    <section class="panel" aria-labelledby="matchTapeHeading">
+      <div class="panel-header">
+        <h2 id="matchTapeHeading">Highlighted Payload Matches</h2>
+        <div class="legend" aria-hidden="true">
+          <span class="legend-item"><i class="swatch swatch-match"></i>Match</span>
+          <span class="legend-item"><i class="swatch swatch-overlap"></i>Overlap</span>
+          <span class="legend-item"><i class="swatch swatch-active"></i>Cursor</span>
+          <span class="legend-item"><i class="swatch swatch-mismatch"></i>Mismatch</span>
+        </div>
+      </div>
+
+      <div class="tape-scroll" id="textMatchTape" role="region" aria-label="Payload character tape with highlighted matches"></div>
+      <div class="match-badges-row" id="matchPositions" aria-live="polite"></div>
+    </section>
+
+    <!-- Side-by-Side Engine Visualization -->
+    <section class="engines-grid" aria-label="Side-by-side KMP and Z-Algorithm comparison">
+      <!-- KMP Panel -->
+      <article class="panel engine-card kmp-card" aria-labelledby="kmpHeading">
+        <div class="panel-header">
+          <div>
+            <span class="engine-eyebrow">PREFIX-SUFFIX AUTOMATON</span>
+            <h2 id="kmpHeading">Knuth-Morris-Pratt (KMP)</h2>
+          </div>
+          <span class="phase-pill" id="kmpPhaseBadge">IDLE</span>
+        </div>
+
+        <div class="sub-block">
+          <h3 class="sub-heading">LPS Table <span class="sub-note">(Longest Proper Prefix = Suffix)</span></h3>
+          <div class="tape-scroll lps-scroll" id="kmpLpsTable" aria-label="KMP LPS prefix table"></div>
+        </div>
+
+        <div class="sub-block">
+          <h3 class="sub-heading">Live Alignment Window</h3>
+          <div class="tape-scroll align-scroll" id="kmpAlignmentTape" aria-label="KMP text and pattern alignment"></div>
+        </div>
+
+        <div class="counter-grid" aria-label="KMP character comparison counters">
+          <div class="counter-box">
+            <span class="counter-label">LPS Prep</span>
+            <strong id="kmpPrepCount">0</strong>
+          </div>
+          <div class="counter-box">
+            <span class="counter-label">Text Scan</span>
+            <strong id="kmpScanCount">0</strong>
+          </div>
+          <div class="counter-box counter-total-kmp">
+            <span class="counter-label">Total Comparisons</span>
+            <strong id="kmpTotalCount">0</strong>
+          </div>
+        </div>
+
+        <p class="narration-box" id="kmpNarration" aria-live="polite">Ready to trace KMP steps.</p>
+      </article>
+
+      <!-- Z-Algorithm Panel -->
+      <article class="panel engine-card z-card" aria-labelledby="zHeading">
+        <div class="panel-header">
+          <div>
+            <span class="engine-eyebrow">Z-BOX WINDOW REUSE</span>
+            <h2 id="zHeading">Z-Algorithm</h2>
+          </div>
+          <span class="phase-pill" id="zBoxBadge">Z-BOX [L=0, R=0]</span>
+        </div>
+
+        <div class="sub-block">
+          <div class="sub-heading-row">
+            <h3 class="sub-heading">Concatenated Tape <code>P + ␀ + T</code> &amp; Z-Array</h3>
+            <span class="sentinel-note" id="zSentinelNote"></span>
+          </div>
+          <div class="tape-scroll z-scroll" id="zArrayTape" aria-label="Z-algorithm array with Z-box range brackets"></div>
+        </div>
+
+        <div class="z-legend" aria-hidden="true">
+          <span class="legend-item"><i class="swatch swatch-pattern"></i>Pattern <code>P</code></span>
+          <span class="legend-item"><i class="swatch swatch-sentinel"></i>Sentinel <code>␀</code></span>
+          <span class="legend-item"><i class="swatch swatch-zbox"></i>Active Z-Box <code>[L, R]</code></span>
+          <span class="legend-item"><i class="swatch swatch-copy"></i>O(1) Copy</span>
+        </div>
+
+        <div class="counter-grid" aria-label="Z-Algorithm character comparison counters">
+          <div class="counter-box">
+            <span class="counter-label">Char Checks</span>
+            <strong id="zCharCount">0</strong>
+          </div>
+          <div class="counter-box">
+            <span class="counter-label">Z-Box Copies</span>
+            <strong id="zCopyCount">0</strong>
+          </div>
+          <div class="counter-box counter-total-z">
+            <span class="counter-label">Total Comparisons</span>
+            <strong id="zTotalCount">0</strong>
+          </div>
+        </div>
+
+        <p class="narration-box" id="zNarration" aria-live="polite">Ready to trace Z-Algorithm steps.</p>
+      </article>
+    </section>
+
+    <!-- Complexity Benchmark & Match Audit Table -->
+    <section class="summary-grid">
+      <article class="panel" aria-labelledby="benchHeading">
+        <div class="panel-header">
+          <h2 id="benchHeading">Comparison Work Profile</h2>
+          <span class="sub-note">Lower is faster</span>
+        </div>
+        <div class="bench-bars" id="benchBars"></div>
+      </article>
+
+      <article class="panel" aria-labelledby="auditHeading">
+        <div class="panel-header">
+          <h2 id="auditHeading">Matched Signature Windows</h2>
+          <span class="sub-note">Click badges above to highlight</span>
+        </div>
+        <div class="table-wrap">
+          <table class="match-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Start</th>
+                <th>End</th>
+                <th>Payload Snippet</th>
+                <th>Overlap</th>
+              </tr>
+            </thead>
+            <tbody id="matchTableBody"></tbody>
+          </table>
+          <p class="empty-table-note" id="matchEmptyState" hidden>No matches detected for the current payload and signature.</p>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script type="module" src="./kmp-z-matcher.js"></script>
+</body>
+</html>
