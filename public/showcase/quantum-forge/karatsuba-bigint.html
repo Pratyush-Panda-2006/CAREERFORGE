@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QUANTUM FORGE // Karatsuba Arbitrary-Precision Multiplier</title>
+  <link rel="stylesheet" href="./karatsuba-bigint.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">⚡</span>
+      <span>QUANTUM FORGE</span>
+      <span class="brand-sep" aria-hidden="true">/</span>
+      <span class="brand-sub">Karatsuba BigInt Engine</span>
+    </div>
+    <div class="nav-right">
+      <span class="nav-badge">O(n<sup>1.585</sup>) · ZERO NATIVE BIGINT</span>
+      <a class="nav-link" href="./index.html">← Showcase</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="eyebrow">ARBITRARY-PRECISION ARITHMETIC · STEP PROFILER</div>
+      <h1>Karatsuba Integer Multiplier</h1>
+      <p>
+        Multiply 1,000+ digit signed integers using pure string-digit recursion — no native
+        <code>BigInt</code> — and profile exact sub-call counts against schoolbook O(n<sup>2</sup>).
+      </p>
+    </section>
+
+    <section class="panel" aria-labelledby="operands-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="operands-heading">Integer Operands</h2>
+          <p class="panel-desc">Supports optional leading <code>+</code> / <code>-</code> signs and arbitrary digit lengths.</p>
+        </div>
+        <div class="preset-bar">
+          <button type="button" class="btn btn--ghost" id="btn-random-128">Random 128-Digit</button>
+          <button type="button" class="btn btn--ghost" id="btn-random-1024">Random 1,024-Digit</button>
+          <button type="button" class="btn btn--ghost" id="preset-asymmetric">Asymmetric</button>
+          <button type="button" class="btn btn--ghost" id="preset-negative">Signed</button>
+        </div>
+      </div>
+
+      <div class="operand-grid">
+        <div class="field">
+          <div class="field-top">
+            <label for="num-a">Integer A</label>
+            <span class="digit-pill" id="digits-a">128 digits</span>
+          </div>
+          <textarea id="num-a" rows="4" spellcheck="false" autocomplete="off">31415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679821480865132823066470938446</textarea>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="num-b">Integer B</label>
+            <span class="digit-pill" id="digits-b">128 digits</span>
+          </div>
+          <textarea id="num-b" rows="4" spellcheck="false" autocomplete="off">27182818284590452353602874713526624977572470936999595749669676277240766303535475945713821785251664274274663919320030599218174135</textarea>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="controls-left">
+          <button type="button" class="btn btn--primary" id="btn-multiply">Multiply &amp; Profile</button>
+          <button type="button" class="btn btn--secondary" id="btn-swap">Swap A ↔ B</button>
+          <button type="button" class="btn btn--secondary" id="btn-clear">Reset to 0</button>
+        </div>
+
+        <div class="controls-right">
+          <label class="inline-control" for="threshold-select">
+            <span>Base-case threshold</span>
+            <select id="threshold-select">
+              <option value="8">≤ 8 digits</option>
+              <option value="16" selected>≤ 16 digits</option>
+              <option value="32">≤ 32 digits</option>
+            </select>
+          </label>
+          <label class="inline-control" for="chunk-size-select">
+            <span>Chunk width</span>
+            <select id="chunk-size-select">
+              <option value="4">4 digits</option>
+              <option value="8" selected>8 digits</option>
+              <option value="12">12 digits</option>
+              <option value="16">16 digits</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+    </section>
+
+    <section class="panel" aria-labelledby="product-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="product-heading">Product Output (A × B)</h2>
+          <p class="panel-desc" id="product-meta" aria-live="polite">—</p>
+        </div>
+        <div class="copy-wrap">
+          <span id="copy-status" class="copy-status" aria-live="polite"></span>
+          <button type="button" class="btn btn--secondary" id="btn-copy">Copy Raw Product</button>
+        </div>
+      </div>
+      <div id="product-out" class="digit-chunks" aria-live="polite"></div>
+    </section>
+
+    <section class="panel benchmark-card" aria-labelledby="benchmark-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="benchmark-heading">Recursion Call-Count Benchmark</h2>
+          <p class="panel-desc">Comparing Karatsuba divide-and-conquer execution against schoolbook O(n<sup>2</sup>) digit multiplications.</p>
+        </div>
+        <div class="speedup-chip">
+          <span class="speedup-label">Digit-Mul Speedup</span>
+          <span id="m-speedup" class="speedup-value">1.00×</span>
+        </div>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric-tile">
+          <span class="metric-label">Karatsuba Calls</span>
+          <span id="m-calls" class="metric-value metric-value--accent">0</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Internal Split Calls</span>
+          <span id="m-internal" class="metric-value">0</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Base-Case Leaf Calls</span>
+          <span id="m-leaf" class="metric-value">0</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Max Recursion Depth</span>
+          <span id="m-depth" class="metric-value metric-value--cyan">0</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Schoolbook O(n²) Est.</span>
+          <span id="m-school" class="metric-value metric-value--amber">0</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Karatsuba Digit Muls</span>
+          <span id="m-kara-ops" class="metric-value metric-value--emerald">0</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Theoretical O(n<sup>1.585</sup>)</span>
+          <span id="m-theoretical" class="metric-value">0</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Add/Sub Digit Steps</span>
+          <span id="m-addsub" class="metric-value">0</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Elapsed Time</span>
+          <span id="m-time" class="metric-value">0.00 ms</span>
+        </div>
+      </div>
+
+      <div class="meters">
+        <div class="meter-row">
+          <div class="meter-head">
+            <span>Schoolbook O(n<sup>2</sup>) baseline</span>
+            <span id="meter-school-label" class="mono">0 digit muls</span>
+          </div>
+          <div class="meter-track">
+            <div id="meter-school" class="meter-fill meter-fill--school"></div>
+          </div>
+        </div>
+
+        <div class="meter-row">
+          <div class="meter-head">
+            <span>Karatsuba actual base-case multiplications</span>
+            <span id="meter-kara-label" class="mono">0 digit muls</span>
+          </div>
+          <div class="meter-track">
+            <div id="meter-kara" class="meter-fill meter-fill--karatsuba"></div>
+          </div>
+        </div>
+
+        <div class="meter-row">
+          <div class="meter-head">
+            <span>Theoretical n<sup>log₂(3)</sup> reference curve</span>
+            <span id="meter-theo-label" class="mono">0 est. ops</span>
+          </div>
+          <div class="meter-track">
+            <div id="meter-theo" class="meter-fill meter-fill--theoretical"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="depth-section">
+        <h3>Recursion Depth Distribution</h3>
+        <div id="depth-badges" class="depth-badges" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 · Quantum Forge Karatsuba Engine</p>
+  </footer>
+
+  <script type="module" src="./karatsuba-bigint.js"></script>
+</body>
+</html>
