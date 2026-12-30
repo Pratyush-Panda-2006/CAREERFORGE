@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart IoT Nexus — Distributed Two-Phase Commit (2PC) &amp; WAL Recovery</title>
+  <link rel="stylesheet" href="./two-phase-commit.css" />
+</head>
+<body>
+  <header class="glass-nav">
+    <a class="back-link" href="./index.html">&larr; Back to Smart IoT Nexus</a>
+    <span class="nav-badge">2PC + WAL RECOVERY</span>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <p class="eyebrow">NEXUS-IOT // DISTRIBUTED TRANSACTION ENGINE</p>
+      <h1>Two-Phase Commit Coordinator &amp; WAL Recovery</h1>
+      <p class="subtitle">
+        Simulate atomic writes across edge IoT participant shards with Prepare / Vote-Commit / Vote-Abort phases,
+        fault injection, and deterministic Write-Ahead Log (WAL) crash recovery.
+      </p>
+    </section>
+
+    <section class="phase-flow" aria-label="Two-Phase Commit protocol stages">
+      <div class="phase-step is-active" data-phase="INIT">
+        <span class="step-index">1</span>
+        <span class="step-label">Init &amp; Begin</span>
+      </div>
+      <span class="phase-arrow" aria-hidden="true">&#8594;</span>
+      <div class="phase-step" data-phase="PREPARE">
+        <span class="step-index">2</span>
+        <span class="step-label">Prepare / Vote</span>
+      </div>
+      <span class="phase-arrow" aria-hidden="true">&#8594;</span>
+      <div class="phase-step" data-phase="DECISION">
+        <span class="step-index">3</span>
+        <span class="step-label">Commit / Abort</span>
+      </div>
+      <span class="phase-arrow" aria-hidden="true">&#8594;</span>
+      <div class="phase-step" data-phase="RECOVERY">
+        <span class="step-index">&#8635;</span>
+        <span class="step-label">WAL Recovery</span>
+      </div>
+    </section>
+
+    <section class="kpi-strip" aria-label="Coordinator telemetry summary">
+      <div class="kpi-card">
+        <span class="kpi-label">Transactions</span>
+        <span id="kpi-tx" class="kpi-value mono">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Committed</span>
+        <span id="kpi-committed" class="kpi-value kpi-ok mono">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Aborted</span>
+        <span id="kpi-aborted" class="kpi-value kpi-err mono">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">WAL Recoveries</span>
+        <span id="kpi-recoveries" class="kpi-value kpi-warn mono">0</span>
+      </div>
+    </section>
+
+    <section class="control-grid" aria-label="Transaction payload and protocol controls">
+      <div class="panel">
+        <h2>Transaction Payload</h2>
+        <div class="field">
+          <label for="tx-id-input">Transaction ID</label>
+          <input id="tx-id-input" class="mono" type="text" value="IOT-TX-1001" placeholder="e.g. IOT-TX-1001" />
+        </div>
+        <div class="field">
+          <label for="tx-ops-input">Operations (one per line or comma-separated)</label>
+          <textarea id="tx-ops-input" class="mono" rows="3" placeholder="SET sensor:temp_threshold=85C">SET sensor:temp_threshold=85C
+ACTUATE valve:cooling_loop=OPEN
+UPDATE registry:firmware=v4.2.1</textarea>
+        </div>
+      </div>
+
+      <div class="panel action-panel">
+        <h2>Coordinator Controls</h2>
+        <div class="button-grid">
+          <button id="btn-begin" type="button" class="btn btn-primary">Begin Transaction</button>
+          <button id="btn-prepare" type="button" class="btn btn-amber">Run Prepare Phase</button>
+          <button id="btn-decide" type="button" class="btn btn-success">Commit / Abort</button>
+          <button id="btn-crash" type="button" class="btn btn-danger">Simulate Crash</button>
+          <button id="btn-crash-commit" type="button" class="btn btn-danger-outline">Crash After WAL Log</button>
+          <button id="btn-recover" type="button" class="btn btn-recover">Recover From WAL</button>
+        </div>
+        <button id="btn-reset" type="button" class="btn btn-ghost">Reset Simulator</button>
+      </div>
+    </section>
+
+    <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+      Configure shard votes, then click Begin Transaction to start the 2PC protocol.
+    </div>
+
+    <section class="workspace-grid">
+      <div class="topology-column">
+        <article id="coordinator-card" class="state-card coordinator-card state-init" data-state="INIT">
+          <div class="card-top">
+            <div>
+              <div class="card-role">TRANSACTION COORDINATOR</div>
+              <h2>Nexus Commit Router</h2>
+            </div>
+            <span id="coordinator-state" class="state-badge state-init">INIT</span>
+          </div>
+          <p id="coordinator-meta" class="shard-detail">
+            No active transaction. Enter a payload and click Begin Transaction.
+          </p>
+          <ul id="coordinator-ops" class="ops-list" aria-label="Queued transaction operations"></ul>
+        </article>
+
+        <div class="phase-connector" aria-hidden="true">
+          <span id="phase-arrow-down" class="connector-shaft"></span>
+          <span id="phase-arrow-label" class="connector-label mono">
+            PREPARE &#8595; &middot; VOTES &#8593; &middot; COMMIT / ABORT &#8595;
+          </span>
+          <span id="phase-arrow-up" class="connector-shaft"></span>
+        </div>
+
+        <div id="participant-grid" class="participant-grid" aria-label="Participant shard states and vote toggles"></div>
+      </div>
+
+      <aside class="panel wal-panel" aria-label="Write-Ahead Log timeline">
+        <div class="wal-header">
+          <div>
+            <h2>Write-Ahead Log (WAL)</h2>
+            <p class="wal-sub">Append-only durability timeline (presumed abort)</p>
+          </div>
+          <span id="wal-count" class="nav-badge mono">0 records</span>
+        </div>
+        <ol id="wal-timeline" class="wal-timeline"></ol>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module" src="./two-phase-commit.js"></script>
+</body>
+</html>
