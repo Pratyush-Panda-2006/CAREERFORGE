@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cybersecurity Sentinel — Karatsuba Arbitrary-Precision Multiplier</title>
+  <link rel="stylesheet" href="./karatsuba-bigint.css" />
+</head>
+<body>
+  <main class="kb-shell">
+    <header class="kb-header">
+      <div>
+        <p class="kb-eyebrow">CYBERSECURITY SENTINEL · CRYPTOGRAPHIC ARITHMETIC CORE</p>
+        <h1>Karatsuba Big-Integer Multiplier &amp; Step Profiler</h1>
+        <p class="kb-subtitle">
+          Exact signed base-10 string arithmetic multiplying 1,000+ digit integers without native
+          <code>BigInt</code>, comparing schoolbook <code>O(n²)</code> vs recursive Karatsuba
+          <code>O(n<sup>1.585</sup>)</code> sub-call counts.
+        </p>
+      </div>
+      <span class="kb-tier-badge">Level 3 · Core Engine</span>
+    </header>
+
+    <section class="kb-panel kb-inputs-panel" aria-labelledby="operands-heading">
+      <div class="kb-panel-head">
+        <h2 id="operands-heading">Integer Operands</h2>
+        <div class="kb-presets">
+          <button id="rand-128-btn" type="button" class="kb-btn kb-btn-accent">Random 128-Digit</button>
+          <button id="rand-512-btn" type="button" class="kb-btn">Random 512-Digit</button>
+          <button id="rand-1024-btn" type="button" class="kb-btn">Random 1024-Digit</button>
+        </div>
+      </div>
+
+      <div class="kb-operand-grid">
+        <label class="kb-field" for="input-a">
+          <span class="kb-label-row">
+            <span>Operand A</span>
+            <span id="len-a" class="kb-pill">0 digits</span>
+          </span>
+          <textarea
+            id="input-a"
+            rows="4"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="Enter signed base-10 integer A (e.g. -987654321...)"
+          ></textarea>
+        </label>
+
+        <label class="kb-field" for="input-b">
+          <span class="kb-label-row">
+            <span>Operand B</span>
+            <span id="len-b" class="kb-pill">0 digits</span>
+          </span>
+          <textarea
+            id="input-b"
+            rows="4"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="Enter signed base-10 integer B (e.g. 123456789...)"
+          ></textarea>
+        </label>
+      </div>
+
+      <div class="kb-toolbar">
+        <div class="kb-actions">
+          <button id="multiply-btn" type="button" class="kb-btn kb-btn-primary">Multiply (Karatsuba)</button>
+          <button id="add-btn" type="button" class="kb-btn">Add (A + B)</button>
+          <button id="sub-btn" type="button" class="kb-btn">Subtract (A − B)</button>
+          <button id="swap-btn" type="button" class="kb-btn">Swap</button>
+          <button id="clear-btn" type="button" class="kb-btn kb-btn-muted">Zero</button>
+        </div>
+
+        <div class="kb-controls">
+          <label class="kb-inline-control" for="cutoff-select">
+            <span>Base-case cutoff</span>
+            <select id="cutoff-select">
+              <option value="4">4 digits</option>
+              <option value="8">8 digits</option>
+              <option value="16" selected>16 digits</option>
+              <option value="32">32 digits</option>
+              <option value="64">64 digits</option>
+            </select>
+          </label>
+          <label class="kb-inline-control" for="chunk-select">
+            <span>Chunk width</span>
+            <select id="chunk-select">
+              <option value="4">4</option>
+              <option value="8" selected>8</option>
+              <option value="12">12</option>
+              <option value="16">16</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <p id="status-message" class="kb-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="kb-panel" aria-labelledby="benchmark-heading">
+      <div class="kb-panel-head">
+        <h2 id="benchmark-heading">Recursion Call-Count Benchmark</h2>
+        <span id="metric-theoretical" class="kb-pill kb-pill-info">n² vs n^1.585</span>
+      </div>
+
+      <div class="kb-meters">
+        <div class="kb-meter-row">
+          <div class="kb-meter-label">
+            <span>Schoolbook <code>O(n²)</code></span>
+            <span id="bar-schoolbook-label" class="kb-mono">0 digit muls</span>
+          </div>
+          <div class="kb-meter-track" aria-hidden="true">
+            <div id="bar-schoolbook" class="kb-meter-fill kb-meter-schoolbook"></div>
+          </div>
+        </div>
+
+        <div class="kb-meter-row">
+          <div class="kb-meter-label">
+            <span>Karatsuba <code>O(n^1.585)</code> leaf work</span>
+            <span id="bar-karatsuba-label" class="kb-mono">0 digit muls</span>
+          </div>
+          <div class="kb-meter-track" aria-hidden="true">
+            <div id="bar-karatsuba" class="kb-meter-fill kb-meter-karatsuba"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kb-metrics-grid">
+        <article class="kb-stat-card">
+          <span class="kb-stat-label">Schoolbook Digit Muls</span>
+          <strong id="metric-schoolbook" class="kb-stat-value">0</strong>
+        </article>
+        <article class="kb-stat-card">
+          <span class="kb-stat-label">Karatsuba Leaf Digit Muls</span>
+          <strong id="metric-karatsuba-work" class="kb-stat-value">0</strong>
+        </article>
+        <article class="kb-stat-card kb-stat-highlight">
+          <span class="kb-stat-label">Work Reduction Ratio</span>
+          <strong id="metric-speedup" class="kb-stat-value">1.00×</strong>
+        </article>
+        <article class="kb-stat-card">
+          <span class="kb-stat-label">Recursive Calls</span>
+          <strong id="metric-karatsuba-calls" class="kb-stat-value">0</strong>
+        </article>
+        <article class="kb-stat-card">
+          <span class="kb-stat-label">Base-Case Leaves</span>
+          <strong id="metric-base-calls" class="kb-stat-value">0</strong>
+        </article>
+        <article class="kb-stat-card">
+          <span class="kb-stat-label">Max Recursion Depth</span>
+          <strong id="metric-max-depth" class="kb-stat-value">Depth 0</strong>
+        </article>
+        <article class="kb-stat-card">
+          <span class="kb-stat-label">String Add / Sub Ops</span>
+          <strong id="metric-add-sub" class="kb-stat-value">0 / 0</strong>
+        </article>
+        <article class="kb-stat-card">
+          <span class="kb-stat-label">Execution Time</span>
+          <strong id="metric-elapsed" class="kb-stat-value">0.000 ms</strong>
+        </article>
+      </div>
+
+      <div class="kb-depth-section">
+        <h3>Recursion Depth Call Distribution</h3>
+        <div id="depth-badges" class="depth-badge-list" aria-label="Recursion depth badges"></div>
+      </div>
+    </section>
+
+    <section class="kb-panel" aria-labelledby="output-heading">
+      <div class="kb-panel-head">
+        <div class="kb-output-title">
+          <h2 id="output-heading">Product Output</h2>
+          <span id="result-op-badge" class="kb-pill kb-pill-emerald">A × B (Karatsuba)</span>
+        </div>
+        <div class="kb-output-actions">
+          <span id="result-meta" class="kb-meta-text">0 digits</span>
+          <button id="copy-btn" type="button" class="kb-btn">Copy Exact Integer</button>
+        </div>
+      </div>
+
+      <div id="product-chunks" class="digit-chunk-grid" aria-label="Exact integer output in digit chunks"></div>
+    </section>
+  </main>
+
+  <script type="module" src="./karatsuba-bigint.js"></script>
+</body>
+</html>
