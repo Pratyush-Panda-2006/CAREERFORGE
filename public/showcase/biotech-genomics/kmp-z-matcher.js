@@ -161,10 +161,12 @@ if (typeof document !== 'undefined') {
     let sampleIdx = 0;
 
     const escapeHtml = (str) =>
-        str
-            .replaceAll('&', '&')
-            .replaceAll('<', '<')
-            .replaceAll('>', '>');
+    String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
 
     const renderHighlightedSequence = (text, patternLen, matches) => {
         if (!text) return '<span class="muted">Enter a DNA or character sequence above.</span>';
@@ -222,10 +224,11 @@ if (typeof document !== 'undefined') {
                 if (boxEnd[idx]) classes.push('array-cell--zbox-end');
 
                 const displayChar = ch === '\x01' ? '◊' : ch;
+                const safeChar = escapeHtml(displayChar);
                 return `
-          <div class="${classes.join(' ')}" title="index ${idx}: '${displayChar}' -> ${values[idx]}">
+          <div class="${classes.join(' ')}" title="index ${idx}: '${safeChar}' -> ${values[idx]}">
             <span class="cell-index">${idx}</span>
-            <span class="cell-char">${escapeHtml(displayChar)}</span>
+            <span class="cell-char">${safeChar}</span>
             <span class="cell-val">${values[idx]}</span>
           </div>`;
             })
