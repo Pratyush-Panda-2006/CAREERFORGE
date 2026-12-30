@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CINE-STREAM // Two-Phase Commit (2PC) Coordinator &amp; WAL Recovery</title>
+  <meta
+    name="description"
+    content="Distributed Two-Phase Commit (2PC) transaction coordinator and Write-Ahead Log (WAL) crash recovery simulator for Streaming Cinema Hub."
+  />
+  <link rel="stylesheet" href="two-phase-commit.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="nav-left">
+      <a class="back-link" href="index.html">&larr; Back to CINE-STREAM</a>
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>CINE-STREAM</span>
+      </div>
+    </div>
+    <span class="nav-badge">DISTRIBUTED 2PC &middot; WAL</span>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">Transaction Engine Simulator</p>
+      <h1>Two-Phase Commit (2PC) Coordinator &amp; WAL Recovery</h1>
+      <p class="hero-copy">
+        Coordinate atomic updates across Streaming Cinema Hub shards with Prepare/Vote-Commit/Vote-Abort
+        consensus, timeout abort safety, crash injection, and deterministic Write-Ahead Log recovery.
+      </p>
+    </section>
+
+    <section class="phase-flow" id="phase-arrows" aria-label="Two-phase commit lifecycle">
+      <div class="phase-node state-init" id="phase-node-init">
+        <span class="phase-step">Phase 0</span>
+        <span class="phase-name">INIT / BEGIN</span>
+        <span class="phase-sub">Log tx intent</span>
+      </div>
+      <div class="phase-arrow" id="phase-arrow-1" aria-hidden="true">
+        <span class="arrow-line"></span>
+        <span class="arrow-label">PREPARE</span>
+        <span class="arrow-head"></span>
+      </div>
+      <div class="phase-node state-prepared" id="phase-node-prepare">
+        <span class="phase-step">Phase 1</span>
+        <span class="phase-name">PREPARE</span>
+        <span class="phase-sub">Collect shard votes</span>
+      </div>
+      <div class="phase-arrow" id="phase-arrow-2" aria-hidden="true">
+        <span class="arrow-line"></span>
+        <span class="arrow-label">DECIDE</span>
+        <span class="arrow-head"></span>
+      </div>
+      <div class="phase-node state-committed" id="phase-node-decide">
+        <span class="phase-step">Phase 2</span>
+        <span class="phase-name">COMMIT / ABORT</span>
+        <span class="phase-sub">Atomic finalization</span>
+      </div>
+      <div class="phase-arrow arrow-recovery" id="phase-arrow-3" aria-hidden="true">
+        <span class="arrow-line"></span>
+        <span class="arrow-label">REPLAY WAL</span>
+        <span class="arrow-head"></span>
+      </div>
+      <div class="phase-node state-recover" id="phase-node-recover">
+        <span class="phase-step">Recovery</span>
+        <span class="phase-name">WAL RECOVERY</span>
+        <span class="phase-sub">Presumed abort / redo</span>
+      </div>
+    </section>
+
+    <div class="status-banner tone-info" id="status-banner" role="status" aria-live="polite">
+      Ready. Configure participant votes and click "1. Begin TX" to log a new transaction.
+    </div>
+
+    <div class="workspace-grid">
+      <div class="main-column">
+        <section class="coordinator-card state-init" id="coord-card" aria-labelledby="coord-heading">
+          <div class="card-header">
+            <div>
+              <p class="panel-kicker">Coordinator Node</p>
+              <h2 id="coord-heading">cine-coord-01</h2>
+            </div>
+            <span class="state-pill pill-init" id="coord-state-badge">INIT</span>
+          </div>
+
+          <div class="coord-metrics">
+            <div class="metric-tile">
+              <span class="meta-label">Active TX ID</span>
+              <span class="meta-value mono" id="coord-tx-id">&mdash;</span>
+            </div>
+            <div class="metric-tile">
+              <span class="meta-label">Decision</span>
+              <span class="meta-value mono" id="coord-decision">PENDING</span>
+            </div>
+            <div class="metric-tile">
+              <span class="meta-label">Operations</span>
+              <span class="meta-value mono" id="coord-ops-count">0</span>
+            </div>
+          </div>
+
+          <div class="preset-bar" aria-label="Quick vote scenarios">
+            <span class="meta-label">Scenarios:</span>
+            <button type="button" class="preset-btn" id="preset-commit">All Ready</button>
+            <button type="button" class="preset-btn" id="preset-abort">Billing Abort</button>
+            <button type="button" class="preset-btn" id="preset-timeout">CDN Timeout</button>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="payload-heading">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Transaction Payload</p>
+              <h2 id="payload-heading">Compose &amp; Execute Protocol</h2>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="tx-id">Transaction ID</label>
+              <input
+                id="tx-id"
+                type="text"
+                class="mono"
+                value="cine-tx-1001"
+                placeholder="e.g. cine-tx-1001"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="tx-ops">Operations Payload (one per line or comma-separated)</label>
+              <textarea
+                id="tx-ops"
+                rows="3"
+                class="mono"
+                placeholder="UPDATE title_license=4K_HDR"
+              >UPDATE title_license=4K_HDR
+DEBIT ticket_credits=1
+PUBLISH watch_party_manifest=v42</textarea>
+            </div>
+          </div>
+
+          <div class="controls-grid">
+            <button type="button" class="btn btn-primary" id="btn-begin">1. Begin TX</button>
+            <button type="button" class="btn btn-info" id="btn-prepare">2. Prepare Phase</button>
+            <button type="button" class="btn btn-success" id="btn-decide">3. Commit / Abort</button>
+            <button type="button" class="btn btn-danger" id="btn-crash">Simulate Crash</button>
+            <button type="button" class="btn btn-warning" id="btn-recover">Recover from WAL</button>
+            <button type="button" class="btn btn-ghost" id="btn-reset">Reset Simulator</button>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="shards-heading">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Participant Shards</p>
+              <h2 id="shards-heading">Vote Toggles &amp; Shard States</h2>
+            </div>
+            <span class="subtle-hint">Ready &middot; Abort &middot; Timeout</span>
+          </div>
+          <div class="shards-grid" id="shards-grid"></div>
+        </section>
+      </div>
+
+      <aside class="panel wal-panel" aria-labelledby="wal-heading">
+        <div class="panel-head">
+          <div>
+            <p class="panel-kicker">Durability Ledger</p>
+            <h2 id="wal-heading">Write-Ahead Log (WAL) Timeline</h2>
+          </div>
+          <span class="count-pill mono" id="wal-count">0 entries</span>
+        </div>
+
+        <div class="recovery-rule">
+          <span class="rule-badge">Presumed Abort</span>
+          <p>
+            Crashes before a durable <code>COMMIT</code> record abort all shards.
+            Crashes after <code>COMMIT</code> deterministically roll forward to <code>COMMITTED</code>.
+          </p>
+        </div>
+
+        <ol class="wal-timeline" id="wal-timeline" aria-live="polite"></ol>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 &middot; Streaming Cinema Hub 2PC Engine</p>
+  </footer>
+
+  <script type="module" src="two-phase-commit.js"></script>
+</body>
+</html>
