@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supply Chain Logistics — KMP &amp; Z-Algorithm Linear Pattern Matcher</title>
+  <link rel="stylesheet" href="./kmp-z-matcher.css" />
+</head>
+<body>
+  <main class="matcher-shell">
+    <header class="hero-header">
+      <div class="hero-copy">
+        <span class="domain-tag">Supply Chain Logistics · Level 3 Engine</span>
+        <h1>KMP &amp; Z-Algorithm Linear Pattern Matcher</h1>
+        <p class="subtitle">
+          Exact <code>O(n + m)</code> manifest &amp; SKU sequence scanning with live LPS prefix tables,
+          Z-box <code>[L, R]</code> range brackets, highlighted overlapping matches, and side-by-side comparison stepping.
+        </p>
+      </div>
+      <div class="hero-badges">
+        <span id="parity-status" class="badge badge-ok" aria-live="polite">KMP = Z Parity Verified</span>
+        <span class="badge">Zero Dependencies</span>
+      </div>
+    </header>
+
+    <section class="panel input-panel" aria-label="Text and pattern inputs">
+      <div class="input-grid">
+        <div class="field-group field-text">
+          <label for="text-input">Manifest / Route Text (n)</label>
+          <textarea id="text-input" rows="2" spellcheck="false" autocomplete="off">SKU-ABABAABABA-PORT-ABABA</textarea>
+        </div>
+        <div class="field-group field-pattern">
+          <label for="pattern-input">Pattern Token (m)</label>
+          <div class="pattern-controls">
+            <input id="pattern-input" type="text" value="ABA" spellcheck="false" autocomplete="off" />
+            <button id="btn-run" type="button" class="btn btn-primary">Run Matchers</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="preset-bar" aria-label="Sample logistics inputs">
+        <span class="preset-label">Presets:</span>
+        <button type="button" class="btn btn-chip" data-preset="overlapping">SKU Overlapping</button>
+        <button type="button" class="btn btn-chip" data-preset="manifest">Freight Manifest</button>
+        <button type="button" class="btn btn-chip" data-preset="worstcase">Worst-case Naive</button>
+        <button type="button" class="btn btn-chip" data-preset="nomatch">No Match</button>
+      </div>
+    </section>
+
+    <section class="metrics-grid" aria-label="Matcher metrics and comparison counters">
+      <article class="metric-card">
+        <span class="metric-label">KMP Matches (<strong id="kmp-matches-count">0</strong>)</span>
+        <code id="kmp-matches" class="metric-value mono">[]</code>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Z-Algorithm Matches (<strong id="z-matches-count">0</strong>)</span>
+        <code id="z-matches" class="metric-value mono">[]</code>
+      </article>
+      <article class="metric-card accent-teal">
+        <span class="metric-label">KMP Character Comparisons</span>
+        <strong id="kmp-comparisons" class="metric-number mono">0</strong>
+        <span id="kmp-total-comparisons" class="metric-sub mono">0 LPS + 0 scan = 0</span>
+      </article>
+      <article class="metric-card accent-amber">
+        <span class="metric-label">Z-Algorithm Character Comparisons</span>
+        <strong id="z-comparisons" class="metric-number mono">0</strong>
+        <span class="metric-sub mono">KMP / Z scan: <span id="cmp-counts">0 / 0</span></span>
+      </article>
+    </section>
+
+    <section class="panel" aria-label="Highlighted match positions">
+      <div class="panel-head">
+        <h2>Highlighted Match Output</h2>
+        <div id="match-badges" class="match-badges"></div>
+      </div>
+      <div id="highlighted-text" class="highlighted-text mono" role="region" aria-live="polite"></div>
+      <p class="panel-legend">
+        <span class="legend-item"><span class="legend-swatch swatch-match"></span>Matched span</span>
+        <span class="legend-item"><span class="legend-swatch swatch-overlap"></span>Overlapping match span</span>
+      </p>
+    </section>
+
+    <section class="arrays-grid">
+      <article class="panel" aria-label="KMP LPS prefix table">
+        <div class="panel-head">
+          <h2>KMP LPS Table</h2>
+          <span class="panel-hint">index / char / lps[i]</span>
+        </div>
+        <div id="lps-table" class="array-grid"></div>
+      </article>
+
+      <article class="panel" aria-label="Z-Algorithm array and Z-boxes">
+        <div class="panel-head">
+          <h2>Z-Array &amp; Z-Box Ranges (P + $ + T)</h2>
+          <div id="z-boxes" class="zbox-strip"></div>
+        </div>
+        <div id="z-table" class="array-grid"></div>
+        <p id="z-truncate-note" class="truncate-note"></p>
+        <p class="panel-legend">
+          <span class="legend-item"><span class="legend-swatch swatch-sep"></span>Sentinel separator</span>
+          <span class="legend-item"><span class="legend-swatch swatch-zbox"></span>Z-box bracket [L..R]</span>
+          <span class="legend-item"><span class="legend-swatch swatch-match"></span>Z[i] = m (Match)</span>
+        </p>
+      </article>
+    </section>
+
+    <section class="panel" aria-label="Side-by-side comparison step visualizer">
+      <div class="panel-head">
+        <h2>Side-by-Side Comparison-Step Visualizer</h2>
+        <div class="step-controls">
+          <button id="btn-step-reset" type="button" class="btn btn-secondary">Reset</button>
+          <button id="btn-step-prev" type="button" class="btn btn-secondary">Prev</button>
+          <button id="btn-step-play" type="button" class="btn btn-primary" aria-pressed="false">Play</button>
+          <button id="btn-step-next" type="button" class="btn btn-secondary">Next</button>
+          <span id="step-counter" class="step-counter mono">Step 0 / 0</span>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <label for="step-slider" class="sr-only">Scrub algorithm comparison step</label>
+        <input id="step-slider" type="range" min="0" max="0" value="0" />
+      </div>
+      <p id="step-truncate-note" class="truncate-note"></p>
+
+      <div class="compare-grid">
+        <article class="compare-pane">
+          <div class="pane-head">
+            <h3>Knuth-Morris-Pratt (KMP)</h3>
+            <span class="pane-tag pane-kmp">LPS Fallback</span>
+          </div>
+          <div id="kmp-step-tape" class="step-tape mono" aria-label="KMP alignment tape"></div>
+          <div id="kmp-step-status" class="step-status" aria-live="polite"></div>
+        </article>
+
+        <article class="compare-pane">
+          <div class="pane-head">
+            <h3>Z-Algorithm</h3>
+            <span class="pane-tag pane-z">Z-Box Reuse</span>
+          </div>
+          <div id="z-step-tape" class="step-tape mono" aria-label="Z-algorithm window tape"></div>
+          <div id="z-step-status" class="step-status" aria-live="polite"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./kmp-z-matcher.js"></script>
+</body>
+</html>
