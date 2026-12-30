@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biotech Genomics — Arbitrary-Precision Karatsuba Multiplier</title>
+  <link rel="stylesheet" href="./karatsuba-bigint.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <div>
+        <h1>Biotech Genomics — Karatsuba Multiplier &amp; Step Profiler</h1>
+        <p class="subtitle">
+          Arbitrary-precision string-digit arithmetic without native BigInt.
+          Profiles schoolbook O(n&sup2;) vs Karatsuba O(n<sup>1.585</sup>) recursion depth and sub-call counts.
+        </p>
+      </div>
+      <span class="tier-badge">Level 3 &middot; Core Engine</span>
+    </header>
+
+    <section class="panel" aria-labelledby="inputs-heading">
+      <div class="panel-header">
+        <h2 id="inputs-heading">Large Integer Operands</h2>
+        <div class="preset-bar">
+          <button id="btn-rand" type="button" class="secondary">Random 128-Digit</button>
+          <button id="btn-rand-1024" type="button" class="secondary">Random 1,024-Digit</button>
+          <button id="btn-asymmetric" type="button" class="secondary">Asymmetric Signed</button>
+          <button id="btn-zero" type="button" class="secondary">Zero Check</button>
+        </div>
+      </div>
+
+      <div class="operand-grid">
+        <div class="field-group">
+          <div class="field-label-row">
+            <label for="num-a">Integer A (decimal string)</label>
+            <span id="meta-a" class="meta-pill">0 digits</span>
+          </div>
+          <textarea
+            id="num-a"
+            rows="4"
+            spellcheck="false"
+            autocomplete="off"
+          >31415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679821480865132823066470938446</textarea>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label-row">
+            <label for="num-b">Integer B (decimal string)</label>
+            <span id="meta-b" class="meta-pill">0 digits</span>
+          </div>
+          <textarea
+            id="num-b"
+            rows="4"
+            spellcheck="false"
+            autocomplete="off"
+          >27182818284590452353602874713526624977572470936999595749669676277240766303535475945713821785251664274274663919320030599218174135</textarea>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button id="btn-mul" type="button" class="primary">Multiply (Karatsuba)</button>
+        <button id="btn-add" type="button" class="secondary">Add (A + B)</button>
+        <button id="btn-sub" type="button" class="secondary">Subtract (A &minus; B)</button>
+      </div>
+
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+    </section>
+
+    <section class="panel" aria-labelledby="output-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="output-heading"><span id="op-label">Product (A &times; B)</span></h2>
+          <p id="product-summary" class="status-line"></p>
+        </div>
+        <div class="preset-bar">
+          <button id="btn-toggle-chunks" type="button" class="secondary" hidden>Show All Chunks</button>
+          <button id="btn-copy" type="button" class="secondary">Copy Output</button>
+        </div>
+      </div>
+      <div id="product-out" class="digit-chunks" aria-live="polite"></div>
+    </section>
+
+    <section class="panel benchmark-card" aria-labelledby="bench-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="bench-heading">Recursion Call-Count &amp; Complexity Benchmark</h2>
+          <p class="status-line">
+            Base-case cutoff: <strong>16 digits</strong> &middot;
+            Runtime: <strong id="m-elapsed">0.000 ms</strong>
+          </p>
+        </div>
+        <div class="headline-stats">
+          <span class="stat-chip">Digit-Op Speedup <strong id="m-speedup">0.00&times;</strong></span>
+          <span class="stat-chip">Sub-Call Reduction <strong id="m-call-reduction">0.0%</strong></span>
+        </div>
+      </div>
+
+      <div class="metric-grid">
+        <article class="metric-card">
+          <span class="metric-label">Karatsuba Calls</span>
+          <strong id="m-calls" class="metric-value">0</strong>
+          <span class="metric-sub"><span id="m-rec-calls">0</span> split &middot; <span id="m-base-calls">0</span> leaf</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">4-Way D&amp;C Est. Calls</span>
+          <strong id="m-school-calls" class="metric-value">0</strong>
+          <span class="metric-sub">(4<sup>d</sup> &minus; 1) / 3 at same depth</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Karatsuba Leaf Ops</span>
+          <strong id="m-kara-ops" class="metric-value">0</strong>
+          <span class="metric-sub">Actual base-case digit muls</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Schoolbook O(n&sup2;) Ops</span>
+          <strong id="m-school-ops" class="metric-value">0</strong>
+          <span class="metric-sub">Exact |A| &times; |B| digit pairs</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Max Recursion Depth</span>
+          <strong id="m-depth" class="metric-value">0</strong>
+          <span class="metric-sub">Root frame = depth 1</span>
+        </article>
+      </div>
+
+      <div class="meters-grid">
+        <div class="meter-card">
+          <h3>Digit-Pair Multiplications</h3>
+          <div class="meter-row">
+            <span class="meter-name">Schoolbook O(n&sup2;)</span>
+            <div class="meter-track">
+              <div id="bar-ops-school" class="meter-fill meter-schoolbook"></div>
+            </div>
+          </div>
+          <div class="meter-row">
+            <span class="meter-name">Karatsuba Leaf Ops</span>
+            <div class="meter-track">
+              <div id="bar-ops-kara" class="meter-fill meter-karatsuba"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="meter-card">
+          <h3>Recursive Sub-Calls</h3>
+          <div class="meter-row">
+            <span class="meter-name">4-Way D&amp;C O(n&sup2;)</span>
+            <div class="meter-track">
+              <div id="bar-calls-school" class="meter-fill meter-schoolbook"></div>
+            </div>
+          </div>
+          <div class="meter-row">
+            <span class="meter-name">Karatsuba O(n<sup>1.585</sup>)</span>
+            <div class="meter-track">
+              <div id="bar-calls-kara" class="meter-fill meter-karatsuba"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="depth-section">
+        <h3>Recursion Depth Badges (Calls per Level)</h3>
+        <div id="depth-badges" class="depth-badges"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./karatsuba-bigint.js"></script>
+</body>
+</html>
