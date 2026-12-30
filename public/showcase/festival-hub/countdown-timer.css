@@ -1,0 +1,113 @@
+/* Festival Hub gates-open countdown. Colours follow the festival-hub page: midnight violet with hot pink and cyan. */
+:root {
+  --bg: #0b0716; --surface: rgba(255, 255, 255, 0.045); --border: rgba(236, 72, 153, 0.32);
+  --accent: #ec4899; --accent-hover: #f472b6; --accent-soft: rgba(236, 72, 153, 0.18); --accent-text: #1a0614;
+  --cyan: #22d3ee; --violet: #a855f7;
+  --text: #f8f4ff; --muted: #b4a8cc; --danger: #fbbf24; --ok: #22d3ee;
+  --radius: 4px; --radius-edge: 3px;
+  --font: 'Rajdhani', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --display: 'Orbitron', 'Segoe UI', system-ui, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, 'SFMono-Regular', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body { font-family: var(--font); font-size: 1.05rem; background: radial-gradient(circle at 50% -10%, rgba(236, 72, 153, 0.24), var(--bg) 62%); background-color: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.5; }
+button, select, input { font: inherit; color: inherit; }
+
+.fh-shell { max-width: 880px; margin: 0 auto; padding: 32px 20px 64px; }
+.fh-header { margin-bottom: 28px; }
+.fh-back { color: var(--muted); text-decoration: none; font-size: 0.95rem; }
+.fh-back:hover { color: var(--text); }
+.fh-eyebrow { margin-top: 18px; font-family: var(--display); font-size: 0.78rem; letter-spacing: 0.24em; font-weight: 700; color: var(--accent); }
+.fh-header h1 { margin-top: 6px; font-family: var(--display); font-size: clamp(1.5rem, 4.5vw, 2.4rem); line-height: 1.15; text-shadow: 0 0 18px rgba(236, 72, 153, 0.6); }
+.fh-lede { margin-top: 10px; max-width: 62ch; color: var(--muted); }
+
+.fh-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; display: grid; gap: 22px; }
+
+.fh-events { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.fh-event { padding: 8px 18px; cursor: pointer; background: transparent; border: 1px solid var(--border); border-radius: 999px; color: #e2d9f3; letter-spacing: 0.04em; }
+.fh-event:hover { color: var(--cyan); border-color: var(--cyan); }
+.fh-event[aria-pressed="true"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+
+.fh-stage { text-align: center; padding: 26px 12px 28px; border-radius: var(--radius); background: linear-gradient(180deg, rgba(168, 85, 247, 0.2), rgba(8, 4, 18, 0.7)); border: 1px solid var(--border); position: relative; overflow: hidden; isolation: isolate; }
+.fh-beam { position: absolute; top: -40px; width: 120px; height: 260px; z-index: -1; opacity: 0.35; filter: blur(2px); transform-origin: 50% 0; }
+.fh-beam-a { left: 12%; background: linear-gradient(180deg, var(--cyan), transparent 80%); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); animation: fh-sweep-a 6s ease-in-out infinite alternate; }
+.fh-beam-b { right: 12%; background: linear-gradient(180deg, var(--accent), transparent 80%); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); animation: fh-sweep-b 7s ease-in-out infinite alternate; }
+@keyframes fh-sweep-a { from { transform: rotate(-22deg); } to { transform: rotate(16deg); } }
+@keyframes fh-sweep-b { from { transform: rotate(20deg); } to { transform: rotate(-14deg); } }
+.fh-event-name { font-family: var(--display); font-size: 1.05rem; font-weight: 700; letter-spacing: 0.05em; }
+.fh-event-tag { font-size: 0.98rem; color: var(--muted); margin-bottom: 20px; }
+
+.fh-clock { display: flex; justify-content: center; align-items: flex-start; gap: 10px; }
+.fh-unit { display: grid; gap: 8px; justify-items: center; min-width: 0; }
+.fh-flip {
+  position: relative; display: grid; place-items: center; min-width: 84px; height: 96px; padding: 0 14px;
+  background: linear-gradient(#2a1050 50%, #1b0a38 50%); border: 1px solid var(--border); border-radius: var(--radius-edge);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 14px rgba(236, 72, 153, 0.18);
+  perspective: 400px;
+}
+.fh-flip::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0, 0, 0, 0.75); }
+.fh-digits { font-family: var(--display); font-size: 2.6rem; font-weight: 700; color: var(--accent-hover); font-variant-numeric: tabular-nums; line-height: 1; text-shadow: 0 0 12px rgba(236, 72, 153, 0.7); }
+.fh-caption { font-size: 0.78rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.fh-colon { font-family: var(--display); font-size: 2.2rem; line-height: 96px; color: var(--cyan); animation: fh-pulse 1s steps(2, jump-none) infinite; }
+
+.fh-unit.is-flip .fh-digits { animation: fh-flip 0.45s ease-out; transform-origin: 50% 50%; }
+@keyframes fh-flip { from { transform: rotateX(-90deg); opacity: 0.2; } to { transform: rotateX(0); opacity: 1; } }
+@keyframes fh-pulse { 0% { opacity: 1; } 50% { opacity: 0.2; } 100% { opacity: 1; } }
+
+.is-urgent .fh-digits { color: var(--danger); text-shadow: 0 0 12px rgba(251, 191, 36, 0.7); }
+.is-urgent .fh-flip { border-color: rgba(251, 191, 36, 0.75); }
+.is-complete .fh-digits { color: var(--ok); text-shadow: 0 0 12px rgba(34, 211, 238, 0.7); }
+.is-complete .fh-colon { animation: none; }
+
+.fh-banner { position: relative; margin: 22px auto 0; max-width: 540px; padding: 16px 18px; display: grid; gap: 4px; border-radius: var(--radius-edge); background: linear-gradient(135deg, rgba(236, 72, 153, 0.25), rgba(34, 211, 238, 0.18)); border: 1px solid var(--cyan); animation: fh-pop 0.5s ease-out; }
+.fh-banner[hidden] { display: none; }
+.fh-banner strong { font-family: var(--display); font-size: 1.05rem; color: #fff; }
+.fh-banner span:not(.fh-spark) { color: var(--text); font-size: 1rem; }
+.fh-spark { position: absolute; width: 9px; height: 9px; background: #fff; border-radius: 50%; box-shadow: 0 0 10px 2px var(--accent); animation: fh-rise 1.8s ease-out infinite; }
+.fh-spark-a { left: 12%; top: 10px; }
+.fh-spark-b { left: 50%; top: 4px; background: var(--cyan); box-shadow: 0 0 10px 2px var(--cyan); animation-delay: 0.4s; }
+.fh-spark-c { right: 12%; top: 10px; background: var(--violet); box-shadow: 0 0 10px 2px var(--violet); animation-delay: 0.8s; }
+@keyframes fh-pop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes fh-rise { from { transform: translateY(0) scale(1); opacity: 1; } to { transform: translateY(-34px) scale(0.3); opacity: 0; } }
+
+.fh-form { display: grid; gap: 14px; }
+.fh-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.fh-field { display: grid; gap: 6px; font-size: 0.92rem; color: var(--muted); min-width: 0; }
+.fh-field input, .fh-field select { width: 100%; min-width: 0; padding: 10px 12px; background: rgba(0, 0, 0, 0.4); border: 1px solid var(--border); border-radius: var(--radius-edge); color: var(--text); color-scheme: dark; }
+.fh-field input[aria-invalid="true"] { border-color: var(--danger); }
+.fh-error { color: var(--danger); font-size: 0.95rem; }
+.fh-error[hidden] { display: none; }
+
+.fh-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.fh-btn { padding: 10px 20px; cursor: pointer; background: transparent; border: 1px solid var(--border); border-radius: var(--radius-edge); letter-spacing: 0.04em; }
+.fh-btn:hover { border-color: var(--cyan); background: rgba(34, 211, 238, 0.1); }
+.fh-btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+.fh-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+.fh-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fh-quick-label { font-size: 0.92rem; color: var(--muted); }
+.fh-chip { padding: 6px 12px; font-size: 0.92rem; cursor: pointer; background: transparent; border: 1px solid var(--border); border-radius: 999px; }
+.fh-chip:hover { border-color: var(--cyan); background: rgba(34, 211, 238, 0.1); }
+
+.fh-readout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.fh-readout dt { font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.fh-readout dd { margin-top: 4px; font-family: var(--mono); font-size: 0.86rem; overflow-wrap: anywhere; }
+.fh-live { min-height: 1.4em; color: var(--muted); font-size: 0.95rem; }
+
+:is(a, button, input, select):focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .fh-card { padding: 16px; }
+  .fh-clock { gap: 4px; }
+  .fh-flip { min-width: 0; width: 60px; height: 72px; padding: 0 6px; }
+  .fh-digits { font-size: 1.6rem; }
+  .fh-colon { font-size: 1.5rem; line-height: 72px; }
+  .fh-caption { font-size: 0.62rem; letter-spacing: 0.08em; }
+  .fh-row, .fh-readout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fh-colon, .fh-banner, .fh-spark, .fh-beam, .fh-unit.is-flip .fh-digits { animation: none; }
+}
