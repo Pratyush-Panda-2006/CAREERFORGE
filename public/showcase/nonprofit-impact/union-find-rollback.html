@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TerraInitia — Rollback Disjoint Set Union (Union-Find)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./union-find-rollback.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero-bar">
+      <div class="hero-copy">
+        <a href="./index.html" class="back-link">← Back to TerraInitia Showcase</a>
+        <div class="eyebrow">🌱 NONPROFIT IMPACT · CORE ENGINE</div>
+        <h1>Disjoint Set Union with Rollback Snapshots</h1>
+        <p class="subtitle">
+          Model reversible reforestation corridor coalitions using union-by-rank or union-by-size
+          without path compression. Parent pointers remain intact so every merge rolls back in
+          <code>O(1)</code> per undone step with guaranteed <code>O(log n)</code> tree height.
+        </p>
+      </div>
+
+      <aside class="component-badge-card" id="component-count-badge" aria-live="polite">
+        <span class="badge-kicker">Active Components</span>
+        <strong class="badge-value" id="component-count-value">12</strong>
+        <span class="badge-caption">Disjoint Coalitions</span>
+      </aside>
+    </header>
+
+    <section class="metrics-strip" aria-label="DSU telemetry">
+      <article class="metric-tile">
+        <span class="metric-label">Max Tree Depth</span>
+        <div class="metric-reading">
+          <strong id="metric-max-depth">0</strong>
+          <span class="metric-sub" id="metric-depth-bound">bound ≤ 3</span>
+        </div>
+      </article>
+      <article class="metric-tile">
+        <span class="metric-label">Undo Stack Depth</span>
+        <strong id="metric-history-depth">0</strong>
+      </article>
+      <article class="metric-tile">
+        <span class="metric-label">Saved Checkpoints</span>
+        <strong id="metric-checkpoint-count">0</strong>
+      </article>
+      <article class="metric-tile">
+        <span class="metric-label">No-Op / Self-Loops</span>
+        <strong id="metric-redundant-count">0</strong>
+      </article>
+      <article class="metric-tile">
+        <span class="metric-label">Rollbacks Run</span>
+        <strong id="metric-rollback-count">0</strong>
+      </article>
+      <article class="metric-tile">
+        <span class="metric-label">Balancing Heuristic</span>
+        <strong class="metric-text" id="metric-strategy">Union by Rank</strong>
+      </article>
+    </section>
+
+    <section class="controls-card" aria-label="Union-Find controls">
+      <div class="controls-grid">
+        <form id="union-form" class="control-group control-group--union">
+          <div class="group-title">Link Coalition Hubs — <code>union(u, v)</code></div>
+          <div class="inline-row">
+            <label class="field">
+              <span>Node u</span>
+              <select id="node-u-select" name="nodeU"></select>
+            </label>
+            <label class="field">
+              <span>Node v</span>
+              <select id="node-v-select" name="nodeV"></select>
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="submit" id="btn-union" class="btn btn-primary">Union (u, v)</button>
+            <button type="button" id="btn-find" class="btn btn-info">Trace Find (u)</button>
+            <button type="button" id="btn-check-connected" class="btn btn-secondary">Connected?</button>
+          </div>
+        </form>
+
+        <div class="control-group control-group--checkpoint">
+          <div class="group-title">Checkpoints &amp; Rollback — <code>snapshot() / rollback()</code></div>
+          <label class="field">
+            <span>Checkpoint label (optional)</span>
+            <input
+              type="text"
+              id="checkpoint-label-input"
+              maxlength="40"
+              placeholder="e.g. Pre-grant merger"
+              autocomplete="off"
+            />
+          </label>
+          <div class="btn-row">
+            <button type="button" id="btn-snapshot" class="btn btn-accent">Save Checkpoint</button>
+            <button type="button" id="btn-rollback-latest" class="btn btn-warn">Rollback Latest</button>
+            <button type="button" id="btn-step-back" class="btn btn-secondary">Step Back</button>
+            <button type="button" id="btn-reset" class="btn btn-danger">Reset</button>
+          </div>
+        </div>
+
+        <div class="control-group control-group--config">
+          <div class="group-title">Engine &amp; Presets</div>
+          <div class="inline-row">
+            <label class="field">
+              <span>Heuristic</span>
+              <select id="strategy-select">
+                <option value="rank" selected>Union by Rank</option>
+                <option value="size">Union by Size</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Sites (n)</span>
+              <select id="node-count-select">
+                <option value="8">8 sites</option>
+                <option value="10">10 sites</option>
+                <option value="12" selected>12 sites</option>
+                <option value="16">16 sites</option>
+              </select>
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-preset" data-preset="corridors">Coalition Scenario</button>
+            <button type="button" class="btn btn-preset" data-preset="balanced">Balanced Height</button>
+            <button type="button" class="btn btn-preset" data-preset="divergent">Divergent Rollback</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite" data-tone="neutral">
+        Initializing forest visualizer...
+      </div>
+    </section>
+
+    <main class="workspace-grid">
+      <section class="panel visualizer-card" aria-labelledby="forest-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="forest-heading">Forest Tree Visualizer</h2>
+            <p class="panel-hint">
+              Arrows point strictly from <strong>child → parent</strong>. Click any node to trace
+              <code>find(x)</code>; Shift-click to pick node <code>v</code>.
+            </p>
+          </div>
+          <div class="legend" aria-label="Graph legend">
+            <span class="legend-item"><i class="swatch swatch--root"></i>Root leader</span>
+            <span class="legend-item"><i class="swatch swatch--link"></i>Parent pointer</span>
+            <span class="legend-item"><i class="swatch swatch--trace"></i>Find trace</span>
+            <span class="legend-item"><i class="swatch swatch--latest"></i>Latest union</span>
+          </div>
+        </div>
+
+        <div class="forest-canvas-wrap">
+          <svg
+            id="forest-svg"
+            role="img"
+            aria-label="Disjoint Set Union forest showing root leader nodes and parent-pointer links"
+          ></svg>
+        </div>
+      </section>
+
+      <aside class="sidebar-stack">
+        <section class="panel" aria-labelledby="checkpoints-heading">
+          <div class="panel-header panel-header--compact">
+            <div>
+              <h2 id="checkpoints-heading">Checkpoint Stack</h2>
+              <p class="panel-hint">LIFO snapshots; explicit rollback keeps targets reusable.</p>
+            </div>
+          </div>
+          <div id="checkpoint-stack" class="checkpoint-stack"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="history-heading">
+          <div class="panel-header panel-header--compact">
+            <div>
+              <h2 id="history-heading">Undo History Log</h2>
+              <p class="panel-hint">Exact merge frames restored during rollback.</p>
+            </div>
+          </div>
+          <ol id="history-log" class="history-log"></ol>
+        </section>
+      </aside>
+    </main>
+
+    <section class="details-grid">
+      <section class="panel" aria-labelledby="arrays-heading">
+        <div class="panel-header panel-header--compact">
+          <div>
+            <h2 id="arrays-heading">Internal State Arrays</h2>
+            <p class="panel-hint">Live <code>parent[]</code>, <code>rank[]</code>, and <code>size[]</code> table — root leaders highlighted.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="state-table" class="state-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Reforestation Site</th>
+                <th>parent[i]</th>
+                <th>rank[i]</th>
+                <th>size[i]</th>
+                <th>depth</th>
+                <th>root</th>
+              </tr>
+            </thead>
+            <tbody id="state-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="components-heading">
+        <div class="panel-header panel-header--compact">
+          <div>
+            <h2 id="components-heading">Connected Coalitions</h2>
+            <p class="panel-hint">Disjoint sets grouped by their root leader representative.</p>
+          </div>
+        </div>
+        <div id="component-groups" class="component-groups"></div>
+      </section>
+    </section>
+
+    <footer class="page-footer">
+      <p>
+        <strong>Complexity:</strong>
+        <code>find(x)</code> <code>O(log n)</code> ·
+        <code>union(a, b)</code> <code>O(log n)</code> ·
+        <code>snapshot()</code> <code>O(1)</code> stack capture ·
+        <code>stepBack()</code> <code>O(1)</code> ·
+        <code>rollback(k)</code> <code>O(steps undone)</code> ·
+        Space <code>O(n + merges)</code>.
+      </p>
+      <p class="footer-note">
+        Isolated TerraInitia module — zero edits to shared showcase files.
+      </p>
+    </footer>
+  </div>
+
+  <script type="module" src="./union-find-rollback.js"></script>
+</body>
+</html>
