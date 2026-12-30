@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Two-Phase Commit (2PC) &amp; WAL Recovery Simulator — Synapse Academy</title>
+  <link rel="stylesheet" href="two-phase-commit.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div class="hero-top">
+        <a class="back-link" href="./index.html">&larr; Synapse Academy</a>
+        <span class="lab-badge">// DISTRIBUTED SYSTEMS LAB · LEVEL 3</span>
+      </div>
+      <h1>Two-Phase Commit (2PC) &amp; WAL Recovery Simulator</h1>
+      <p class="hero-sub">
+        Simulate atomic distributed enrollment transactions across participant shards. Inspect
+        <code>Prepare / Vote</code> and <code>Commit / Abort</code> phases, inject coordinator crashes,
+        and verify deterministic recovery from the Write-Ahead Log (WAL).
+      </p>
+    </header>
+
+    <main class="workspace">
+      <section class="panel control-panel" aria-labelledby="payload-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="payload-heading">Transaction Payload &amp; Coordinator Controls</h2>
+            <p class="panel-sub">Define a distributed cohort transaction and step through Phase 1, Phase 2, or crash recovery.</p>
+          </div>
+          <div class="preset-group" role="group" aria-label="Transaction payload presets">
+            <button type="button" class="preset-btn" data-preset="enroll">Cohort Enroll</button>
+            <button type="button" class="preset-btn" data-preset="scholarship">Scholarship Grant</button>
+            <button type="button" class="preset-btn" data-preset="lab-reset">Lab Reset</button>
+          </div>
+        </div>
+
+        <div class="payload-grid">
+          <div class="field-group">
+            <label for="tx-id-input">Transaction ID</label>
+            <input
+              id="tx-id-input"
+              type="text"
+              value="tx-enroll-2026-01"
+              placeholder="e.g. tx-enroll-2026-01"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field-group field-ops">
+            <label for="tx-ops-input">Transaction Operations Payload (one per line)</label>
+            <textarea
+              id="tx-ops-input"
+              rows="4"
+              spellcheck="false"
+              placeholder="Enter shard operations..."
+            >reserve-seat:cohort-llm-2026:learner-482
+debit-credits:learner-482:450
+provision-gpu-lab:sandbox-a100-07
+stage-certificate:syn-2026-482</textarea>
+          </div>
+        </div>
+
+        <div class="action-bar" role="group" aria-label="Two-phase commit controls">
+          <button type="button" id="btn-begin" class="btn btn-primary">1. Begin Transaction</button>
+          <button type="button" id="btn-prepare" class="btn btn-secondary">2. Run Prepare Phase</button>
+          <button type="button" id="btn-finalize" class="btn btn-emerald">3. Commit / Abort</button>
+          <button type="button" id="btn-crash" class="btn btn-danger">Crash Coordinator</button>
+          <button type="button" id="btn-crash-after-commit" class="btn btn-amber" title="Flushes COMMIT decision to WAL, then crashes before ACKs to demonstrate redo recovery">
+            Crash After COMMIT Record
+          </button>
+          <button type="button" id="btn-recover" class="btn btn-indigo-outline">Recover from WAL</button>
+          <button type="button" id="btn-reset" class="btn btn-ghost">Reset</button>
+        </div>
+
+        <div id="status-banner" class="status-banner tone-info" role="status" aria-live="polite">
+          Configure participant vote policies, then click Begin Transaction to write the initial BEGIN record to the WAL.
+        </div>
+      </section>
+
+      <section class="panel topology-panel" aria-labelledby="topology-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="topology-heading">Coordinator &amp; Participant Shards</h2>
+            <p class="panel-sub">Toggle each shard’s next prepare response between <strong>Ready</strong>, <strong>Abort</strong>, and <strong>Timeout</strong>.</p>
+          </div>
+          <div class="state-legend" aria-label="State color legend">
+            <span class="legend-item"><span class="legend-dot dot-init"></span>INIT</span>
+            <span class="legend-item"><span class="legend-dot dot-prepared"></span>PREPARED</span>
+            <span class="legend-item"><span class="legend-dot dot-committed"></span>COMMITTED</span>
+            <span class="legend-item"><span class="legend-dot dot-aborted"></span>ABORTED</span>
+            <span class="legend-item"><span class="legend-dot dot-timeout"></span>TIMEOUT</span>
+          </div>
+        </div>
+
+        <div class="coordinator-stage">
+          <article id="coordinator-card" class="coordinator-card state-init" aria-live="polite">
+            <div class="coord-top">
+              <div>
+                <span class="node-kicker">2PC TRANSACTION COORDINATOR</span>
+                <h3>EdtechAcademyTwoPhaseCoordinator</h3>
+              </div>
+              <span id="coord-state-badge" class="state-pill pill-init">INIT</span>
+            </div>
+            <div class="coord-metrics">
+              <div class="coord-stat">
+                <span class="stat-label">Active TX</span>
+                <code id="coord-tx-id">—</code>
+              </div>
+              <div class="coord-stat">
+                <span class="stat-label">Payload</span>
+                <code id="coord-ops-count">0 ops</code>
+              </div>
+              <div class="coord-stat">
+                <span class="stat-label">WAL Cursor</span>
+                <code id="coord-wal-seq">—</code>
+              </div>
+              <div class="coord-stat">
+                <span class="stat-label">Decision</span>
+                <code id="coord-decision">PENDING</code>
+              </div>
+              <div class="coord-stat">
+                <span class="stat-label">Durability</span>
+                <code id="coord-durability">WAL Synced</code>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div id="phase-arrows" class="phase-arrows-grid" aria-label="2PC phase transition arrows">
+          <div class="phase-channel">
+            <div class="phase-channel-head">
+              <span class="phase-title">Phase 1 · Voting (Prepare)</span>
+              <span id="phase-1-badge" class="phase-badge">IDLE</span>
+            </div>
+            <div class="arrow-pair">
+              <div id="arrow-prepare" class="phase-arrow">
+                <span class="arrow-label">PREPARE (txId, ops)</span>
+                <span class="arrow-shaft" aria-hidden="true"></span>
+                <span class="arrow-head" aria-hidden="true">▼</span>
+              </div>
+              <div id="arrow-vote" class="phase-arrow arrow-up">
+                <span class="arrow-head" aria-hidden="true">▲</span>
+                <span class="arrow-shaft" aria-hidden="true"></span>
+                <span class="arrow-label">VOTE_COMMIT / VOTE_ABORT / TIMEOUT</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="phase-channel">
+            <div class="phase-channel-head">
+              <span class="phase-title">Phase 2 · Decision (Commit / Abort)</span>
+              <span id="phase-2-badge" class="phase-badge">IDLE</span>
+            </div>
+            <div class="arrow-pair">
+              <div id="arrow-decision" class="phase-arrow">
+                <span class="arrow-label">GLOBAL_COMMIT / GLOBAL_ABORT</span>
+                <span class="arrow-shaft" aria-hidden="true"></span>
+                <span class="arrow-head" aria-hidden="true">▼</span>
+              </div>
+              <div id="arrow-ack" class="phase-arrow arrow-up">
+                <span class="arrow-head" aria-hidden="true">▲</span>
+                <span class="arrow-shaft" aria-hidden="true"></span>
+                <span class="arrow-label">ACK_COMMIT / ACK_ABORT</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="participants-grid" class="participants-grid" aria-label="Participant shards"></div>
+      </section>
+
+      <section id="wal-panel" class="panel wal-panel" aria-labelledby="wal-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="wal-heading">Write-Ahead Log (WAL) Timeline</h2>
+            <p class="panel-sub">Append-only durable log used to deterministically recover after a coordinator crash (newest entry on top).</p>
+          </div>
+          <div id="wal-metrics" class="wal-metrics">
+            <span class="metric-chip">Entries: <strong id="metric-entries">0</strong></span>
+            <span class="metric-chip chip-committed">Committed: <strong id="metric-committed">0</strong></span>
+            <span class="metric-chip chip-aborted">Aborted: <strong id="metric-aborted">0</strong></span>
+            <span class="metric-chip chip-recover">Recoveries: <strong id="metric-recoveries">0</strong></span>
+          </div>
+        </div>
+        <ol id="wal-timeline" class="wal-timeline" aria-live="polite"></ol>
+      </section>
+
+      <section class="panel rules-panel" aria-labelledby="rules-heading">
+        <h2 id="rules-heading">Recovery Determinism Guarantees</h2>
+        <div class="rules-grid">
+          <div class="rule-card">
+            <h3>Presumed Abort</h3>
+            <p>Crashing after <code>BEGIN</code>, <code>PREPARE_OK</code>, or <code>PREPARE_FAIL</code> with no durable <code>COMMIT</code> record always recovers to <code>ABORTED</code> and releases all shard locks.</p>
+          </div>
+          <div class="rule-card">
+            <h3>Durable Redo Commit</h3>
+            <p>Once a <code>COMMIT</code> record is flushed to the WAL, crashing before <code>COMMIT_END</code> or shard ACKs deterministically replays forward to <code>COMMITTED</code>.</p>
+          </div>
+          <div class="rule-card">
+            <h3>Idempotent Replay</h3>
+            <p>Running <code>recoverFromWal()</code> repeatedly yields the exact same state without duplicating terminal WAL records, scoped strictly to the latest <code>BEGIN</code> segment.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./two-phase-commit.js"></script>
+</body>
+</html>
