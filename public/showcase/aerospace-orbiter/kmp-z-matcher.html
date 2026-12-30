@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aerospace Orbiter — KMP &amp; Z-Algorithm Linear Pattern Matcher</title>
+  <link rel="stylesheet" href="./kmp-z-matcher.css" />
+</head>
+<body>
+  <div class="orbiter-bg" aria-hidden="true"></div>
+
+  <header class="top-nav">
+    <div class="brand-group">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">AEROSPACE ORBITER</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-module">Linear Pattern Matcher</span>
+    </div>
+    <div class="badge-group">
+      <span class="badge">O(n + m) · Level 3</span>
+      <span id="parity-badge" class="badge badge-ok" aria-live="polite">KMP ≡ Z Parity Verified</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <h1>Knuth-Morris-Pratt &amp; Z-Algorithm Telemetry Matcher</h1>
+      <p>
+        Compare LPS prefix-function shifts against Z-box interval reuse side by side on
+        orbital telemetry streams, with exact character-comparison counts and overlap detection.
+      </p>
+    </section>
+
+    <section class="panel controls-panel" aria-label="Pattern matching inputs">
+      <div class="input-grid">
+        <div class="field">
+          <label for="text-input">Telemetry Text (<code>T</code>)</label>
+          <input
+            id="text-input"
+            type="text"
+            value="ABABAABABABA"
+            placeholder="Enter telemetry stream..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+        <div class="field">
+          <label for="pattern-input">Signal Pattern (<code>P</code>)</label>
+          <input
+            id="pattern-input"
+            type="text"
+            value="ABA"
+            placeholder="Enter pattern to locate..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+        <button id="run-btn" type="button" class="btn-primary">Analyze</button>
+      </div>
+      <div class="preset-bar">
+        <span class="preset-label">Presets:</span>
+        <div id="preset-row" class="preset-row"></div>
+      </div>
+      <p id="truncation-notice" class="notice" hidden></p>
+    </section>
+
+    <section class="metrics-grid" aria-label="Comparison counters">
+      <article class="metric-card accent-cyan">
+        <span class="metric-label">KMP Search Comparisons</span>
+        <strong id="kmp-search-cmp" class="metric-value">0</strong>
+        <span class="metric-sub">LPS build: <span id="kmp-lps-cmp">0</span> cmps</span>
+      </article>
+      <article class="metric-card accent-amber">
+        <span class="metric-label">Z-Algorithm Comparisons</span>
+        <strong id="z-cmp" class="metric-value">0</strong>
+        <span class="metric-sub">Interior Z-box skips: <span id="z-reuse">0</span></span>
+      </article>
+      <article class="metric-card accent-emerald">
+        <span class="metric-label">Matched Positions</span>
+        <strong id="match-count" class="metric-value">0</strong>
+        <span class="metric-sub">Overlapping matches included</span>
+      </article>
+      <article class="metric-card accent-muted">
+        <span class="metric-label">Naive O(n · m) Reference</span>
+        <strong id="naive-cmp" class="metric-value">0</strong>
+        <span class="metric-sub">Direct character checks</span>
+      </article>
+    </section>
+
+    <section class="panel" aria-label="Highlighted match positions">
+      <div class="panel-header">
+        <h2>Telemetry Stream &amp; Match Highlights</h2>
+        <div id="match-badges" class="match-badges" aria-live="polite"></div>
+      </div>
+      <div id="text-stream" class="cell-strip stream-strip" role="region" aria-label="Text characters with highlighted matches"></div>
+      <div class="legend-row">
+        <span class="legend-item"><i class="swatch sw-match"></i>Match span</span>
+        <span class="legend-item"><i class="swatch sw-overlap"></i>Overlapping match</span>
+        <span class="legend-item"><i class="swatch sw-active"></i>Active cursor</span>
+        <span class="legend-item"><i class="swatch sw-zbox"></i>Active Z-box [L, R]</span>
+        <span class="legend-item"><i class="swatch sw-sentinel"></i>Sentinel (◇)</span>
+      </div>
+    </section>
+
+    <section class="panel playback-panel" aria-label="Comparison step playback controls">
+      <div class="playback-controls">
+        <button id="step-reset-btn" type="button" class="btn-ghost">Reset</button>
+        <button id="step-prev-btn" type="button" class="btn-ghost">Prev</button>
+        <button id="step-play-btn" type="button" class="btn-primary" aria-pressed="false">Play</button>
+        <button id="step-next-btn" type="button" class="btn-ghost">Next</button>
+        <input id="step-slider" type="range" min="0" max="0" value="0" aria-label="Comparison step frame" />
+        <select id="speed-select" aria-label="Playback speed">
+          <option value="800">0.5×</option>
+          <option value="450" selected>1×</option>
+          <option value="220">2×</option>
+          <option value="90">4×</option>
+        </select>
+        <span id="global-step-label" class="step-label">Frame 0 / 0</span>
+      </div>
+    </section>
+
+    <section class="comparison-grid" aria-label="Side-by-side KMP and Z-Algorithm visualization">
+      <article class="panel algo-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Knuth-Morris-Pratt (LPS Table)</h2>
+            <p class="panel-sub">Longest proper prefix that is also a suffix</p>
+          </div>
+          <span id="kmp-step-counter" class="step-pill">Step 0 / 0</span>
+        </div>
+        <h3 class="sub-heading">Pattern Prefix Table (<code>LPS[0..m-1]</code>)</h3>
+        <div id="lps-table" class="cell-strip" role="region" aria-label="LPS prefix array"></div>
+        <h3 class="sub-heading">Active Scan Alignment</h3>
+        <div id="kmp-alignment" class="alignment-box"></div>
+        <p id="kmp-narrative" class="narrative" aria-live="polite"></p>
+      </article>
+
+      <article class="panel algo-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Z-Algorithm (Z-Box Array)</h2>
+            <p class="panel-sub">Combined sequence <code>P ◇ T</code> with [L, R] reuse</p>
+          </div>
+          <span id="z-step-counter" class="step-pill">Step 0 / 0</span>
+        </div>
+        <h3 class="sub-heading">Z-Array Values (<code>Z[0..m+n]</code>)</h3>
+        <div id="z-table" class="cell-strip" role="region" aria-label="Z-algorithm array"></div>
+        <h3 class="sub-heading">Z-Box Range Brackets</h3>
+        <div id="z-box-track" class="z-box-track" role="region" aria-label="Recorded Z-box intervals"></div>
+        <p id="z-narrative" class="narrative" aria-live="polite"></p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Aerospace Orbiter · Dedicated linear string-matching module · Zero shared-file modifications</span>
+  </footer>
+
+  <script type="module" src="./kmp-z-matcher.js"></script>
+</body>
+</html>
