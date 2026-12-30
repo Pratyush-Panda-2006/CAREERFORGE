@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automotive Hypercar — Two-Phase Commit (2PC) Coordinator &amp; WAL Recovery</title>
+  <link rel="stylesheet" href="./two-phase-commit.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <main id="tpc-app" class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <p class="eyebrow">APEX ZERO HYPERCAR // DISTRIBUTED ECU CONSENSUS</p>
+        <h1>Two-Phase Commit (2PC) Coordinator &amp; WAL Recovery</h1>
+        <p class="subtitle">
+          Simulate atomic Prepare/Vote and Commit/Abort coordination across hypercar ECU shards with durable Write-Ahead Log replay.
+        </p>
+      </div>
+      <span class="tier-badge">Level 3 · Core Engine</span>
+    </header>
+
+    <section class="metrics-strip" aria-label="Protocol Telemetry">
+      <div class="metric-card">
+        <span class="metric-label">Active TX ID</span>
+        <strong id="metric-txid" class="metric-value">—</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Coordinator State</span>
+        <strong id="metric-state" class="metric-value state-init">INIT</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Phase 1 Votes</span>
+        <strong id="metric-votes" class="metric-value">0 / 4 POLLED</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">WAL Records</span>
+        <strong id="metric-wal-count" class="metric-value">0</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Global Decision</span>
+        <strong id="metric-decision" class="metric-value">NONE</strong>
+      </div>
+    </section>
+
+    <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+      Ready. Configure participant ECU votes and begin a distributed transaction.
+    </div>
+
+    <section class="control-deck" aria-label="Transaction Payload and Phase Controls">
+      <div class="panel payload-panel">
+        <div class="panel-header">
+          <h2>Transaction Payload</h2>
+          <div class="preset-bar" aria-label="Quick Scenarios">
+            <button id="preset-commit-btn" type="button" class="preset-btn">Unanimous</button>
+            <button id="preset-abort-btn" type="button" class="preset-btn">Shard Abort</button>
+            <button id="preset-timeout-btn" type="button" class="preset-btn">Timeout</button>
+            <button id="preset-crash-btn" type="button" class="preset-btn preset-danger">Post-COMMIT Crash</button>
+          </div>
+        </div>
+        <div class="field-grid">
+          <label class="field">
+            <span>Transaction ID</span>
+            <input id="tx-id-input" type="text" placeholder="apex-tx-001" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>Operations (one per line or JSON array)</span>
+            <textarea id="tx-ops-input" rows="4" spellcheck="false" placeholder="powertrain-ecu: set_drive_mode=track"></textarea>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel actions-panel">
+        <h2>Coordinator Controls</h2>
+        <div class="action-grid">
+          <button id="btn-begin" type="button" class="btn btn-primary">1. Begin Transaction</button>
+          <button id="btn-prepare" type="button" class="btn btn-amber" disabled>2. Phase 1: Prepare</button>
+          <button id="btn-finalize" type="button" class="btn btn-emerald" disabled>Phase 2: Commit / Abort</button>
+          <button id="btn-crash" type="button" class="btn btn-danger" disabled>Crash Coordinator</button>
+          <button id="btn-crash-commit" type="button" class="btn btn-violet" disabled>Crash After COMMIT Log</button>
+          <button id="btn-recover" type="button" class="btn btn-cyan" disabled>Recover from WAL</button>
+          <button id="btn-reset" type="button" class="btn btn-ghost">Reset Simulator</button>
+        </div>
+        <p class="guardrail-note">
+          <strong>Presumed Abort Rule:</strong> Crashes before a durable <code>COMMIT</code> WAL record abort atomically; crashes after <code>COMMIT</code> deterministically roll forward.
+        </p>
+      </div>
+    </section>
+
+    <section class="topology-section panel" aria-label="Coordinator and Participant Shards">
+      <div class="panel-header">
+        <h2>Distributed 2PC Topology &amp; Phase Transition Arrows</h2>
+        <span id="phase-arrow-caption" class="caption-line">Awaiting transaction BEGIN — configure ECU shard votes and start Phase 1.</span>
+      </div>
+
+      <article id="coordinator-card" class="coordinator-card state-init">
+        <div class="coordinator-header">
+          <div>
+            <p class="card-eyebrow">TRANSACTION COORDINATOR</p>
+            <h3>Apex Zero Telemetry Sync Coordinator</h3>
+            <p id="coordinator-tx-summary" class="card-sub">No active transaction. Enter a payload and click Begin Transaction.</p>
+          </div>
+          <span id="coordinator-state-badge" class="state-pill state-init">INIT</span>
+        </div>
+        <div id="coordinator-phase-flow" class="phase-flow" aria-label="Coordinator state transition"></div>
+      </article>
+
+      <div class="arrow-bridge" aria-hidden="true">
+        <svg id="phase-arrows-svg" viewBox="0 0 960 88" preserveAspectRatio="none"></svg>
+      </div>
+
+      <div id="participants-grid" class="participants-grid" aria-label="Participant ECU Shards"></div>
+    </section>
+
+    <section class="panel wal-section" aria-label="Write-Ahead Log Timeline">
+      <div class="panel-header">
+        <h2>Write-Ahead Log (WAL) Timeline</h2>
+        <span id="wal-summary-text" class="caption-line">0 durable records</span>
+      </div>
+      <p id="wal-empty-state" class="wal-empty">
+        WAL is currently empty. Begin a transaction to append durable records in sequence order.
+      </p>
+      <ol id="wal-timeline" class="wal-timeline" reversed></ol>
+    </section>
+  </main>
+
+  <script type="module" src="./two-phase-commit.js"></script>
+</body>
+</html>
