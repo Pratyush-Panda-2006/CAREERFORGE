@@ -462,7 +462,6 @@ export class EcommerceStoreMarkdownParser {
 /* Page wiring (only runs in a browser, never during unit tests)       */
 /* ------------------------------------------------------------------ */
 
-const STORAGE_KEY = 'nexus-store-markdown-previewer-draft';
 
 export const SAMPLE_DOCUMENT = `# Nexus Pulse X1 Headset
 
@@ -515,23 +514,6 @@ export function initMarkdownPreviewer(root = document) {
   const status = root.querySelector('#mp-status');
   const outlineEl = root.querySelector('#mp-outline');
   const tabs = Array.from(root.querySelectorAll('[data-pane-tab]'));
-  const panes = { edit: root.querySelector('#mp-edit-pane'), preview: root.querySelector('#mp-preview-pane') };
-
-  const readDraft = () => {
-    try {
-      return window.localStorage.getItem(STORAGE_KEY);
-    } catch {
-      return null;
-    }
-  };
-  const saveDraft = (text) => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, text);
-    } catch {
-      /* storage may be unavailable (private mode); the editor still works */
-    }
-  };
-
   let statusTimer = null;
   const refresh = () => {
     const source = input.value;
@@ -557,7 +539,6 @@ export function initMarkdownPreviewer(root = document) {
     statusTimer = setTimeout(() => {
       if (status) status.textContent = `${s.words} words, ${s.characters} characters, about ${s.minutes} min read`;
     }, 250);
-    saveDraft(source);
   };
 
   const apply = (syntax) => {
@@ -622,7 +603,7 @@ export function initMarkdownPreviewer(root = document) {
     input.focus();
   });
 
-  input.value = readDraft() ?? SAMPLE_DOCUMENT;
+  input.value = SAMPLE_DOCUMENT;
   refresh();
   return { parser, refresh, apply };
 }
