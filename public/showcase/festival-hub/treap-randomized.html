@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulse Wave 2026 — Randomized Treap Balanced Index</title>
+  <link rel="stylesheet" href="./treap-randomized.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="back-link" href="./index.html">&larr; Pulse Wave 2026</a>
+        <div class="title-group">
+          <span class="eyebrow">FESTIVAL HUB // CORE INDEX ENGINE</span>
+          <h1>Randomized Treap (BST + Heap) Index</h1>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="tier-badge">Level 3 • O(log n) Split &amp; Merge</span>
+        <span id="invariant-pill" class="invariant-pill is-valid">BST + MAX-HEAP OK</span>
+        <button id="heap-mode-toggle" class="btn btn-mode" type="button" aria-pressed="false">
+          Heap: MAX
+        </button>
+      </div>
+    </header>
+
+    <section class="metrics-strip" aria-label="Treap telemetry">
+      <article class="metric-card">
+        <span class="metric-label">Total Nodes</span>
+        <strong id="stat-size" class="metric-value">0</strong>
+        <span class="metric-sub">Unique BST keys</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Tree Height</span>
+        <strong id="stat-height" class="metric-value">0</strong>
+        <span id="stat-ideal-height" class="metric-sub">Ideal 0 · E≈0</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Root (Key / Priority)</span>
+        <strong id="stat-root" class="metric-value">—</strong>
+        <span class="metric-sub">Heap extremity</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Total Operations</span>
+        <strong id="stat-ops" class="metric-value">0</strong>
+        <span class="metric-sub">Insert / erase / split / k-th</span>
+      </article>
+    </section>
+
+    <section class="controls-grid" aria-label="Treap operations">
+      <form id="insert-form" class="control-card">
+        <h2 class="card-title">Insert / Update Node</h2>
+        <div class="field-row">
+          <label class="field">
+            <span>Key (Slot ID)</span>
+            <input id="input-key" type="number" step="any" placeholder="e.g. 512" required />
+          </label>
+          <label class="field">
+            <span>Priority (optional)</span>
+            <input id="input-priority" type="number" step="any" placeholder="random" />
+          </label>
+          <label class="field field-wide">
+            <span>Stage Label</span>
+            <input id="input-label" type="text" maxlength="16" placeholder="e.g. SYN-04" />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="submit">Insert Node</button>
+          <button id="btn-insert-random" class="btn btn-secondary" type="button">Random Slot</button>
+        </div>
+      </form>
+
+      <form id="target-form" class="control-card">
+        <h2 class="card-title">Delete / Find Key</h2>
+        <div class="field-row">
+          <label class="field field-grow">
+            <span>Target Key</span>
+            <input id="input-target-key" type="number" step="any" placeholder="e.g. 475" required />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button id="btn-find" class="btn btn-secondary" type="button">Find Path</button>
+          <button id="btn-erase" class="btn btn-danger" type="button">Erase Key</button>
+        </div>
+      </form>
+
+      <form id="kth-form" class="control-card">
+        <h2 class="card-title">k-th Order Statistic</h2>
+        <div class="field-row">
+          <label class="field field-grow">
+            <span>Rank k (1-indexed)</span>
+            <input id="input-kth" type="number" min="1" step="1" placeholder="e.g. 3" value="3" required />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-amber" type="submit">Lookup k-th</button>
+        </div>
+        <p id="kth-result" class="inline-readout" aria-live="polite">Select rank k to query order statistic.</p>
+      </form>
+
+      <form id="split-form" class="control-card">
+        <h2 class="card-title">Split &amp; Merge Partition</h2>
+        <div class="field-row">
+          <label class="field field-grow">
+            <span>Split Threshold T</span>
+            <input id="input-split-key" type="number" step="any" placeholder="e.g. 500" value="500" required />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button id="btn-preview-split" class="btn btn-secondary" type="button">Preview</button>
+          <button id="btn-split" class="btn btn-magenta" type="submit">Split at T</button>
+          <button id="btn-merge" class="btn btn-cyan" type="button" disabled>Merge Back</button>
+          <button id="btn-clear-preview" class="btn btn-ghost" type="button">Clear</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="toolbar" aria-label="Preset and diagnostic actions">
+      <div class="toolbar-actions">
+        <button id="btn-load-preset" class="btn btn-secondary" type="button">Load Festival Preset</button>
+        <button id="btn-stress" class="btn btn-secondary" type="button">Stress +8 Random</button>
+        <button id="btn-verify" class="btn btn-secondary" type="button">Verify Invariants</button>
+        <button id="btn-clear" class="btn btn-ghost" type="button">Clear Tree</button>
+      </div>
+      <div class="legend" aria-label="Node badge legend">
+        <span class="legend-item"><i class="dot dot-key"></i>BST Key</span>
+        <span class="legend-item"><i class="dot dot-prio"></i>Heap Priority</span>
+        <span class="legend-item"><i class="dot dot-size"></i>Subtree Size</span>
+        <span class="legend-item"><i class="dot dot-left"></i>L &le; T</span>
+        <span class="legend-item"><i class="dot dot-right"></i>R &gt; T</span>
+        <span class="legend-item"><i class="dot dot-kth"></i>k-th / Path</span>
+      </div>
+    </section>
+
+    <section class="visualizer-panel" aria-label="Balanced treap visualizer">
+      <div class="viz-header">
+        <h2 id="viz-mode-label">Unified MAX-Heap Treap</h2>
+        <span id="range-summary" class="range-summary">Nodes: 0</span>
+      </div>
+      <div id="viz-container" class="viz-container"></div>
+      <p class="viz-hint">Click any node to populate the key, priority, label, and split controls.</p>
+    </section>
+
+    <section class="strip-panel" aria-label="Sorted in-order keys">
+      <div class="panel-header">
+        <h2>Sorted In-Order Traversal &amp; Split Boundary</h2>
+        <span class="panel-sub">Click a chip to target rank k or split threshold T</span>
+      </div>
+      <div id="inorder-strip" class="inorder-strip"></div>
+    </section>
+
+    <section class="log-panel" aria-label="Operation audit log">
+      <div class="panel-header">
+        <h2>Operation Log</h2>
+        <span class="panel-sub">Live trace of rotations, splits, merges &amp; invariant audits</span>
+      </div>
+      <ul id="op-log" class="op-log" aria-live="polite"></ul>
+    </section>
+  </div>
+
+  <script type="module" src="./treap-randomized.js"></script>
+</body>
+</html>
