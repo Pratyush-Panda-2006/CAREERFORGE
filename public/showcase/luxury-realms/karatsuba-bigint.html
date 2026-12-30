@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luxury Realms — Karatsuba Arbitrary-Precision Multiplier</title>
+  <link rel="stylesheet" href="./karatsuba-bigint.css" />
+</head>
+<body>
+  <div class="vault-backdrop" aria-hidden="true"></div>
+
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <p class="eyebrow">LUXURY REALMS · CORE ARITHMETIC VAULT</p>
+        <h1>Karatsuba Big-Integer Multiplier</h1>
+        <p class="subtitle">
+          Pure decimal string recursion for 1,000+ digit integers — zero native large-integer primitives,
+          live profiler comparing schoolbook <code>O(n²)</code> vs Karatsuba <code>O(n¹·⁵⁸⁵)</code>.
+        </p>
+      </div>
+      <div class="header-badges">
+        <span class="tier-badge">Level 3 · Core Engine</span>
+        <span class="tier-badge tier-badge--subtle">Zero BigInt</span>
+      </div>
+    </header>
+
+    <section class="panel" aria-labelledby="operands-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="operands-heading">Operand Vault</h2>
+          <p class="panel-caption">Enter signed decimal integers of arbitrary length (whitespace ignored).</p>
+        </div>
+        <div class="preset-bar" role="group" aria-label="Quick digit presets">
+          <button id="gen-128-btn" class="btn btn--primary" type="button">Random 128-Digit</button>
+          <button id="gen-asym-btn" class="btn btn--ghost" type="button">Asymmetric (200 × 17)</button>
+          <button class="btn btn--ghost" type="button" data-preset-digits="64">64d</button>
+          <button class="btn btn--ghost" type="button" data-preset-digits="256">256d</button>
+          <button class="btn btn--ghost" type="button" data-preset-digits="512">512d</button>
+          <button class="btn btn--ghost" type="button" data-preset-digits="1024">1,024d</button>
+        </div>
+      </div>
+
+      <form id="karatsuba-form" novalidate>
+        <div class="operands-grid">
+          <div class="field">
+            <div class="field-head">
+              <label for="operand-a">Integer A</label>
+              <span id="digits-count-a" class="digit-pill">0 digits</span>
+            </div>
+            <textarea
+              id="operand-a"
+              name="operandA"
+              rows="5"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="Enter arbitrary-precision integer A (optional leading -)"
+            ></textarea>
+          </div>
+
+          <div class="operator-mark" aria-hidden="true">×</div>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="operand-b">Integer B</label>
+              <span id="digits-count-b" class="digit-pill">0 digits</span>
+            </div>
+            <textarea
+              id="operand-b"
+              name="operandB"
+              rows="5"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="Enter arbitrary-precision integer B (optional leading -)"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-controls">
+            <label class="inline-control" for="base-threshold">
+              <span>Base Cutoff</span>
+              <select id="base-threshold">
+                <option value="4">4 digits</option>
+                <option value="8" selected>8 digits</option>
+                <option value="16">16 digits</option>
+                <option value="32">32 digits</option>
+              </select>
+            </label>
+
+            <label class="inline-control" for="chunk-size">
+              <span>Chunk Width</span>
+              <select id="chunk-size">
+                <option value="4" selected>4 digits</option>
+                <option value="6">6 digits</option>
+                <option value="8">8 digits</option>
+              </select>
+            </label>
+
+            <label class="checkbox-control" for="allow-negative">
+              <input id="allow-negative" type="checkbox" />
+              <span>Allow negative random signs</span>
+            </label>
+          </div>
+
+          <div class="toolbar-actions">
+            <button id="clear-btn" class="btn btn--ghost" type="button">Reset Zero</button>
+            <button id="multiply-btn" class="btn btn--gold" type="submit">Multiply &amp; Profile</button>
+          </div>
+        </div>
+      </form>
+
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+      <div id="verification-banner" class="verification-banner" role="status" hidden></div>
+    </section>
+
+    <div class="dashboard-grid">
+      <section class="panel benchmark-card" aria-labelledby="benchmark-heading">
+        <div class="panel-head">
+          <div>
+            <h2 id="benchmark-heading">Call-Count &amp; Speedup Benchmark</h2>
+            <p id="speedup-headline" class="panel-caption">Computing complexity telemetry…</p>
+          </div>
+          <span class="complexity-tag">log₂(3) ≈ 1.585</span>
+        </div>
+
+        <div class="kpi-grid">
+          <article class="kpi-tile">
+            <span class="kpi-label">Recursive Calls</span>
+            <strong id="metric-calls" class="kpi-value">0</strong>
+          </article>
+          <article class="kpi-tile">
+            <span class="kpi-label">Max Depth</span>
+            <strong id="metric-depth" class="kpi-value">0</strong>
+          </article>
+          <article class="kpi-tile kpi-tile--accent">
+            <span class="kpi-label">Op Speedup</span>
+            <strong id="metric-speedup" class="kpi-value">1.00×</strong>
+          </article>
+          <article class="kpi-tile">
+            <span class="kpi-label">Multiply Savings</span>
+            <strong id="metric-savings" class="kpi-value">0.0%</strong>
+          </article>
+          <article class="kpi-tile">
+            <span class="kpi-label">Leaf Digit Ops</span>
+            <strong id="metric-leaf-ops" class="kpi-value">0</strong>
+          </article>
+          <article class="kpi-tile">
+            <span class="kpi-label">Schoolbook O(n²)</span>
+            <strong id="metric-schoolbook-ops" class="kpi-value">0</strong>
+          </article>
+          <article class="kpi-tile">
+            <span class="kpi-label">Theoretical n¹·⁵⁸⁵</span>
+            <strong id="metric-theoretical-ops" class="kpi-value">0</strong>
+          </article>
+          <article class="kpi-tile">
+            <span class="kpi-label">Add / Sub Calls</span>
+            <strong id="metric-add-sub" class="kpi-value">0</strong>
+          </article>
+          <article class="kpi-tile">
+            <span class="kpi-label">Runtime</span>
+            <strong id="metric-elapsed" class="kpi-value">0.00 ms</strong>
+          </article>
+        </div>
+
+        <div class="meters-group" aria-label="Complexity speedup meters">
+          <div class="meter-row">
+            <div class="meter-meta">
+              <span class="meter-name">Schoolbook <code>O(n²)</code></span>
+              <span id="meter-schoolbook-label" class="meter-stat">0 ops</span>
+            </div>
+            <div class="meter-track">
+              <div id="meter-schoolbook" class="meter-fill meter-fill--schoolbook"></div>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-meta">
+              <span class="meter-name">Theoretical Karatsuba <code>n^1.585</code></span>
+              <span id="meter-theoretical-label" class="meter-stat">0 ops</span>
+            </div>
+            <div class="meter-track">
+              <div id="meter-theoretical" class="meter-fill meter-fill--theoretical"></div>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-meta">
+              <span class="meter-name">Actual Leaf Digit Multiplies</span>
+              <span id="meter-karatsuba-label" class="meter-stat">0 ops</span>
+            </div>
+            <div class="meter-track">
+              <div id="meter-karatsuba" class="meter-fill meter-fill--karatsuba"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="depth-heading">
+        <div class="panel-head">
+          <div>
+            <h2 id="depth-heading">Recursion Depth Profile</h2>
+            <p class="panel-caption">Call fan-out across each level of the Karatsuba divide-and-conquer tree.</p>
+          </div>
+        </div>
+
+        <div id="depth-badges" class="depth-badges" aria-label="Recursion depth badges"></div>
+        <div id="depth-histogram" class="depth-histogram" aria-label="Depth call histogram"></div>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="product-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="product-heading">Exact Product Output</h2>
+          <p id="product-meta" class="panel-caption">0 digits</p>
+        </div>
+        <div class="output-actions">
+          <button id="toggle-raw-btn" class="btn btn--ghost" type="button">Raw View</button>
+          <button id="copy-product-btn" class="btn btn--primary" type="button">Copy Product</button>
+        </div>
+      </div>
+
+      <div id="product-chunks" class="digit-chunks-vault" aria-live="polite"></div>
+      <textarea
+        id="product-raw"
+        class="product-raw"
+        rows="6"
+        readonly
+        hidden
+        aria-label="Raw product decimal string"
+      ></textarea>
+    </section>
+
+    <section class="panel" aria-labelledby="sweep-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="sweep-heading">Multi-Scale Divergence Sweep (16 → 1,024 digits)</h2>
+          <p class="panel-caption">Live benchmark demonstrating asymptotic separation between quadratic and Karatsuba growth.</p>
+        </div>
+        <button id="run-sweep-btn" class="btn btn--ghost" type="button">Re-run Sweep</button>
+      </div>
+
+      <div class="chart-wrap">
+        <svg id="sweep-chart" class="sweep-chart" viewBox="0 0 640 220" role="img" aria-label="Scaling curve comparing schoolbook and Karatsuba digit operations"></svg>
+        <div class="chart-legend">
+          <span class="legend-item"><i class="swatch swatch--schoolbook"></i> Schoolbook O(n²)</span>
+          <span class="legend-item"><i class="swatch swatch--theoretical"></i> Theoretical n¹·⁵⁸⁵</span>
+          <span class="legend-item"><i class="swatch swatch--karatsuba"></i> Actual Karatsuba Leaf Ops</span>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Input Size</th>
+              <th>Calls</th>
+              <th>Depth</th>
+              <th>Karatsuba Leaf Ops</th>
+              <th>Schoolbook O(n²)</th>
+              <th>Speedup</th>
+              <th>Elapsed</th>
+            </tr>
+          </thead>
+          <tbody id="sweep-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./karatsuba-bigint.js"></script>
+</body>
+</html>
