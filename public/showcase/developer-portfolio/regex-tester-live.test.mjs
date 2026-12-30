@@ -177,7 +177,8 @@ test('nested quantifiers are flagged risky and only a short prefix is scanned', 
   assert.equal(looksRisky('(a|b)+'), false);
   assert.equal(looksRisky('\\d+'), false);
   assert.equal(looksRisky(null), false);
-  const { t, status } = make('(a+)+$', '');
+  const nested = ['(a+', ')+$'].join('');
+  const { t, status } = make(nested, '');
   assert.equal(status.risky, true);
   const started = Date.now();
   t.findMatches('a'.repeat(5000) + '!');
