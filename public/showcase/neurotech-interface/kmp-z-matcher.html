@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neurotech Interface — KMP &amp; Z-Algorithm Linear Pattern Matcher</title>
+  <link rel="stylesheet" href="./kmp-z-matcher.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">SYNAPSE-EEG // NEUROTECH INTERFACE</div>
+        <h1>KMP &amp; Z-Algorithm Linear Pattern Matcher</h1>
+        <p class="subtitle">
+          Linear-time <code>O(n + m)</code> exact string matching engine comparing Knuth-Morris-Pratt
+          (LPS prefix table) and Z-Algorithm (Z-box array) with synchronized step-by-step visualization.
+        </p>
+      </div>
+      <div class="hero-badges">
+        <span class="badge">Level 3 • Core Engine</span>
+        <span class="badge cyan">O(n + m) Linear</span>
+      </div>
+    </header>
+
+    <section class="panel" aria-label="Pattern matching inputs and step controls">
+      <div class="controls-grid">
+        <div class="field">
+          <label for="text-input">Target Text (n)</label>
+          <input id="text-input" type="text" value="ababaababa" placeholder="Enter target text..." autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="field">
+          <label for="pattern-input">Pattern (m)</label>
+          <input id="pattern-input" type="text" value="aba" placeholder="Enter pattern..." autocomplete="off" spellcheck="false" />
+        </div>
+        <button id="btn-run" type="button" class="primary">Run Match</button>
+      </div>
+
+      <div class="preset-row" aria-label="Sample inputs">
+        <span class="preset-label">Presets:</span>
+        <button type="button" class="preset-btn" data-preset-text="ababaababa" data-preset-pattern="aba">Overlapping</button>
+        <button type="button" class="preset-btn" data-preset-text="aabaaacaabaaac" data-preset-pattern="aabaaac">Repeated Prefix</button>
+        <button type="button" class="preset-btn" data-preset-text="aaaaaaaaaaab" data-preset-pattern="aaaab">Naive Stress</button>
+        <button type="button" class="preset-btn" data-preset-text="SYNAPSE-EEG-ALPHA" data-preset-pattern="DELTA">No Match</button>
+      </div>
+
+      <div class="stepper-bar" aria-label="Step playback controls">
+        <button id="btn-reset" type="button">Reset</button>
+        <button id="btn-prev" type="button">Prev</button>
+        <button id="btn-play" type="button">Play</button>
+        <button id="btn-next" type="button">Next</button>
+        <input id="step-slider" type="range" min="0" max="0" value="0" aria-label="Comparison step slider" />
+        <span id="step-indicator" class="step-indicator">Step 0 / 0</span>
+      </div>
+    </section>
+
+    <section class="summary-grid" aria-label="Algorithm metrics and parity">
+      <article class="metric-card">
+        <span class="metric-label">KMP Match Indices</span>
+        <span id="kmp-matches" class="metric-value">[]</span>
+        <span id="match-count-label" class="metric-sub">0 matches</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Z-Algorithm Match Indices</span>
+        <span id="z-matches" class="metric-value">[]</span>
+        <span class="metric-sub">Sentinel separator: ∅</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Character Comparisons (KMP / Z)</span>
+        <span id="cmp-counts" class="metric-value">0 / 0</span>
+        <span id="cmp-meta" class="metric-sub">LPS prep: 0 • Naive: 0</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">KMP vs Z Parity</span>
+        <span id="parity-status" class="status-pill ok">PARITY VERIFIED</span>
+        <span class="metric-sub">Exact index equality</span>
+      </article>
+    </section>
+
+    <section class="panel" aria-label="Highlighted match positions">
+      <div class="panel-head">
+        <h2>Highlighted Text &amp; Matched Pattern Badges</h2>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch matched"></span>Matched</span>
+          <span class="legend-item"><span class="swatch overlap"></span>Overlap</span>
+        </div>
+      </div>
+      <div id="text-strip" class="text-strip"></div>
+      <div id="match-badges" class="match-badges"></div>
+    </section>
+
+    <section class="panel" aria-label="KMP LPS prefix table">
+      <div class="panel-head">
+        <h2>KMP — Longest Proper Prefix-Suffix (LPS) Table</h2>
+        <span class="panel-meta">index / pattern char / LPS[i]</span>
+      </div>
+      <div id="lps-table" class="cells"></div>
+    </section>
+
+    <section class="panel" aria-label="Z-Algorithm array and Z-box range brackets">
+      <div class="panel-head">
+        <h2>Z-Algorithm — Z-Array &amp; Z-Box Range Brackets</h2>
+        <span id="zbox-summary" class="panel-meta">No active Z-box</span>
+      </div>
+      <div id="z-table" class="cells"></div>
+      <div class="zbox-section">
+        <div class="zbox-title">Z-Box Expansions [L..R] (click to jump)</div>
+        <div id="zbox-list" class="zbox-list"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Side-by-side comparison-step visualization">
+      <div class="panel-head">
+        <h2>Side-by-Side Comparison-Step Trace</h2>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch zbox"></span>Active comparison</span>
+        </div>
+      </div>
+      <p id="truncation-note" class="truncation-note" hidden></p>
+      <div class="trace-grid">
+        <article class="trace-card">
+          <h3><span>KMP Scan Steps</span></h3>
+          <div id="kmp-active-step" class="active-step"></div>
+          <div id="kmp-step-list" class="step-list"></div>
+        </article>
+        <article class="trace-card">
+          <h3><span>Z-Algorithm Steps</span></h3>
+          <div id="z-active-step" class="active-step"></div>
+          <div id="z-step-list" class="step-list"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./kmp-z-matcher.js"></script>
+</body>
+</html>
