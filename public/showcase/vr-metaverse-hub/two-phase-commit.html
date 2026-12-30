@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VR Metaverse Hub — Two-Phase Commit (2PC) &amp; WAL Recovery Simulator</title>
+  <link rel="stylesheet" href="./two-phase-commit.css" />
+</head>
+<body>
+  <div id="vr-tpc-root" class="app-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-mark" aria-hidden="true">◈</span>
+        <div>
+          <h1>VR Metaverse Hub — Two-Phase Commit (2PC)</h1>
+          <p class="subtitle">Distributed transaction coordinator &amp; Write-Ahead Log (WAL) crash recovery across spatial shards.</p>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <span class="pill-tag">Level 3 • Core Engine</span>
+        <span class="pill-tag pill-accent">Presumed-Abort 2PC</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Transaction Input & Controls -->
+      <section class="panel controls-panel" aria-labelledby="tx-controls-heading">
+        <div class="panel-header">
+          <h2 id="tx-controls-heading">Transaction Payload &amp; Coordinator Controls</h2>
+          <div class="preset-group" role="group" aria-label="Sample VR transaction payloads">
+            <button type="button" class="btn-chip" data-preset-id="tx-vr-1001" data-preset-ops="mint:relic-orbital-7, transfer:avatar-neo->avatar-luna, sync:lobby-east">Relic Trade</button>
+            <button type="button" class="btn-chip" data-preset-id="tx-vr-1002" data-preset-ops="lock:parcel-x42y18, reassign:owner-vega, broadcast:world-grid">Land Parcel</button>
+            <button type="button" class="btn-chip" data-preset-id="tx-vr-1003" data-preset-ops="spawn:stage-arena, bind:spatial-bus-9, route:voice-mesh">Audio Room</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <label class="field" for="tx-id-input">
+            <span class="field-label">Transaction ID</span>
+            <input
+              id="tx-id-input"
+              type="text"
+              value="tx-vr-1001"
+              placeholder="e.g. tx-vr-1001"
+              autocomplete="off"
+            />
+          </label>
+
+          <label class="field field-wide" for="tx-ops-input">
+            <span class="field-label">Operations Payload (comma-separated)</span>
+            <input
+              id="tx-ops-input"
+              type="text"
+              value="mint:relic-orbital-7, transfer:avatar-neo->avatar-luna, sync:lobby-east"
+              placeholder="op1, op2, op3"
+              autocomplete="off"
+            />
+          </label>
+        </div>
+
+        <div class="action-bar">
+          <div class="action-group" role="group" aria-label="Protocol phase actions">
+            <button type="button" id="btn-begin" class="btn btn-primary">1. Begin Tx</button>
+            <button type="button" id="btn-prepare" class="btn btn-indigo">2. Run Prepare</button>
+            <button type="button" id="btn-decide" class="btn btn-emerald">3. Commit / Abort</button>
+          </div>
+
+          <div class="action-group" role="group" aria-label="Crash and recovery actions">
+            <button type="button" id="btn-crash" class="btn btn-danger">Crash Coordinator</button>
+            <button type="button" id="btn-crash-after-commit" class="btn btn-warning">Crash After COMMIT Log</button>
+            <button type="button" id="btn-recover" class="btn btn-cyan">Recover from WAL</button>
+            <button type="button" id="btn-reset" class="btn btn-ghost">Reset</button>
+          </div>
+        </div>
+
+        <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+          Ready. Configure shard votes, then click <strong>1. Begin Tx</strong> to initialize a distributed transaction.
+        </div>
+      </section>
+
+      <!-- Phase Transition Diagram -->
+      <section class="panel pipeline-panel" aria-labelledby="pipeline-heading">
+        <div class="panel-header">
+          <h2 id="pipeline-heading">2PC Protocol Phase Transitions</h2>
+          <span id="active-tx-label" class="mono muted">Active Tx: none</span>
+        </div>
+
+        <div class="phase-flow" role="list" aria-label="Two-phase commit stages">
+          <div id="stage-init" class="phase-node phase-active" role="listitem">
+            <span class="phase-step">00</span>
+            <span class="phase-title">Init</span>
+            <span class="phase-caption">BEGIN logged</span>
+          </div>
+
+          <div id="arrow-init-prepare" class="phase-arrow" aria-hidden="true">
+            <span class="arrow-label">PREPARE</span>
+            <span class="arrow-shaft"></span>
+          </div>
+
+          <div id="stage-prepare" class="phase-node" role="listitem">
+            <span class="phase-step">01</span>
+            <span class="phase-title">Prepare</span>
+            <span class="phase-caption">Vote-Commit / Abort</span>
+          </div>
+
+          <div id="arrow-prepare-decide" class="phase-arrow" aria-hidden="true">
+            <span class="arrow-label">WAL DECISION</span>
+            <span class="arrow-shaft"></span>
+          </div>
+
+          <div id="stage-decide" class="phase-node" role="listitem">
+            <span class="phase-step">02</span>
+            <span class="phase-title">Commit / Abort</span>
+            <span class="phase-caption">Atomic apply</span>
+          </div>
+
+          <div id="arrow-decide-recover" class="phase-arrow arrow-recovery" aria-hidden="true">
+            <span class="arrow-label">CRASH / REPLAY</span>
+            <span class="arrow-shaft"></span>
+          </div>
+
+          <div id="stage-recover" class="phase-node phase-node-recovery" role="listitem">
+            <span class="phase-step">WAL</span>
+            <span class="phase-title">Recovery</span>
+            <span class="phase-caption">Deterministic replay</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Coordinator + Participant Shards -->
+      <section class="topology-grid" aria-label="Coordinator and participant shard states">
+        <article id="coordinator-card" class="state-card coordinator-card state-init" aria-labelledby="coord-heading">
+          <div class="card-top">
+            <div>
+              <span class="role-label">Transaction Coordinator</span>
+              <h2 id="coord-heading">Hub-Coord-01</h2>
+            </div>
+            <span id="coord-state-badge" class="state-badge state-init">INIT</span>
+          </div>
+
+          <div class="coord-metrics">
+            <div class="metric-tile">
+              <span class="metric-label">Current Tx</span>
+              <strong id="metric-tx-id" class="mono">—</strong>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Decision</span>
+              <strong id="metric-decision" class="mono">PENDING</strong>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">WAL Records</span>
+              <strong id="metric-wal-count" class="mono">0</strong>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Health</span>
+              <strong id="metric-health" class="mono">ONLINE</strong>
+            </div>
+          </div>
+
+          <div class="ops-preview">
+            <span class="metric-label">Staged Payload Operations</span>
+            <div id="coord-ops-list" class="ops-chips">
+              <span class="ops-empty">No operations staged</span>
+            </div>
+          </div>
+        </article>
+
+        <section class="shards-section" aria-labelledby="shards-heading">
+          <div class="section-heading-row">
+            <h2 id="shards-heading">Participant Shards</h2>
+            <span class="muted small">Toggle each shard vote policy: Ready, Abort, or Timeout</span>
+          </div>
+          <div id="shards-grid" class="shards-grid"></div>
+        </section>
+      </section>
+
+      <!-- WAL Timeline -->
+      <section class="panel wal-panel" aria-labelledby="wal-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="wal-heading">Write-Ahead Log (WAL) Timeline</h2>
+            <p class="subtitle small">Append-only durability log replayed deterministically during coordinator crash recovery.</p>
+          </div>
+          <span id="wal-summary-badge" class="pill-tag mono">0 entries</span>
+        </div>
+
+        <ol id="wal-timeline" class="wal-timeline" aria-live="polite"></ol>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>VR Metaverse Hub • Isolated 2PC &amp; WAL Simulator Module</span>
+      <span>Nexus Spring of Code 2026 — Issue #8026</span>
+    </footer>
+  </div>
+
+  <script type="module" src="./two-phase-commit.js"></script>
+</body>
+</html>
