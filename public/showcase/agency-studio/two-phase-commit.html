@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aetheria Studio — Distributed Two-Phase Commit (2PC) Simulator</title>
+  <meta
+    name="description"
+    content="Interactive distributed Two-Phase Commit (2PC) transaction coordinator and Write-Ahead Log (WAL) crash recovery simulator for Agency Studio."
+  />
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./two-phase-commit.css" />
+</head>
+<body>
+  <header class="studio-nav">
+    <a class="studio-brand" href="./index.html">AETHERIA &#10022; STUDIO</a>
+    <nav class="studio-nav-meta" aria-label="Module navigation">
+      <span class="nav-pill">LEVEL 3 · TWO-PHASE COMMIT</span>
+      <a class="nav-back" href="./index.html">&larr; Back to Studio</a>
+    </nav>
+  </header>
+
+  <main class="tpc-shell" data-tpc-studio>
+    <section class="tpc-hero">
+      <p class="tpc-eyebrow">// DISTRIBUTED TRANSACTIONS · ATOMIC COMMIT &amp; WAL</p>
+      <h1>Two-Phase Commit (2PC) Coordinator &amp; Recovery</h1>
+      <p class="tpc-subtitle">
+        Coordinate atomic releases across Agency Studio shards using
+        <code>Phase 1</code> (<code>Prepare</code> &rarr; <code>Vote-Commit</code> /
+        <code>Vote-Abort</code> / <code>Timeout</code>) and <code>Phase 2</code>
+        (<code>Commit</code> / <code>Abort</code>), backed by an append-only
+        Write-Ahead Log (<code>WAL</code>) with deterministic presumed-abort crash recovery.
+      </p>
+    </section>
+
+    <!-- Cluster Telemetry Bar -->
+    <section class="telemetry-strip" aria-label="Coordinator telemetry">
+      <article class="telemetry-card">
+        <span class="card-kicker">Coordinator State</span>
+        <strong class="card-value" id="metric-coord-state" data-state="INIT">Init</strong>
+        <span class="card-sub" id="metric-coord-sub">Last phase: IDLE</span>
+      </article>
+
+      <article class="telemetry-card">
+        <span class="card-kicker">Active Transaction</span>
+        <strong class="card-value mono-val" id="metric-tx-id">None</strong>
+        <span class="card-sub" id="metric-tx-sub">Awaiting Begin Transaction</span>
+      </article>
+
+      <article class="telemetry-card">
+        <span class="card-kicker">Prepare Vote Tally</span>
+        <strong class="card-value" id="metric-vote-tally">0 / 4 Voted</strong>
+        <span class="card-sub" id="metric-vote-sub">Configure shard toggles below</span>
+      </article>
+
+      <article class="telemetry-card">
+        <span class="card-kicker">Write-Ahead Log</span>
+        <strong class="card-value" id="metric-wal-count">0 Records</strong>
+        <span class="card-sub" id="metric-wal-sub">Append-only durable log</span>
+      </article>
+    </section>
+
+    <!-- Live Status Banner -->
+    <div class="status-banner" id="tpc-status-banner" data-tone="info" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="tpc-status-msg">Initializing 2PC coordinator...</span>
+    </div>
+
+    <!-- Transaction Payload & Crash Control Deck -->
+    <section class="control-deck" aria-label="Transaction payload and crash controls">
+      <div class="panel payload-panel">
+        <div class="panel-head">
+          <h2>Transaction Payload</h2>
+          <div class="preset-group" role="group" aria-label="Scenario presets">
+            <button type="button" class="preset-btn" data-preset="launch" aria-pressed="true">Site Launch</button>
+            <button type="button" class="preset-btn" data-preset="rebrand" aria-pressed="false">Brand Kit</button>
+            <button type="button" class="preset-btn" data-preset="rollback" aria-pressed="false">Rollback</button>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>Transaction ID</span>
+          <input id="tx-id-input" type="text" maxlength="64" placeholder="tx-launch-2026-01" />
+        </label>
+
+        <label class="field">
+          <span>Operations Payload (JSON array or one op per line)</span>
+          <textarea id="tx-ops-input" rows="4" spellcheck="false"></textarea>
+        </label>
+
+        <div class="btn-row">
+          <button type="button" id="btn-begin" class="btn btn-phase1">1. Begin Transaction</button>
+          <button type="button" id="btn-prepare" class="btn btn-prepare">2. Run Prepare Phase</button>
+          <button type="button" id="btn-decide" class="btn btn-primary">3. Commit / Abort</button>
+          <button type="button" id="btn-run-full" class="btn btn-ghost">Run Full 2PC</button>
+        </div>
+      </div>
+
+      <div class="panel recovery-panel">
+        <div class="panel-head">
+          <h2>Failure Injection &amp; Recovery</h2>
+          <span class="tag-mono">PRESUMED ABORT</span>
+        </div>
+
+        <p class="panel-note">
+          Simulate an abrupt coordinator crash during any phase. When crashed before a durable
+          <code>COMMIT</code> record is flushed, recovery deterministically rolls back all shards.
+        </p>
+
+        <label class="field">
+          <span>Crash Window</span>
+          <select id="crash-mode-select">
+            <option value="current">Crash in current state (no extra WAL flush)</option>
+            <option value="durable-commit">Crash after durable COMMIT (before broadcast)</option>
+            <option value="durable-abort">Crash after durable ABORT (before broadcast)</option>
+          </select>
+        </label>
+
+        <div class="btn-row">
+          <button type="button" id="btn-crash" class="btn btn-danger">Simulate Crash</button>
+          <button type="button" id="btn-recover" class="btn btn-recover" disabled>Recover from WAL</button>
+        </div>
+
+        <div class="utility-row">
+          <button type="button" id="btn-reset-votes" class="btn-link">Reset Votes to Ready</button>
+          <button type="button" id="btn-reset" class="btn-link btn-link-muted">Reset WAL &amp; Session</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase Transition Flow Arrows -->
+    <section class="phase-pipeline" id="phase-pipeline" aria-label="2PC phase transition pipeline">
+      <div class="phase-step" data-phase-step="INIT" data-active="true" data-complete="false">
+        <span class="step-index">00</span>
+        <span class="step-title">Init</span>
+        <span class="step-caption">BEGIN logged</span>
+      </div>
+
+      <div class="phase-arrow" data-phase-arrow="PREPARE" data-state="idle" aria-hidden="true">
+        <span class="arrow-label">Phase 1 · Prepare / Vote</span>
+        <svg viewBox="0 0 120 20" focusable="false">
+          <line class="arrow-shaft" x1="2" y1="10" x2="108" y2="10"></line>
+          <polyline class="arrow-head" points="100,4 112,10 100,16"></polyline>
+        </svg>
+      </div>
+
+      <div class="phase-step" data-phase-step="PREPARED" data-active="false" data-complete="false" data-outcome="neutral">
+        <span class="step-index">01</span>
+        <span class="step-title">Prepared</span>
+        <span class="step-caption">Votes collected</span>
+      </div>
+
+      <div class="phase-arrow" data-phase-arrow="DECIDE" data-state="idle" aria-hidden="true">
+        <span class="arrow-label">Phase 2 · Commit / Abort</span>
+        <svg viewBox="0 0 120 20" focusable="false">
+          <line class="arrow-shaft" x1="2" y1="10" x2="108" y2="10"></line>
+          <polyline class="arrow-head" points="100,4 112,10 100,16"></polyline>
+        </svg>
+      </div>
+
+      <div class="phase-step" data-phase-step="FINAL" data-active="false" data-outcome="neutral">
+        <span class="step-index">02</span>
+        <span class="step-title">Commit / Abort</span>
+        <span class="step-caption">WAL finalized</span>
+      </div>
+    </section>
+
+    <!-- Coordinator & Participant Shards Topology -->
+    <section class="topology-section" aria-label="Coordinator and participant shards">
+      <article class="state-card coordinator-card" id="coordinator-card" data-state="INIT">
+        <div class="state-card-head">
+          <div>
+            <span class="role-kicker">TRANSACTION COORDINATOR</span>
+            <h2>Aetheria Commit Manager</h2>
+          </div>
+          <span class="state-badge" id="coord-state-badge" data-state="INIT">Init</span>
+        </div>
+
+        <dl class="meta-grid">
+          <div>
+            <dt>Transaction ID</dt>
+            <dd id="coord-tx-label" class="mono-val">No active transaction</dd>
+          </div>
+          <div>
+            <dt>Last Phase</dt>
+            <dd id="coord-phase-label" class="mono-val">IDLE</dd>
+          </div>
+          <div>
+            <dt>Decision</dt>
+            <dd id="coord-decision-label" class="mono-val">Pending</dd>
+          </div>
+        </dl>
+
+        <div class="ops-box">
+          <span class="ops-box-title">Active Transaction Operations</span>
+          <ul id="coord-ops-preview" class="ops-list">
+            <li class="ops-empty">No locked transaction payload yet.</li>
+          </ul>
+        </div>
+      </article>
+
+      <div class="rpc-arrow-rail" id="rpc-arrow-rail" data-state="INIT" aria-hidden="true">
+        <div class="rpc-channel">
+          <span class="rpc-arrow-glyph">&darr; &uarr;</span>
+          <span id="rpc-phase1-label">Phase 1 · PREPARE &rarr; / &larr; VOTE_COMMIT | ABORT | TIMEOUT</span>
+        </div>
+        <div class="rpc-channel">
+          <span class="rpc-arrow-glyph">&darr; &uarr;</span>
+          <span id="rpc-phase2-label">Phase 2 · COMMIT | ABORT &rarr; / &larr; ACK</span>
+        </div>
+      </div>
+
+      <div class="participants-header">
+        <h2>Participant Shards</h2>
+        <span class="participants-hint">Toggle each shard's vote response before running Prepare Phase</span>
+      </div>
+
+      <div class="participant-grid" id="participant-grid"></div>
+    </section>
+
+    <!-- Write-Ahead Log (WAL) Timeline -->
+    <section class="wal-section" aria-label="Write-Ahead Log timeline">
+      <div class="wal-header">
+        <div>
+          <h2>Write-Ahead Log (WAL) Timeline</h2>
+          <p class="wal-subtitle">Durable ordered records used for atomic replay after coordinator restarts.</p>
+        </div>
+        <div class="wal-controls">
+          <span class="wal-count-pill" id="wal-count-pill">0 entries</span>
+          <div class="filter-group" role="group" aria-label="WAL filter">
+            <button type="button" id="wal-filter-all" class="filter-btn" aria-pressed="true">All Records</button>
+            <button type="button" id="wal-filter-active" class="filter-btn" aria-pressed="false">Active Tx</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="wal-empty" id="wal-empty-state">No WAL entries recorded yet. Begin a transaction to append the first BEGIN record.</p>
+      <ol class="wal-timeline" id="wal-timeline" aria-live="polite"></ol>
+    </section>
+  </main>
+
+  <template id="shard-card-template">
+    <article class="state-card shard-card" data-state="INIT">
+      <div class="state-card-head">
+        <div>
+          <h3 class="shard-title"></h3>
+          <p class="shard-role"></p>
+        </div>
+        <span class="state-badge shard-state-badge" data-state="INIT">Init</span>
+      </div>
+
+      <span class="shard-id mono-val"></span>
+
+      <div class="vote-toggle-group" role="group" aria-label="Simulated prepare vote">
+        <button type="button" class="vote-toggle" data-vote="READY" aria-pressed="true">Ready</button>
+        <button type="button" class="vote-toggle" data-vote="ABORT" aria-pressed="false">Abort</button>
+        <button type="button" class="vote-toggle" data-vote="TIMEOUT" aria-pressed="false">Timeout</button>
+      </div>
+
+      <dl class="shard-stats">
+        <div>
+          <dt>Last Vote</dt>
+          <dd class="shard-last-vote mono-val">&mdash;</dd>
+        </div>
+        <div>
+          <dt>Last ACK</dt>
+          <dd class="shard-last-ack mono-val">&mdash;</dd>
+        </div>
+        <div>
+          <dt>Locks</dt>
+          <dd class="shard-lock-count mono-val">0 locked</dd>
+        </div>
+      </dl>
+    </article>
+  </template>
+
+  <script type="module" src="./two-phase-commit.js"></script>
+</body>
+</html>
