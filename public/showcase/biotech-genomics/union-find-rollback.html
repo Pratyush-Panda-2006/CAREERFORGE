@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GENOME-LAB // Disjoint Set Union (Rollback DSU) — Biotech Genomics</title>
+  <link rel="stylesheet" href="./union-find-rollback.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="brand-group">
+      <div class="brand-mark" aria-hidden="true">DSU</div>
+      <div>
+        <div class="brand-title">GENOME-LAB // BIOTECH GENOMICS</div>
+        <div class="brand-subtitle">DISJOINT SET UNION · UNION-BY-RANK &amp; ROLLBACK ENGINE</div>
+      </div>
+    </div>
+    <div class="nav-badges">
+      <span class="pill-badge strategy-badge" id="strategy-badge">UNION-BY-RANK</span>
+      <span
+        class="pill-badge component-count-badge"
+        id="component-count-badge"
+        aria-live="polite"
+      >10 Components</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="hero-bar">
+      <div>
+        <h1>Rollback Disjoint Set Union Forest</h1>
+        <p>
+          Track genomic sample cohorts, gene-locus equivalence classes, and haplotype merges using
+          union-by-rank (or size) without path compression so every merge reverses cleanly via
+          checkpoint snapshots.
+        </p>
+      </div>
+      <div class="complexity-strip">
+        <span class="complexity-chip"><strong>find</strong> O(log n)</span>
+        <span class="complexity-chip"><strong>union</strong> O(log n)</span>
+        <span class="complexity-chip"><strong>undo</strong> O(1) / merge</span>
+        <span class="complexity-chip"><strong>height</strong> ≤ ⌊log₂ n⌋</span>
+      </div>
+    </section>
+
+    <section class="metrics-grid" aria-label="DSU telemetry">
+      <article class="metric-card">
+        <span class="metric-label">Connected Components</span>
+        <span class="metric-value accent-emerald" id="metric-components">10</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Undo History Depth</span>
+        <span class="metric-value" id="metric-history">0</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Saved Checkpoints</span>
+        <span class="metric-value accent-cyan" id="metric-checkpoints">0</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Max Depth / Bound</span>
+        <span class="metric-value" id="metric-depth">0 / 3</span>
+      </article>
+    </section>
+
+    <div class="status-banner status-info" id="status-banner" role="status" aria-live="polite">
+      Initializing Biotech Genomics Rollback DSU engine…
+    </div>
+
+    <div class="workbench-grid">
+      <section class="controls-column" aria-label="Controls and checkpoints">
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Union &amp; Find Controls</h2>
+            <span class="panel-tag">union(u, v)</span>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="node-u">Sample u</label>
+              <select id="node-u"></select>
+            </div>
+            <div class="field">
+              <label for="node-v">Sample v</label>
+              <select id="node-v"></select>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-union">Union (u, v)</button>
+            <button type="button" class="btn btn-secondary" id="btn-find">Find (u)</button>
+            <button type="button" class="btn btn-ghost" id="btn-connected">Connected?</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="cohort-size-select">Cohort Size (n)</label>
+              <select id="cohort-size-select">
+                <option value="6">6 samples</option>
+                <option value="8">8 samples</option>
+                <option value="10" selected>10 samples</option>
+                <option value="12">12 samples</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="strategy-select">Merge Heuristic</label>
+              <select id="strategy-select">
+                <option value="rank" selected>Union by Rank</option>
+                <option value="size">Union by Size</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost" id="btn-demo">Load Demo Cohort</button>
+            <button type="button" class="btn btn-ghost" id="btn-random">Random Union</button>
+            <button type="button" class="btn btn-ghost" id="btn-reset">Reset Forest</button>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Checkpoint Rollback Stack</h2>
+            <span class="panel-tag">snapshot() / rollback()</span>
+          </div>
+
+          <div class="checkpoint-form">
+            <input
+              type="text"
+              id="checkpoint-label"
+              maxlength="28"
+              placeholder="Optional label (e.g. Pre-CRISPR)"
+              aria-label="Checkpoint label"
+            />
+            <button type="button" class="btn btn-secondary" id="btn-snapshot">Checkpoint</button>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-warn" id="btn-rollback-latest">
+              Rollback Latest
+            </button>
+            <button type="button" class="btn btn-ghost" id="btn-rollback-zero">
+              Revert to op #0
+            </button>
+          </div>
+
+          <div class="checkpoint-stack" id="checkpoint-stack" aria-label="Saved checkpoints"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Operation Trace</h2>
+            <span class="panel-tag">LIFO log</span>
+          </div>
+          <ul class="op-log" id="op-log" aria-live="polite"></ul>
+        </article>
+      </section>
+
+      <section class="visual-column" aria-label="Forest visualizer and state table">
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Parent-Pointer Forest Tree Visualizer</h2>
+            <span class="panel-tag">click node to trace find()</span>
+          </div>
+
+          <div class="forest-legend">
+            <span class="legend-item">
+              <span class="legend-dot dot-root" aria-hidden="true"></span>
+              Root Leader Node
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot dot-node" aria-hidden="true"></span>
+              Sample Node
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot dot-link" aria-hidden="true"></span>
+              Parent Pointer (child → parent)
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot dot-path" aria-hidden="true"></span>
+              Highlighted find() Path
+            </span>
+          </div>
+
+          <div class="forest-viewport">
+            <svg
+              id="forest-svg"
+              class="forest-svg"
+              role="img"
+              aria-label="Disjoint Set Union parent-pointer forest diagram"
+            ></svg>
+          </div>
+
+          <div class="path-inspector" id="path-inspector">
+            Click any node in the forest to inspect its parent-pointer find(x) path.
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Internal DSU State Vectors</h2>
+            <span class="panel-tag">parent[] · rank[] · size[]</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="state-table">
+              <thead>
+                <tr>
+                  <th>Index</th>
+                  <th>Sample</th>
+                  <th>parent[i]</th>
+                  <th>rank[i]</th>
+                  <th>size[i]</th>
+                  <th>Component</th>
+                </tr>
+              </thead>
+              <tbody id="state-table-body"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    CAREERFORGE Isolated Showcase · Biotech Genomics Rollback DSU · Nexus Spring of Code 2026
+  </footer>
+
+  <script type="module" src="./union-find-rollback.js"></script>
+</body>
+</html>
