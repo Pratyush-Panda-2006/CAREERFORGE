@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApexVault — Rollback Disjoint Set Union (DSU) Engine</title>
+  <meta name="description" content="Interactive Union-by-Rank/Size Disjoint Set Union engine with O(1) snapshots, O(log n) state rollback, and live forest tree visualization." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070a13'/%3E%3Cpath d='M16 6l8 10-8 10-8-10z' fill='%2310b981' stroke='%2334d399' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./union-find-rollback.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__brand">
+      <span class="topbar__icon" aria-hidden="true">◈</span>
+      <div>
+        <div class="topbar__wordmark">APEXVAULT <span class="topbar__sep">/</span> DSU ENGINE</div>
+        <p class="topbar__subtitle">Rollback Disjoint Set Union · Union-by-Rank &amp; Checkpoint Stack</p>
+      </div>
+    </div>
+    <div class="topbar__actions">
+      <div class="component-badge" aria-live="polite">
+        <span class="component-badge__label">COMPONENTS</span>
+        <span id="component-count-badge" class="component-badge__value">10</span>
+      </div>
+      <a href="./index.html" class="btn btn--ghost btn--sm">Back to ApexVault</a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <div>
+        <span class="eyebrow">// SETTLEMENT GRAPH &amp; CHECKPOINT ENGINE</span>
+        <h1>Union-Find Forest with Reversible Rollback Snapshots</h1>
+        <p class="intro__lead">
+          Path compression is intentionally disabled so parent-pointer updates remain strictly invertible in
+          <code>O(1)</code> per undone merge while union-by-rank guarantees <code>O(log n)</code> tree height.
+        </p>
+      </div>
+      <div class="metrics-strip">
+        <article class="metric-card">
+          <span class="metric-card__label">Vault Nodes</span>
+          <span id="metric-nodes" class="metric-card__value mono">10</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-card__label">Undo Depth</span>
+          <span id="metric-history" class="metric-card__value mono">0</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-card__label">Max Height</span>
+          <div class="metric-card__pair">
+            <span id="metric-height" class="metric-card__value mono">0</span>
+            <span id="metric-bound" class="metric-card__bound mono">≤ 3</span>
+          </div>
+        </article>
+        <article class="metric-card">
+          <span class="metric-card__label">Checkpoints</span>
+          <span id="metric-checkpoints" class="metric-card__value mono">0</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-card__label">Strategy</span>
+          <span id="metric-strategy" class="metric-card__value metric-card__value--sm">Union by Rank</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="controls-panel" aria-label="DSU Controls">
+      <div class="control-group control-group--wide">
+        <span class="control-group__title">Set Operations</span>
+        <div class="control-row">
+          <label class="field">
+            <span class="field__label">Node u</span>
+            <input id="input-u" class="field__input mono" type="number" min="0" max="9" value="3" />
+          </label>
+          <label class="field">
+            <span class="field__label">Node v</span>
+            <input id="input-v" class="field__input mono" type="number" min="0" max="9" value="7" />
+          </label>
+          <button id="union-btn" class="btn btn--primary" type="button">Union (u, v)</button>
+          <button id="find-btn" class="btn btn--cyan" type="button">Find / Connected</button>
+        </div>
+      </div>
+
+      <div class="control-group control-group--wide">
+        <span class="control-group__title">Rollback Checkpoints</span>
+        <div class="control-row">
+          <label class="field field--grow">
+            <span class="field__label">Checkpoint Label</span>
+            <input id="checkpoint-label" class="field__input" type="text" maxlength="36" placeholder="e.g. Pre-Settlement" />
+          </label>
+          <button id="snapshot-btn" class="btn btn--secondary" type="button">Create Snapshot</button>
+          <button id="rollback-latest-btn" class="btn btn--amber" type="button">Rollback Latest</button>
+          <button id="undo-step-btn" class="btn btn--ghost" type="button">Undo Last Union</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-group__title">Forest Config</span>
+        <div class="control-row">
+          <label class="field field--narrow">
+            <span class="field__label">Nodes</span>
+            <input id="node-count-input" class="field__input mono" type="number" min="4" max="16" value="10" />
+          </label>
+          <label class="field">
+            <span class="field__label">Heuristic</span>
+            <select id="strategy-select" class="field__input">
+              <option value="rank" selected>By Rank</option>
+              <option value="size">By Size</option>
+            </select>
+          </label>
+          <button id="resize-btn" class="btn btn--ghost" type="button">Apply</button>
+          <button id="demo-btn" class="btn btn--ghost" type="button">Load Demo</button>
+          <button id="reset-btn" class="btn btn--danger" type="button">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+      Ready. Select nodes u and v or click directly in the forest visualizer below.
+    </div>
+
+    <section class="workspace-grid">
+      <div class="panel panel--forest">
+        <div class="panel__header">
+          <div>
+            <h2>Forest Tree Visualizer</h2>
+            <p id="select-target-hint" class="panel__caption">Next node click sets input u</p>
+          </div>
+          <div class="legend" aria-label="Node and edge legend">
+            <span class="legend__item"><span class="legend__dot legend__dot--root"></span>Leader Root</span>
+            <span class="legend__item"><span class="legend__dot legend__dot--child"></span>Child Node</span>
+            <span class="legend__item"><span class="legend__dot legend__dot--path"></span>Find Path</span>
+            <span class="legend__item"><span class="legend__dot legend__dot--recent"></span>Last Delta</span>
+          </div>
+        </div>
+        <div class="forest-canvas-wrap">
+          <svg id="forest-svg" class="forest-svg" role="img" aria-label="Disjoint Set Union forest diagram showing root leaders and parent-pointer links"></svg>
+          <div id="forest-empty" class="empty-card" hidden>No nodes in the current forest.</div>
+        </div>
+      </div>
+
+      <aside class="panel panel--stack">
+        <div class="panel__header">
+          <div>
+            <h2>Checkpoint Stack</h2>
+            <p class="panel__caption">LIFO snapshots · rolling back prunes newer branches</p>
+          </div>
+        </div>
+        <div id="checkpoint-stack" class="checkpoint-stack"></div>
+      </aside>
+    </section>
+
+    <section class="inspector-grid">
+      <div class="panel">
+        <div class="panel__header">
+          <div>
+            <h2>Internal Arrays</h2>
+            <p class="panel__caption">Direct view of <code>parent[]</code>, <code>rank[]</code>, and component <code>size[]</code></p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Node</th>
+                <th>Parent</th>
+                <th>Rank</th>
+                <th>Size</th>
+                <th>Root</th>
+                <th>Role</th>
+              </tr>
+            </thead>
+            <tbody id="state-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel__header">
+          <div>
+            <h2>Undo History Stack</h2>
+            <p class="panel__caption">Each effective union stores one reversible delta frame</p>
+          </div>
+        </div>
+        <div id="history-stack" class="history-stack"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel__header">
+          <div>
+            <h2>Operation Log</h2>
+            <p class="panel__caption">Latest engine mutations, idempotent no-ops, and queries</p>
+          </div>
+        </div>
+        <ul id="activity-log" class="activity-log"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./union-find-rollback.js"></script>
+</body>
+</html>
