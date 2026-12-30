@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cybersecurity Sentinel — Two-Phase Commit (2PC) &amp; WAL Recovery Simulator</title>
+  <link rel="stylesheet" href="./two-phase-commit.css" />
+</head>
+<body class="sentinel-2pc-body">
+  <main class="tpc-shell" data-2pc-lab>
+    <!-- Header & Telemetry Strip -->
+    <header class="tpc-header">
+      <div class="header-copy">
+        <div class="sentinel-badge">
+          <span class="badge-dot" aria-hidden="true"></span>
+          <span>CYBERSECURITY SENTINEL // ATOMIC TRANSACTION COORDINATOR</span>
+        </div>
+        <h1>Distributed Two-Phase Commit (2PC) &amp; WAL Recovery</h1>
+        <p class="header-subtitle">
+          Simulate Phase 1 (<strong>PREPARE / VOTE</strong>) and Phase 2 (<strong>GLOBAL COMMIT / ABORT</strong>)
+          across security shards with strict Write-Ahead Log durability, coordinator crash injection, and deterministic replay.
+        </p>
+      </div>
+
+      <div class="telemetry-strip" aria-label="Coordinator telemetry">
+        <div class="telemetry-chip">
+          <span class="chip-label">COORDINATOR STATE</span>
+          <strong id="metric-coord-state" class="chip-value state-idle">IDLE</strong>
+        </div>
+        <div class="telemetry-chip">
+          <span class="chip-label">ACTIVE TRANSACTION</span>
+          <strong id="metric-active-tx" class="chip-value">NONE</strong>
+        </div>
+        <div class="telemetry-chip">
+          <span class="chip-label">DURABLE WAL</span>
+          <strong id="metric-wal-lsn" class="chip-value cyan">LSN #0</strong>
+        </div>
+        <div class="telemetry-chip">
+          <span class="chip-label">RECOVERIES</span>
+          <strong id="metric-recoveries" class="chip-value amber">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Transaction Payload & Protocol Controls -->
+    <section class="panel controls-panel" aria-label="Transaction payload and protocol controls">
+      <div class="panel-header">
+        <h2>Transaction Payload &amp; Phase Controls</h2>
+        <div class="preset-group" aria-label="Security payload presets">
+          <span class="preset-label">Presets:</span>
+          <div id="preset-buttons" class="preset-buttons"></div>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="payload-column">
+          <div class="tx-id-row">
+            <label for="tx-id-input" class="field-label">Transaction ID</label>
+            <div class="tx-id-controls">
+              <input
+                type="text"
+                id="tx-id-input"
+                class="hud-input"
+                autocomplete="off"
+                placeholder="TX-SENTINEL-2041"
+              />
+              <button type="button" id="new-tx-id-btn" class="hud-btn btn-ghost">New ID</button>
+            </div>
+          </div>
+
+          <label for="tx-payload-input" class="field-label">
+            Transaction Payload (JSON operations array or newline-separated commands)
+          </label>
+          <textarea
+            id="tx-payload-input"
+            class="hud-textarea"
+            rows="4"
+            spellcheck="false"
+            placeholder='[{"action": "ISOLATE_ENDPOINT", "target": "ws-prod-42"}]'
+          ></textarea>
+        </div>
+
+        <div class="actions-column">
+          <div class="action-group">
+            <span class="group-label">2PC Protocol Phases</span>
+            <div class="btn-grid">
+              <button type="button" id="begin-tx-btn" class="hud-btn btn-init">0. Begin Tx (WAL)</button>
+              <button type="button" id="prepare-btn" class="hud-btn btn-prepare">1. Run Prepare Phase</button>
+              <button type="button" id="commit-abort-btn" class="hud-btn btn-commit">2. Commit / Abort</button>
+              <button type="button" id="run-full-btn" class="hud-btn btn-primary">Run Full 2PC</button>
+            </div>
+          </div>
+
+          <div class="action-group crash-group">
+            <span class="group-label">Fault Injection &amp; WAL Crash Recovery</span>
+            <div class="crash-row">
+              <select id="crash-stage-select" class="hud-select" aria-label="Coordinator crash timing">
+                <option value="BEFORE_DECISION">Crash Before Decision (Presumed Abort)</option>
+                <option value="AFTER_DECISION">Crash After Decision Flushed (Replay)</option>
+                <option value="AFTER_PARTIAL_ACK">Crash After Partial Shard ACK (Idempotent)</option>
+              </select>
+              <button type="button" id="crash-btn" class="hud-btn btn-danger">Crash Coordinator</button>
+              <button type="button" id="recover-btn" class="hud-btn btn-recovery">Recover from WAL</button>
+              <button type="button" id="reset-btn" class="hud-btn btn-ghost">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p id="status-banner" class="status-banner status-info" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Topology Stage: Coordinator Card -> Phase Arrows -> Participant Shard Cards -->
+    <section class="panel topology-panel" aria-label="Coordinator and participant shard state machine">
+      <div class="panel-header">
+        <h2>Coordinator &amp; Participant State Topology</h2>
+        <div class="state-legend" aria-label="State colors">
+          <span class="legend-chip legend-init">Init</span>
+          <span class="legend-chip legend-prepared">Prepared</span>
+          <span class="legend-chip legend-committed">Committed</span>
+          <span class="legend-chip legend-aborted">Aborted</span>
+          <span class="legend-chip legend-crashed">Crashed</span>
+        </div>
+      </div>
+
+      <div class="topology-stage">
+        <!-- Coordinator State Card -->
+        <article id="coordinator-card" class="node-card coordinator-card state-idle">
+          <div class="card-top">
+            <div>
+              <span class="role-eyebrow">TRANSACTION COORDINATOR</span>
+              <h3 class="card-title">sentinel-coord-01</h3>
+            </div>
+            <span id="coordinator-state-badge" class="state-pill state-idle">IDLE</span>
+          </div>
+          <ul id="coordinator-meta" class="coord-meta"></ul>
+        </article>
+
+        <!-- Phase Transition Arrows -->
+        <div class="arrows-panel" aria-label="Phase transition arrows">
+          <div class="arrows-header">
+            <span>Phase Transition Arrows</span>
+            <span class="arrows-dir-hint">OUTBOUND / INBOUND</span>
+          </div>
+          <div id="phase-arrows-track" class="phase-arrows-track"></div>
+        </div>
+
+        <!-- Participant Shards -->
+        <div class="shards-section">
+          <div class="shards-section-head">
+            <span class="role-eyebrow">PARTICIPANT SHARDS (TOGGLE VOTE MODE BEFORE PREPARE)</span>
+          </div>
+          <div id="shards-grid" class="shards-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Split: WAL Timeline & Transaction History -->
+    <div class="bottom-grid">
+      <section class="panel wal-panel" aria-label="Write-Ahead Log timeline">
+        <div class="panel-header">
+          <div class="wal-title-row">
+            <h2>Write-Ahead Log (WAL) Timeline</h2>
+            <span id="wal-count-badge" class="wal-count-badge">0 entries</span>
+          </div>
+          <div id="wal-filter-bar" class="wal-filter-bar" role="group" aria-label="Filter WAL entries">
+            <button type="button" class="filter-pill is-active" data-wal-filter="ALL" aria-pressed="true">All</button>
+            <button type="button" class="filter-pill" data-wal-filter="VOTES" aria-pressed="false">Votes</button>
+            <button type="button" class="filter-pill" data-wal-filter="DECISIONS" aria-pressed="false">Decisions</button>
+            <button type="button" class="filter-pill" data-wal-filter="RECOVERY" aria-pressed="false">Recovery</button>
+          </div>
+        </div>
+
+        <ol id="wal-timeline" class="wal-timeline"></ol>
+      </section>
+
+      <aside class="panel history-panel" aria-label="Finalized transaction history">
+        <div class="panel-header">
+          <h2>Transaction Ledger</h2>
+        </div>
+        <ul id="tx-history-list" class="tx-history-list"></ul>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module" src="./two-phase-commit.js"></script>
+</body>
+</html>
