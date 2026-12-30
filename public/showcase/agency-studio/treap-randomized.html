@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aetheria Studio — Randomized Treap Balanced Index</title>
+  <meta
+    name="description"
+    content="In-memory Randomized Treap (BST + Min/Max-Heap) engine for Agency Studio with O(log n) split, merge, insert, erase, k-th order statistics, and dual-badge priority-heap tree visualization."
+  />
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./treap-randomized.css" />
+</head>
+<body>
+  <header class="studio-nav">
+    <a class="studio-brand" href="./index.html">AETHERIA &#10022; STUDIO</a>
+    <nav class="studio-nav-meta" aria-label="Module navigation">
+      <span class="nav-pill">LEVEL 3 · RANDOMIZED TREAP</span>
+      <a class="nav-back" href="./index.html">&larr; Back to Studio</a>
+    </nav>
+  </header>
+
+  <main class="treap-shell" data-treap-studio>
+    <section class="treap-hero">
+      <p class="treap-eyebrow">// CORE INDEX ENGINE · CARTESIAN BST + MIN/MAX-HEAP</p>
+      <h1>Randomized Treap Split &amp; Merge Balanced Index</h1>
+      <p class="treap-subtitle">
+        Combine strict <code>BST key ordering</code> with randomized
+        <code>Min/Max-Heap priorities</code> and augmented <code>subtree sizes</code>
+        for expected <code>O(log n)</code> insert, erase, split, merge, and k-th order statistics.
+      </p>
+    </section>
+
+    <!-- Telemetry Summary Strip -->
+    <section class="summary-grid" aria-label="Treap telemetry summary">
+      <article class="summary-card card-size">
+        <span class="card-kicker">Indexed Nodes</span>
+        <strong class="card-value" id="metric-size">0 Nodes</strong>
+        <span class="card-sub" id="metric-size-sub">empty index</span>
+      </article>
+
+      <article class="summary-card card-height">
+        <span class="card-kicker">Height vs Expected</span>
+        <strong class="card-value mono-val" id="metric-height">h=0</strong>
+        <span class="card-sub" id="metric-height-sub">expected ~0</span>
+        <div class="balance-track" aria-hidden="true">
+          <div class="balance-fill" id="balance-bar-fill"></div>
+        </div>
+      </article>
+
+      <article class="summary-card card-invariant">
+        <span class="card-kicker">Invariant Guard</span>
+        <strong class="card-value" id="metric-invariant" data-valid="true">MAX · VALID</strong>
+        <span class="card-sub" id="metric-invariant-sub">BST ✓ · Heap ✓ · Size ✓</span>
+      </article>
+
+      <article class="summary-card card-op">
+        <span class="card-kicker">Last Operation</span>
+        <strong class="card-value" id="metric-last-op">Ready</strong>
+        <span class="card-sub" id="metric-last-op-sub">Initializing index</span>
+      </article>
+    </section>
+
+    <!-- Live Operation Status Banner -->
+    <div class="status-banner" id="treap-status-banner" data-tone="info" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="treap-status-msg">Initializing Randomized Treap balanced index...</span>
+    </div>
+
+    <!-- Interactive Controls Grid -->
+    <section class="controls-grid" aria-label="Treap mutation and query controls">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Insert / Reprioritize Node</h2>
+            <p class="panel-sub">Leave priority blank to sample a random heap priority (0 and negatives supported).</p>
+          </div>
+          <span class="panel-tag">O(log n)</span>
+        </div>
+        <div class="form-row form-row-3">
+          <div class="field">
+            <label for="insert-key">BST Key</label>
+            <input id="insert-key" type="number" step="any" placeholder="e.g. 50" />
+          </div>
+          <div class="field">
+            <label for="insert-priority">Priority (opt.)</label>
+            <input id="insert-priority" type="number" step="any" placeholder="Random" />
+          </div>
+          <div class="field">
+            <label for="insert-label">Label (opt.)</label>
+            <input id="insert-label" type="text" maxlength="40" placeholder="Asset name" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btn-insert" class="btn btn-primary">+ Insert / Update</button>
+          <button type="button" id="btn-random-node" class="btn btn-secondary">Insert Random</button>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Erase &amp; Key Search</h2>
+            <p class="panel-sub">Erase merges left/right subtrees around the target key; Find traces the BST descent.</p>
+          </div>
+          <span class="panel-tag">KEY OPS</span>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="erase-key">Target Key</label>
+            <input id="erase-key" type="number" step="any" placeholder="e.g. 42" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btn-erase" class="btn btn-danger">Erase Key</button>
+          <button type="button" id="btn-find" class="btn btn-secondary">Find Key</button>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>k-th Order Statistic</h2>
+            <p class="panel-sub">Select the k-th smallest key directly using augmented subtree size pills (n).</p>
+          </div>
+          <span class="panel-tag">RANK QUERY</span>
+        </div>
+        <div class="form-row form-row-2">
+          <div class="field">
+            <label for="kth-input">Rank k</label>
+            <input id="kth-input" type="number" step="1" value="0" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="kth-mode">Indexing</label>
+            <select id="kth-mode">
+              <option value="0" selected>0-indexed (0..n-1)</option>
+              <option value="1">1-indexed (1..n)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row btn-row-between">
+          <button type="button" id="btn-kth" class="btn btn-accent">Lookup k-th</button>
+          <span class="kth-pill" id="kth-result" aria-live="polite">—</span>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Split Threshold &amp; Merge</h2>
+            <p class="panel-sub">Partition into disjoint left/right treaps, then merge back to verify roundtrip parity.</p>
+          </div>
+          <span class="panel-tag">SPLIT / MERGE</span>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="split-key">Split Threshold</label>
+            <input id="split-key" type="number" step="any" value="42" placeholder="e.g. 42" />
+          </div>
+        </div>
+        <div class="toggle-row">
+          <label class="check-label">
+            <input type="checkbox" id="split-preview" checked />
+            <span>Highlight split boundary</span>
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="split-inclusive" />
+            <span>Inclusive left (≤ T | &gt; T)</span>
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btn-split" class="btn btn-amber">Split Tree</button>
+          <button type="button" id="btn-merge" class="btn btn-emerald" disabled>Merge Left + Right</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Toolbar: Heap Mode & Presets -->
+    <section class="toolbar" aria-label="Heap orientation and dataset actions">
+      <div class="mode-group" role="group" aria-label="Heap orientation">
+        <span class="toolbar-label">Heap Mode</span>
+        <button type="button" id="btn-mode-max" class="mode-btn" aria-pressed="true">Max-Heap</button>
+        <button type="button" id="btn-mode-min" class="mode-btn" aria-pressed="false">Min-Heap</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="btn-preset" class="btn btn-secondary">Load Studio Preset</button>
+        <button type="button" id="btn-batch" class="btn btn-secondary">+8 Random Nodes</button>
+        <button type="button" id="btn-stress" class="btn btn-secondary">500-Node Stress Check</button>
+        <button type="button" id="btn-clear" class="btn btn-ghost">Clear</button>
+      </div>
+    </section>
+
+    <!-- Main Balanced Treap Visualizer -->
+    <section class="panel viz-panel" aria-label="Balanced treap node visualizer">
+      <div class="panel-header viz-header">
+        <div>
+          <h2>Priority-Heap Tree Visualizer</h2>
+          <p class="panel-sub">Dual-badge cards show BST key (cyan) + heap priority (violet/amber) with floating subtree size pills (<code>n</code>). Click any node to trace its path.</p>
+        </div>
+        <span class="panel-tag" id="main-viz-meta">Max-Heap</span>
+      </div>
+      <div class="legend-row" aria-label="Visualizer legend">
+        <span class="legend-item"><i class="swatch swatch-key"></i>BST Key</span>
+        <span class="legend-item"><i class="swatch swatch-prio"></i>Heap Priority</span>
+        <span class="legend-item"><i class="swatch swatch-size"></i>Subtree Size (n)</span>
+        <span class="legend-item"><i class="swatch swatch-left"></i>Left Partition</span>
+        <span class="legend-item"><i class="swatch swatch-right"></i>Right Partition</span>
+        <span class="legend-item"><i class="swatch swatch-split"></i>Split Boundary</span>
+      </div>
+      <div class="viz-viewport" id="treap-main-viz"></div>
+    </section>
+
+    <!-- Split Left / Right Materialized Sub-Treaps -->
+    <section class="split-results-section" id="split-results-section" hidden aria-label="Split partition treaps">
+      <div class="split-results-header">
+        <h2>Materialized Split Partitions</h2>
+        <span class="parity-badge" id="split-parity-badge" data-state="idle">Awaiting split</span>
+      </div>
+      <div class="split-grid">
+        <article class="panel split-card split-card-left">
+          <div class="panel-header">
+            <h3>Left Treap</h3>
+            <span class="panel-tag" id="split-left-meta">0 nodes</span>
+          </div>
+          <div class="viz-viewport viz-viewport-compact" id="treap-left-viz"></div>
+        </article>
+        <article class="panel split-card split-card-right">
+          <div class="panel-header">
+            <h3>Right Treap</h3>
+            <span class="panel-tag" id="split-right-meta">0 nodes</span>
+          </div>
+          <div class="viz-viewport viz-viewport-compact" id="treap-right-viz"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Sorted In-Order Sequence + Operation Log -->
+    <section class="bottom-grid">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>In-Order BST Sequence</h2>
+            <p class="panel-sub">Strictly ascending keys mapped to 0-indexed rank chips; click any chip to highlight in the tree.</p>
+          </div>
+          <span class="panel-tag">SORTED</span>
+        </div>
+        <div class="inorder-strip" id="inorder-strip"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Operation Log</h2>
+            <p class="panel-sub">Recent mutations, order-statistic lookups, and split-merge roundtrips.</p>
+          </div>
+          <span class="panel-tag">TRACE</span>
+        </div>
+        <ul class="op-log" id="op-log"></ul>
+      </article>
+    </section>
+  </main>
+
+  <script type="module" src="./treap-randomized.js"></script>
+</body>
+</html>
