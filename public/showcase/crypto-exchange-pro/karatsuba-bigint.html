@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VORTEX DEX // Karatsuba Arbitrary-Precision Multiplier &amp; Step Profiler</title>
+  <link rel="stylesheet" href="karatsuba-bigint.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-left">
+      <a class="back-link" href="index.html">&larr; VORTEX DEX</a>
+      <span class="brand-title">Karatsuba Integer Engine</span>
+    </div>
+    <div class="nav-badges">
+      <span class="meta-badge">Base-10 String Engine</span>
+      <span class="meta-badge" id="verify-badge">Ready</span>
+      <span class="meta-badge accent" id="elapsed-badge">0.000 ms</span>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero-card">
+      <p class="eyebrow">CRYPTO EXCHANGE PRO // ARBITRARY-PRECISION ARITHMETIC</p>
+      <h1>Karatsuba Multiplier &amp; Recursion Step Profiler</h1>
+      <p class="hero-copy">
+        Multiply 1,000+ digit signed integers purely in decimal string-digit arithmetic without native
+        arbitrary-precision APIs. Profile recursive split trees and inspect live speedup gains between
+        classical Schoolbook <code>O(n²)</code> and Karatsuba <code>O(n¹·⁵⁸⁵)</code> sub-calls.
+      </p>
+    </section>
+
+    <section class="panel" aria-label="Integer operand inputs">
+      <div class="panel-header">
+        <h2>Operand Registers (A &amp; B)</h2>
+        <div class="header-actions">
+          <button type="button" id="btn-gen-128" class="accent-btn">Generate 128-Digit Pair</button>
+          <button type="button" id="btn-gen-1024" class="ghost-btn">Generate 1,024-Digit Pair</button>
+          <button type="button" id="btn-swap" class="ghost-btn" title="Swap operands A and B">Swap A &#8644; B</button>
+          <button type="button" id="btn-clear" class="ghost-btn">Zero</button>
+        </div>
+      </div>
+
+      <div class="operand-grid">
+        <div class="field-group">
+          <div class="field-label-row">
+            <label for="operand-a">Integer A</label>
+            <span class="digit-len-badge mono" id="len-a-badge">0 digits</span>
+          </div>
+          <textarea
+            id="operand-a"
+            rows="4"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="Enter arbitrary-length signed integer A..."
+          ></textarea>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label-row">
+            <label for="operand-b">Integer B</label>
+            <span class="digit-len-badge mono" id="len-b-badge">0 digits</span>
+          </div>
+          <textarea
+            id="operand-b"
+            rows="4"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="Enter arbitrary-length signed integer B..."
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="control-bar">
+        <div class="action-buttons">
+          <button type="button" id="btn-multiply" class="primary-btn">Multiply (Karatsuba)</button>
+          <button type="button" id="btn-add" class="secondary-btn">Add (A + B)</button>
+          <button type="button" id="btn-sub" class="secondary-btn">Subtract (A &minus; B)</button>
+        </div>
+
+        <div class="threshold-wrap">
+          <label for="threshold-select">Base-Case Cutoff</label>
+          <select id="threshold-select" class="mono">
+            <option value="4">4 digits</option>
+            <option value="8">8 digits</option>
+            <option value="16" selected>16 digits</option>
+            <option value="32">32 digits</option>
+            <option value="64">64 digits</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="presets-bar">
+        <span class="presets-label">Presets:</span>
+        <button type="button" class="preset-btn" data-preset="crypto128">128-Digit Settlement</button>
+        <button type="button" class="preset-btn" data-preset="asymmetric">Asymmetric 200 &times; 24</button>
+        <button type="button" class="preset-btn" data-preset="signed">Signed Delta Netting</button>
+        <button type="button" class="preset-btn" data-preset="large1024">1,024-Digit Benchmark</button>
+      </div>
+
+      <p id="engine-status" class="status-banner" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" aria-label="Exact product output">
+      <div class="panel-header">
+        <div>
+          <h2 id="result-op-label">A &times; B (Karatsuba Product)</h2>
+          <p class="panel-subtitle">Displayed in 8-digit monospace blocks for rapid cryptographic inspection.</p>
+        </div>
+        <div class="header-actions">
+          <span class="meta-badge mono" id="product-digits-badge">0 digits</span>
+          <button type="button" id="btn-copy" class="ghost-btn">Copy Raw</button>
+        </div>
+      </div>
+
+      <div id="product-chunks" class="chunk-grid mono" aria-label="Chunked monospace integer product"></div>
+
+      <details class="raw-details">
+        <summary>View contiguous raw digit string</summary>
+        <textarea id="product-raw" rows="4" readonly spellcheck="false" aria-label="Raw exact output"></textarea>
+      </details>
+    </section>
+
+    <section class="panel benchmark-card" aria-label="Recursion call-count benchmark card">
+      <div class="panel-header">
+        <div>
+          <h2>Recursion Call-Count Benchmark</h2>
+          <p class="panel-subtitle">Side-by-side comparison of Schoolbook O(n²) vs Karatsuba O(n¹·⁵⁸⁵) work and recursive calls.</p>
+        </div>
+        <span class="meta-badge accent mono" id="metric-max-depth">Depth 0</span>
+      </div>
+
+      <div class="kpi-grid">
+        <article class="kpi-tile">
+          <span class="kpi-label">Karatsuba Sub-Calls</span>
+          <strong class="kpi-value mono cyan" id="metric-karatsuba-calls">0</strong>
+          <span class="kpi-sub">3-way split tree</span>
+        </article>
+        <article class="kpi-tile">
+          <span class="kpi-label">4-Way Naive Sub-Calls</span>
+          <strong class="kpi-value mono amber" id="metric-fourway-calls">0</strong>
+          <span class="kpi-sub">Same cutoff threshold</span>
+        </article>
+        <article class="kpi-tile">
+          <span class="kpi-label">Sub-Call Reduction</span>
+          <strong class="kpi-value mono emerald" id="metric-subcall-ratio">1.00&times;</strong>
+          <span class="kpi-sub">4-way vs 3-way calls</span>
+        </article>
+        <article class="kpi-tile">
+          <span class="kpi-label">Digit-Mul Speedup</span>
+          <strong class="kpi-value mono violet" id="metric-digit-speedup">1.00&times;</strong>
+          <span class="kpi-sub">Schoolbook vs Karatsuba ops</span>
+        </article>
+        <article class="kpi-tile">
+          <span class="kpi-label">Karatsuba Digit Muls</span>
+          <strong class="kpi-value mono" id="metric-karatsuba-ops">0</strong>
+          <span class="kpi-sub">Base-case products</span>
+        </article>
+        <article class="kpi-tile">
+          <span class="kpi-label">Schoolbook Digit Muls</span>
+          <strong class="kpi-value mono" id="metric-schoolbook-ops">0</strong>
+          <span class="kpi-sub">Exact |A| &times; |B|</span>
+        </article>
+        <article class="kpi-tile">
+          <span class="kpi-label">Linear Add/Sub Ops</span>
+          <strong class="kpi-value mono" id="metric-addsub-calls">0</strong>
+          <span class="kpi-sub">Recombination overhead</span>
+        </article>
+        <article class="kpi-tile">
+          <span class="kpi-label">Asymptotic Gain (n^0.415)</span>
+          <strong class="kpi-value mono cyan" id="metric-theoretical-ratio">1.00&times;</strong>
+          <span class="kpi-sub">Theoretical n² / n^log₂3</span>
+        </article>
+      </div>
+
+      <div class="meter-grid">
+        <div class="meter-card">
+          <h3>Single-Digit Multiplication Load</h3>
+          <div class="meter-row">
+            <div class="meter-label-line">
+              <span>Schoolbook O(n²)</span>
+              <span class="mono" id="bar-schoolbook-val">0 ops</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill is-schoolbook" id="bar-schoolbook"></div>
+            </div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label-line">
+              <span>Karatsuba O(n¹·⁵⁸⁵)</span>
+              <span class="mono" id="bar-karatsuba-val">0 ops</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill is-karatsuba" id="bar-karatsuba"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="meter-card">
+          <h3>Recursive Sub-Call Tree Size</h3>
+          <div class="meter-row">
+            <div class="meter-label-line">
+              <span>4-Way Divide &amp; Conquer</span>
+              <span class="mono" id="bar-fourway-val">0 calls</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill is-fourway" id="bar-fourway"></div>
+            </div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label-line">
+              <span>Karatsuba 3-Way Split</span>
+              <span class="mono" id="bar-karatsuba-calls-val">0 calls</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill is-karatsuba-calls" id="bar-karatsuba-calls"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="depth-section">
+        <h3>Recursion Depth Distribution Badges</h3>
+        <div id="depth-badges" class="depth-badges" aria-label="Recursion call count per depth"></div>
+      </div>
+
+      <div class="trace-section">
+        <div class="trace-header">
+          <h3>Call-Tree Execution Trace</h3>
+          <span class="panel-subtitle">First 24 recorded recursion frames (bounded for 1,000+ digit safety)</span>
+        </div>
+        <div class="table-scroll">
+          <table class="trace-table mono">
+            <thead>
+              <tr>
+                <th>Call</th>
+                <th>Depth</th>
+                <th>Operand Lengths</th>
+                <th>Split Point</th>
+                <th>Frame Kind</th>
+              </tr>
+            </thead>
+            <tbody id="trace-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="karatsuba-bigint.js"></script>
+</body>
+</html>
