@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rollback Disjoint Set Union — FREIGHT-FLOW Supply Chain Logistics</title>
+  <link rel="stylesheet" href="union-find-rollback.css" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">⇄</span>
+      <span>FREIGHT-FLOW</span>
+      <span class="brand-divider">//</span>
+      <span>Rollback DSU</span>
+    </div>
+    <div class="nav-badges">
+      <span class="badge">SUPPLY CHAIN &amp; LOGISTICS</span>
+      <span class="comp-badge" aria-live="polite">
+        <span>Components:</span>
+        <strong id="comp-count">12</strong>
+      </span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="badge">UNION-BY-RANK · NO PATH COMPRESSION</span>
+        <h1>Disjoint Set Union with Rollback Snapshots</h1>
+        <p>
+          Model speculative maritime and air-freight corridor alliances across global hubs, bookmark
+          safe states onto the checkpoint stack, and unwind unions in deterministic LIFO order with
+          guaranteed O(log n) worst-case depth.
+        </p>
+      </div>
+      <div class="complexity-strip" aria-label="Time complexity summary">
+        <span class="complexity-chip"><strong>find(x)</strong> O(log n)</span>
+        <span class="complexity-chip"><strong>union(u, v)</strong> O(log n)</span>
+        <span class="complexity-chip"><strong>snapshot()</strong> O(1)</span>
+        <span class="complexity-chip"><strong>rollback(cp)</strong> O(k)</span>
+      </div>
+    </section>
+
+    <section class="metrics-grid" aria-label="Live DSU metrics">
+      <div class="metric-card is-accent">
+        <span class="metric-label">Largest Network</span>
+        <span class="metric-value" id="metric-largest">1</span>
+        <span class="metric-sub" id="metric-total-hubs">of 12 supply hubs</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Active Unions</span>
+        <span class="metric-value" id="metric-unions">0</span>
+        <span class="metric-sub">Entries on undo stack</span>
+      </div>
+      <div class="metric-card is-amber">
+        <span class="metric-label">Saved Checkpoints</span>
+        <span class="metric-value" id="metric-checkpoints">0</span>
+        <span class="metric-sub">LIFO snapshot stack</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Max Tree Height</span>
+        <span class="metric-value" id="metric-height">0</span>
+        <span class="metric-sub" id="metric-bound">≤ ⌊log₂(12)⌋ = 3</span>
+      </div>
+    </section>
+
+    <section class="controls-panel" aria-label="Union and snapshot controls">
+      <div class="controls-row">
+        <div class="field">
+          <label for="node-u">Hub U (source)</label>
+          <select id="node-u"></select>
+        </div>
+        <div class="field">
+          <label for="node-v">Hub V (target)</label>
+          <select id="node-v"></select>
+        </div>
+        <div class="button-group">
+          <button type="button" class="btn btn-primary" id="btn-union">Union(u, v)</button>
+          <button type="button" class="btn btn-secondary" id="btn-connected">Check Connected</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="field field-label-wide">
+          <label for="checkpoint-label">Checkpoint Label (optional)</label>
+          <input
+            type="text"
+            id="checkpoint-label"
+            maxlength="48"
+            placeholder="e.g. Pre-Peak Reroute"
+          />
+        </div>
+        <div class="button-group">
+          <button type="button" class="btn btn-checkpoint" id="btn-snap">Create Checkpoint</button>
+          <button type="button" class="btn btn-rollback" id="btn-rollback">Rollback Latest</button>
+          <button type="button" class="btn btn-ghost" id="btn-demo">Load Demo Network</button>
+          <button type="button" class="btn btn-ghost" id="btn-reset">Reset Forest</button>
+        </div>
+      </div>
+
+      <div class="status-banner" id="status-banner" role="status" aria-live="polite" data-tone="info">
+        Initializing Disjoint Set Union forest...
+      </div>
+    </section>
+
+    <section class="workspace-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Forest Tree Visualizer</h2>
+            <p class="panel-hint">Click any hub node to trace its exact parent-pointer chain to the root leader.</p>
+          </div>
+          <div class="legend" aria-label="Forest legend">
+            <span class="legend-item"><span class="swatch swatch-leader"></span>Root Leader</span>
+            <span class="legend-item"><span class="swatch swatch-link"></span>Child → Parent Link</span>
+            <span class="legend-item"><span class="swatch swatch-path"></span>Active find(x) Path</span>
+          </div>
+        </div>
+        <div id="forest-view" class="forest-grid" aria-live="polite"></div>
+      </div>
+
+      <aside class="sidebar">
+        <section class="panel" aria-label="Checkpoint stack">
+          <div class="panel-header">
+            <h2>Checkpoint Stack</h2>
+            <span class="panel-hint">LIFO restore</span>
+          </div>
+          <div id="checkpoint-stack" class="checkpoint-stack"></div>
+        </section>
+
+        <section class="panel" aria-label="Union undo history">
+          <div class="panel-header">
+            <h2>Undo History Stack</h2>
+            <span class="panel-hint">Most recent first</span>
+          </div>
+          <ul id="history-list" class="history-list"></ul>
+        </section>
+      </aside>
+    </section>
+
+    <section class="panel" aria-label="Underlying DSU arrays">
+      <div class="panel-header">
+        <h2>Internal State Arrays</h2>
+        <span class="panel-hint">Exact parent[], rank[], and root size[] restored on every rollback</span>
+      </div>
+      <div class="table-wrap">
+        <table class="state-table">
+          <thead>
+            <tr>
+              <th scope="col">Hub</th>
+              <th scope="col">parent[i]</th>
+              <th scope="col">rank[i]</th>
+              <th scope="col">size[i]</th>
+              <th scope="col">find(i)</th>
+            </tr>
+          </thead>
+          <tbody id="state-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>CAREERFORGE Showcase · Supply Chain &amp; Logistics · Rollback DSU Engine (Issue #8028)</p>
+  </footer>
+
+  <script type="module" src="union-find-rollback.js"></script>
+</body>
+</html>
