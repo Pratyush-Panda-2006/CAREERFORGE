@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Two-phase commit · Nexus Store</title>
+  <link rel="stylesheet" href="./two-phase-commit.css">
+  <script type="module" src="./two-phase-commit.js"></script>
+</head>
+<body>
+  <nav class="topbar" aria-label="Store navigation">
+    <div class="wrap nav-inner">
+      <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">N</span>Nexus Store</a>
+      <span class="nav-section">Engineering</span>
+      <span class="connection" id="connection">Coordinator online</span>
+    </div>
+  </nav>
+  <main class="wrap" id="two-phase-lab">
+    <header class="intro">
+      <h1>Two-phase commit</h1>
+      <p>Coordinate a checkout across three shards. Step through the votes, interrupt delivery, and recover the outcome from the log.</p>
+    </header>
+
+    <div class="workspace">
+      <section class="panel setup" aria-labelledby="transaction-title">
+        <div class="panel-head"><h2 id="transaction-title">Transaction</h2></div>
+        <div class="setup-body">
+          <label for="tx-id">Transaction ID</label>
+          <input id="tx-id" value="TX-0001" autocomplete="off" spellcheck="false" required>
+          <div class="field-label"><label for="ops">Operations</label><span>JSON array</span></div>
+          <textarea id="ops" rows="5" spellcheck="false" required>[
+  "Reserve inventory",
+  "Authorize payment",
+  "Create order"
+]</textarea>
+          <div class="actions">
+            <button type="button" class="primary" id="advance">Begin transaction</button>
+            <button type="button" class="secondary" id="interrupt" disabled>Crash coordinator</button>
+          </div>
+          <p class="feedback" id="message" role="status">Set the shard votes, then begin the transaction.</p>
+        </div>
+      </section>
+
+      <section class="panel network" aria-labelledby="network-title">
+        <div class="panel-head"><h2 id="network-title">Shard network</h2><span class="meta">3 participants</span></div>
+        <div class="network-body">
+          <div class="coordinator">
+            <span class="node-icon" aria-hidden="true">⇄</span>
+            <div><h3>Coordinator</h3><span class="coord-detail" id="coord-detail">Awaiting transaction</span></div>
+            <span class="state" id="coord-state">Init</span>
+          </div>
+          <div class="shard-list" id="shards"></div>
+        </div>
+        <ol class="steps" aria-label="Transaction progress">
+          <li aria-current="step">Init</li><li>Prepare</li><li>Decision</li><li>Delivery</li>
+        </ol>
+      </section>
+    </div>
+
+    <section class="panel journal" aria-labelledby="wal-title">
+      <div class="panel-head"><h2 id="wal-title">Write-ahead log</h2><span class="meta" id="record-count">0 records</span></div>
+      <div class="table-scroll">
+        <table aria-labelledby="wal-title">
+          <thead><tr><th scope="col">Seq</th><th scope="col">Transaction</th><th scope="col">Record</th><th scope="col">Detail</th></tr></thead>
+          <tbody id="records"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="empty-log">Begin a transaction to write the first record.</p>
+    </section>
+    <noscript>This simulator needs JavaScript to run the coordinator.</noscript>
+  </main>
+  <template id="shard-template">
+    <section class="shard">
+      <div class="shard-label"><h3></h3><span class="state">Init</span></div>
+      <fieldset class="vote"><legend class="sr-only"></legend></fieldset>
+    </section>
+  </template>
+</body>
+</html>
