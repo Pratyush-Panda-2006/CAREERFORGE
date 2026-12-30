@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Docs Portal — Two-Phase Commit</title>
+    <link rel="stylesheet" href="./two-phase-commit.css" />
+</head>
+
+<body>
+    <main class="docs-shell">
+        <header class="hero-bar">
+            <div>
+                <p class="eyebrow">Docs Portal · Atomic Publish Pipeline</p>
+                <h1>Two-Phase Commit Coordinator</h1>
+                <p class="subtitle">Publish documentation releases atomically across search index, CDN, and archive
+                    shards with vote toggles, coordinator crash simulation, and write-ahead log recovery.</p>
+            </div>
+            <div class="wal-counter">
+                <span class="counter-label">WAL Entries</span>
+                <strong id="wal-count" class="counter-value">0</strong>
+            </div>
+        </header>
+
+        <section class="tx-deck" aria-label="Transaction Payload Controls">
+            <div class="field-group field-group--id">
+                <label for="tx-id-input">Transaction ID</label>
+                <input id="tx-id-input" type="text" value="TX-DOCS-512" placeholder="TX-DOCS-512" />
+            </div>
+            <div class="field-group field-group--payload">
+                <label for="tx-payload-input">Transaction Payload (JSON or one op per line)</label>
+                <textarea id="tx-payload-input" rows="2">Publish API v3 Reference Bundle
+Rebuild Search Index & Invalidate CDN</textarea>
+            </div>
+            <div class="action-bar">
+                <button type="button" id="begin-btn" class="btn btn-primary">Begin Tx</button>
+                <button type="button" id="prepare-btn" class="btn btn-accent" disabled>Phase 1: Prepare</button>
+                <button type="button" id="decide-btn" class="btn btn-emerald" disabled>Phase 2: Commit / Abort</button>
+                <button type="button" id="crash-btn" class="btn btn-danger" disabled>Crash Coordinator</button>
+                <button type="button" id="recover-btn" class="btn btn-amber" disabled>Recover from WAL</button>
+                <button type="button" id="reset-btn" class="btn btn-ghost">Reset</button>
+            </div>
+        </section>
+
+        <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+            Configure shard votes and start a transaction to begin Two-Phase Commit.
+        </div>
+
+        <div class="workspace-grid">
+            <section class="topology-panel" aria-label="Coordinator and Participant Shards">
+                <article id="coordinator-card" class="state-card coordinator-card" data-state="INIT">
+                    <div class="card-head">
+                        <div>
+                            <div class="card-eyebrow">Global Coordinator</div>
+                            <h2>Release Publish Controller</h2>
+                        </div>
+                        <div id="coordinator-state">
+                            <span class="state-pill state-pill--init">INIT</span>
+                        </div>
+                    </div>
+                    <div class="coordinator-meta">Active Tx: <strong id="coordinator-tx">No active tx</strong></div>
+                </article>
+
+                <div class="phase-arrows" aria-hidden="true">
+                    <div id="phase-arrow-prepare" class="phase-arrow" data-active="false">
+                        <span class="arrow-label">Phase 1 · PREPARE / VOTE</span>
+                        <span class="arrow-shaft">↓ ↑</span>
+                    </div>
+                    <div id="phase-arrow-decide" class="phase-arrow" data-active="false">
+                        <span class="arrow-label">Phase 2 · COMMIT / ABORT</span>
+                        <span class="arrow-shaft">↓ ↑</span>
+                    </div>
+                </div>
+
+                <div id="shards-grid" class="shards-grid"></div>
+            </section>
+
+            <aside class="wal-panel" aria-labelledby="wal-heading">
+                <div class="panel-head">
+                    <h2 id="wal-heading">Write-Ahead Log (WAL)</h2>
+                    <span class="panel-hint">Newest first</span>
+                </div>
+                <ol id="wal-timeline" class="wal-timeline"></ol>
+            </aside>
+        </div>
+    </main>
+
+    <script type="module" src="./two-phase-commit.js"></script>
+</body>
+
+</html>
