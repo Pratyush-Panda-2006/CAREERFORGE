@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Real Estate Luxe — Rollback Union-Find</title>
+    <link rel="stylesheet" href="./union-find-rollback.css" />
+</head>
+
+<body>
+    <main class="luxe-shell">
+        <header class="hero-bar">
+            <div>
+                <p class="eyebrow">Real Estate Luxe · Parcel Consolidation Graph</p>
+                <h1>Rollback Union-Find Forest</h1>
+                <p class="subtitle">Merge adjoining estate parcels with union-by-size, snapshot zoning checkpoints, and
+                    roll back speculative consolidations without path compression.</p>
+            </div>
+            <div class="metrics-strip">
+                <div class="metric-card">
+                    <span class="metric-label">Components</span>
+                    <strong id="component-count" class="metric-value metric-badge">8</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Merges</span>
+                    <strong id="op-count" class="metric-value">0</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Checkpoints</span>
+                    <strong id="cp-count" class="metric-value">0</strong>
+                </div>
+            </div>
+        </header>
+
+        <section class="control-deck" aria-label="DSU Controls">
+            <div class="control-group">
+                <label for="node-a">Union Parcel U</label>
+                <select id="node-a"></select>
+            </div>
+            <div class="control-group">
+                <label for="node-b">Union Parcel V</label>
+                <select id="node-b"></select>
+            </div>
+            <button type="button" id="union-btn" class="btn btn-primary">Union(u, v)</button>
+
+            <div class="control-group">
+                <label for="find-node">Inspect Leader</label>
+                <select id="find-node"></select>
+            </div>
+            <button type="button" id="find-btn" class="btn btn-secondary">Find(x)</button>
+
+            <div class="control-group control-group--wide">
+                <label for="checkpoint-label">Checkpoint Label</label>
+                <input id="checkpoint-label" type="text" placeholder="e.g. Phase 2 Zoning" maxlength="32" />
+            </div>
+            <button type="button" id="snapshot-btn" class="btn btn-gold">Checkpoint</button>
+            <button type="button" id="rollback-btn" class="btn btn-danger" disabled>Rollback Latest</button>
+            <button type="button" id="reset-btn" class="btn btn-ghost">Reset</button>
+        </section>
+
+        <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+            Ready.
+        </div>
+
+        <div class="workspace-grid">
+            <section class="panel forest-panel" aria-labelledby="forest-heading">
+                <div class="panel-header">
+                    <h2 id="forest-heading">Estate Forest Visualizer</h2>
+                    <span class="panel-hint">Root leaders glow brass · Arrows show parent pointers</span>
+                </div>
+                <div id="forest-container" class="forest-container"></div>
+            </section>
+
+            <aside class="side-column">
+                <section class="panel" aria-labelledby="checkpoints-heading">
+                    <div class="panel-header">
+                        <h2 id="checkpoints-heading">Checkpoint Stack</h2>
+                        <span class="panel-hint">LIFO</span>
+                    </div>
+                    <div id="checkpoint-stack" class="checkpoint-stack"></div>
+                </section>
+
+                <section class="panel" aria-labelledby="table-heading">
+                    <div class="panel-header">
+                        <h2 id="table-heading">Parent & Size Array</h2>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="parent-table">
+                            <thead>
+                                <tr>
+                                    <th>Parcel</th>
+                                    <th>Parent</th>
+                                    <th>Size</th>
+                                </tr>
+                            </thead>
+                            <tbody id="parent-table-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </aside>
+        </div>
+    </main>
+
+    <script type="module" src="./union-find-rollback.js"></script>
+</body>
+
+</html>
