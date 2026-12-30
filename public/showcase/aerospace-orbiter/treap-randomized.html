@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORBITER-X // Randomized Treap Index — CAREERFORGE Showcase</title>
+  <link rel="stylesheet" href="treap-randomized.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+  <div id="treap-app" class="app-shell">
+    <header class="glass-header">
+      <div class="header-left">
+        <a href="index.html" class="back-link" aria-label="Back to ORBITER-X Showcase">
+          ← ORBITER-X
+        </a>
+        <div class="brand-divider" aria-hidden="true"></div>
+        <span class="brand-title">Randomized Treap Balanced Index</span>
+      </div>
+      <div class="header-right">
+        <span id="size-count-badge" class="status-pill" aria-live="polite">
+          0 Nodes
+        </span>
+        <span id="heap-mode-badge" class="module-badge">MAX-HEAP · O(log n)</span>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <p class="eyebrow">AEROSPACE ORBITER · CORE ENGINE · ISSUE #7987</p>
+        <h1>Randomized Treap (Tree + Heap) Split &amp; Merge Index</h1>
+        <p class="hero-copy">
+          In-memory balanced binary search tree augmented with randomized heap priorities and
+          subtree sizes. Execute expected <code>O(log n)</code> <code>insert</code>,
+          <code>erase</code>, <code>split</code>, <code>merge</code>, and 1-indexed
+          <code>kthElement(k)</code> order-statistic queries with live priority-heap visualization.
+        </p>
+      </section>
+
+      <section class="metrics-strip" aria-label="Live treap telemetry">
+        <article class="metric-card">
+          <span class="metric-label">Nodes (n)</span>
+          <strong id="metric-size" class="metric-value accent">0</strong>
+          <span class="metric-sub">Unique BST keys</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Tree Height</span>
+          <strong id="metric-height" class="metric-value">0</strong>
+          <span id="metric-ideal" class="metric-sub">Empty index</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Heap Order</span>
+          <strong id="metric-heap" class="metric-value prio">MAX</strong>
+          <span id="metric-heap-sub" class="metric-sub">Higher priority at root</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Root Key</span>
+          <strong id="metric-root" class="metric-value">—</strong>
+          <span id="metric-root-sub" class="metric-sub">No root node</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Invariants</span>
+          <strong id="metric-invariant" class="metric-value success">OK</strong>
+          <span id="metric-invariant-sub" class="metric-sub">BST + Heap + Sizes valid</span>
+        </article>
+      </section>
+
+      <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+        Initializing randomized treap engine...
+      </div>
+
+      <section class="workspace-grid">
+        <aside class="control-rail">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Heap Priority Discipline</h2>
+            </div>
+            <div class="control-group">
+              <span class="field-label">Active Heap Mode</span>
+              <div class="segmented-toggle" role="group" aria-label="Heap priority ordering">
+                <button type="button" id="heap-max-btn" class="seg-btn is-active" aria-pressed="true">
+                  Max-Heap
+                </button>
+                <button type="button" id="heap-min-btn" class="seg-btn" aria-pressed="false">
+                  Min-Heap
+                </button>
+              </div>
+              <p class="field-hint">
+                Switching rebuilds the tree using existing keys &amp; priorities under the selected heap rule.
+              </p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Insert Node</h2>
+            </div>
+            <div class="pair-row">
+              <div class="control-group">
+                <label for="insert-key-input">BST Key</label>
+                <input
+                  id="insert-key-input"
+                  type="number"
+                  step="any"
+                  placeholder="e.g. 35"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="control-group">
+                <label for="insert-prio-input">Priority <span class="opt">(opt)</span></label>
+                <input
+                  id="insert-prio-input"
+                  type="number"
+                  step="any"
+                  placeholder="Auto"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+            <div class="control-group">
+              <label for="insert-label-input">Telemetry Tag <span class="opt">(opt)</span></label>
+              <input
+                id="insert-label-input"
+                type="text"
+                maxlength="18"
+                placeholder="e.g. Orbit-Lock"
+                autocomplete="off"
+              />
+            </div>
+            <div class="btn-row">
+              <button type="button" id="insert-btn" class="btn btn-primary">
+                insert(key, p)
+              </button>
+              <button type="button" id="insert-random-btn" class="btn btn-secondary">
+                + Random Node
+              </button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Delete &amp; k-th Lookup</h2>
+            </div>
+            <div class="control-group">
+              <label for="erase-key-input">Delete Key</label>
+              <div class="inline-action">
+                <input
+                  id="erase-key-input"
+                  type="number"
+                  step="any"
+                  placeholder="Key to erase"
+                  autocomplete="off"
+                />
+                <button type="button" id="erase-btn" class="btn btn-danger">
+                  erase(k)
+                </button>
+              </div>
+            </div>
+            <div class="control-group">
+              <label for="kth-input">k-th Order Statistic <span class="opt">(1-indexed)</span></label>
+              <div class="inline-action">
+                <input
+                  id="kth-input"
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="Rank k"
+                  autocomplete="off"
+                />
+                <button type="button" id="kth-btn" class="btn btn-secondary">
+                  kthElement(k)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Split &amp; Merge Roundtrip</h2>
+            </div>
+            <div class="control-group">
+              <label for="split-threshold-input">Split Threshold</label>
+              <input
+                id="split-threshold-input"
+                type="number"
+                step="any"
+                placeholder="e.g. 42"
+                autocomplete="off"
+              />
+            </div>
+            <label class="checkbox-row" for="split-inclusive-checkbox">
+              <input id="split-inclusive-checkbox" type="checkbox" checked />
+              <span>Inclusive left partition (<code>≤ T</code> | <code>&gt; T</code>)</span>
+            </label>
+            <div class="btn-row">
+              <button type="button" id="split-btn" class="btn btn-amber">
+                split(T)
+              </button>
+              <button type="button" id="merge-btn" class="btn btn-success" disabled>
+                merge(L, R)
+              </button>
+            </div>
+            <button type="button" id="clear-split-btn" class="btn btn-ghost btn-block" disabled>
+              Clear Split Overlay
+            </button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Orbital Presets</h2>
+            </div>
+            <div class="preset-stack">
+              <button type="button" id="preset-telemetry-btn" class="btn btn-ghost">
+                Orbital Telemetry (9 nodes)
+              </button>
+              <button type="button" id="preset-sorted-btn" class="btn btn-ghost">
+                Sorted Keys 10..80 (8 nodes)
+              </button>
+              <button type="button" id="preset-stress-btn" class="btn btn-ghost">
+                Constellation Index (15 nodes)
+              </button>
+              <button type="button" id="clear-all-btn" class="btn btn-ghost danger-text">
+                Clear All Nodes
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <section class="visual-stage">
+          <div class="panel visualizer-panel">
+            <div class="panel-header wrap">
+              <div>
+                <h2>Priority-Heap Tree Visualizer</h2>
+                <p class="panel-subtitle">Click any dual-badge node to inspect it and prefill Delete / Split / Rank inputs.</p>
+              </div>
+              <div class="legend" aria-label="Node badge legend">
+                <span class="legend-item"><i class="swatch key"></i>BST Key</span>
+                <span class="legend-item"><i class="swatch prio"></i>Heap Priority</span>
+                <span class="legend-item"><i class="swatch size"></i>Subtree Size</span>
+                <span class="legend-item"><i class="swatch split"></i>Split Boundary</span>
+              </div>
+            </div>
+
+            <div class="svg-viewport" role="region" aria-label="Interactive treap diagram">
+              <svg id="treap-svg" class="treap-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+          </div>
+
+          <div id="split-view" class="panel split-view-panel" hidden>
+            <div class="panel-header wrap">
+              <div>
+                <h2>Split Partitions (Non-Destructive Preview)</h2>
+                <p class="panel-subtitle">
+                  Verify both halves independently satisfy BST + heap + subtree size invariants before merging back.
+                </p>
+              </div>
+              <span id="parity-badge" class="parity-badge" data-ok="true">PARITY OK</span>
+            </div>
+            <div class="split-grid">
+              <div class="partition-card left">
+                <div class="partition-header">
+                  <strong>Left Treap</strong>
+                  <span id="left-partition-meta">keys ≤ T</span>
+                </div>
+                <div class="svg-viewport compact">
+                  <svg id="split-left-svg" class="treap-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+                </div>
+              </div>
+              <div class="partition-card right">
+                <div class="partition-header">
+                  <strong>Right Treap</strong>
+                  <span id="right-partition-meta">keys &gt; T</span>
+                </div>
+                <div class="svg-viewport compact">
+                  <svg id="split-right-svg" class="treap-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header wrap">
+              <div>
+                <h2>In-Order Sequence &amp; Order Statistics</h2>
+                <p class="panel-subtitle">Click any ranked chip to execute <code>kthElement(rank)</code> and highlight the O(log n) search path.</p>
+              </div>
+            </div>
+            <div id="order-strip" class="order-strip" aria-live="polite"></div>
+          </div>
+
+          <div class="lower-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Invariant Verification</h2>
+              </div>
+              <div id="invariant-grid" class="invariant-grid"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Operation Telemetry Log</h2>
+              </div>
+              <ul id="op-log" class="op-log" aria-live="polite"></ul>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 · ORBITER-X Randomized Treap Module (Issue #7987).</p>
+    </footer>
+  </div>
+
+  <script type="module" src="treap-randomized.js"></script>
+</body>
+</html>
