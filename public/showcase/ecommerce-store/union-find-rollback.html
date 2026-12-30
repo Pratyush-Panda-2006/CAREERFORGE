@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Store — Disjoint Set Union (DSU) with Rollback Snapshots</title>
+  <meta
+    name="description"
+    content="In-memory Disjoint Set Union (Union-Find) engine with union-by-rank/size, checkpoint creation, O(log n) traversal, and rollback snapshots for Nexus Store."
+  />
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./union-find-rollback.css" />
+  <script type="module" src="./union-find-rollback.js"></script>
+</head>
+<body>
+  <header class="store-navbar">
+    <div class="nav-inner">
+      <a class="brand" href="./index.html">
+        <span aria-hidden="true">&#9889;</span>
+        <span>NEXUS STORE</span>
+      </a>
+      <nav class="nav-meta" aria-label="Module navigation">
+        <span class="nav-pill">LEVEL 3 · ROLLBACK DSU</span>
+        <a class="nav-back" href="./index.html">&larr; Back to Store</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="dsu-shell" data-dsu-store>
+    <section class="dsu-hero">
+      <div class="hero-copy">
+        <p class="dsu-eyebrow">// NEXUS STORE IDENTITY &amp; CLUSTER ENGINE · UNION-FIND WITH ROLLBACK</p>
+        <h1>Disjoint Set Union with Rollback Snapshots</h1>
+        <p class="dsu-subtitle">
+          Merge linked accounts, devices, or fulfillment hubs using <code>union-by-rank</code>
+          (or <code>union-by-size</code>) without path compression so tree height stays bounded by
+          <code>floor(log2 n)</code> and every speculative merge unwinds cleanly to any saved
+          <code>snapshot()</code> checkpoint.
+        </p>
+      </div>
+
+      <div class="component-badge" aria-live="polite">
+        <span class="badge-dot" aria-hidden="true"></span>
+        <span id="componentCountBadge">10 Components</span>
+      </div>
+    </section>
+
+    <section class="summary-grid" aria-label="DSU telemetry">
+      <article class="summary-card">
+        <span class="card-kicker">Forest Size</span>
+        <strong class="card-value" id="metric-forest">10 Nodes</strong>
+        <span class="card-sub" id="metric-forest-sub">union-by-rank · no path compression</span>
+      </article>
+      <article class="summary-card">
+        <span class="card-kicker">Max Depth / Bound</span>
+        <strong class="card-value mono" id="metric-depth">0 / 3</strong>
+        <span class="card-sub" id="metric-depth-sub">actual height vs floor(log2 10)</span>
+      </article>
+      <article class="summary-card">
+        <span class="card-kicker">Undo Stack</span>
+        <strong class="card-value" id="metric-history">0 Merges</strong>
+        <span class="card-sub" id="metric-history-sub">O(1) undo record per real merge</span>
+      </article>
+      <article class="summary-card">
+        <span class="card-kicker">Checkpoint Stack</span>
+        <strong class="card-value" id="metric-checkpoints">0 Saved</strong>
+        <span class="card-sub" id="metric-checkpoints-sub">stack ready for snapshot()</span>
+      </article>
+    </section>
+
+    <div class="status-banner" id="dsu-status-banner" data-tone="info" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="dsu-status-msg">Initializing rollback DSU forest...</span>
+    </div>
+
+    <section class="workspace-grid" aria-label="DSU controls and forest visualizer">
+      <article class="panel" aria-labelledby="controls-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="controls-heading">Operations &amp; Checkpoints</h2>
+            <p class="panel-sub">Click any forest node to pick u/v and inspect its parent path.</p>
+          </div>
+          <span class="panel-tag">CONTROLS</span>
+        </div>
+
+        <div class="control-section">
+          <span class="section-label">union(u, v) &amp; find(u)</span>
+          <div class="pair-inputs">
+            <div class="field">
+              <label for="dsu-node-u">Node u</label>
+              <select id="dsu-node-u"></select>
+            </div>
+            <div class="field">
+              <label for="dsu-node-v">Node v</label>
+              <select id="dsu-node-v"></select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="dsu-union-btn">Union(u, v)</button>
+            <button type="button" class="btn" id="dsu-find-btn">Find(u)</button>
+            <button type="button" class="btn" id="dsu-connected-btn">Connected?</button>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <span class="section-label">Snapshot &amp; Rollback</span>
+          <div class="field">
+            <label for="dsu-checkpoint-label">Checkpoint label (optional)</label>
+            <input
+              type="text"
+              id="dsu-checkpoint-label"
+              maxlength="48"
+              placeholder="e.g. Before Promo Merge"
+              autocomplete="off"
+            />
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-snapshot" id="dsu-snapshot-btn">Create Snapshot</button>
+            <button type="button" class="btn btn-rollback" id="dsu-rollback-btn">Rollback Latest</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="dsu-undo-btn">Undo 1 Merge</button>
+            <button type="button" class="btn" id="dsu-reset-btn">Reset Forest</button>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <span class="section-label">Forest Setup</span>
+          <div class="pair-inputs">
+            <div class="field">
+              <label for="dsu-size-select">Nodes (n)</label>
+              <select id="dsu-size-select">
+                <option value="6">6 nodes</option>
+                <option value="8">8 nodes</option>
+                <option value="10" selected>10 nodes</option>
+                <option value="12">12 nodes</option>
+                <option value="16">16 nodes</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dsu-strategy-select">Heuristic</label>
+              <select id="dsu-strategy-select">
+                <option value="rank" selected>Union by Rank</option>
+                <option value="size">Union by Size</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <span class="section-label">Scenarios</span>
+          <div class="preset-row">
+            <button type="button" class="btn btn-chip" data-preset="fraud">Fraud Ring Demo</button>
+            <button type="button" class="btn btn-chip" data-preset="balanced">Balanced Rank-3</button>
+            <button type="button" class="btn btn-chip" data-preset="warehouses">Warehouse Zones</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel" aria-labelledby="forest-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="forest-heading">Forest Tree Visualizer</h2>
+            <p class="panel-sub">Arrows point from child node to parent pointer. Amber crowns denote root leaders (parent[r] = r).</p>
+          </div>
+          <span class="panel-tag" id="dsu-forest-meta">10 trees · depth 0 / 3</span>
+        </div>
+
+        <div class="forest-canvas-wrap">
+          <svg
+            id="dsu-forest-svg"
+            role="img"
+            aria-label="Disjoint set union forest tree visualization showing root leaders and parent-pointer links"
+          ></svg>
+        </div>
+
+        <div class="forest-legend" aria-label="Forest legend">
+          <span class="legend-item"><span class="swatch swatch-root" aria-hidden="true"></span>Root leader</span>
+          <span class="legend-item"><span class="swatch swatch-node" aria-hidden="true"></span>Child node</span>
+          <span class="legend-item"><span class="swatch swatch-find" aria-hidden="true"></span>find(x) path</span>
+          <span class="legend-item"><span class="swatch swatch-merged" aria-hidden="true"></span>Last merged edge</span>
+        </div>
+
+        <div class="control-section">
+          <span class="section-label">Parent, Rank &amp; Size Arrays</span>
+          <div class="array-grid" id="dsu-array-grid" aria-live="polite"></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="lower-grid" aria-label="Checkpoint stack and undo history">
+      <article class="panel" aria-labelledby="checkpoints-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="checkpoints-heading">Checkpoint Stack Cards</h2>
+            <p class="panel-sub">Latest snapshot sits on top. Restore jumps back while keeping the savepoint reusable.</p>
+          </div>
+          <span class="panel-tag" id="dsu-checkpoint-stack-badge">0 saved</span>
+        </div>
+        <div class="checkpoint-stack" id="dsu-checkpoint-stack"></div>
+      </article>
+
+      <article class="panel" aria-labelledby="history-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="history-heading">Undo Stack (Merged Unions)</h2>
+            <p class="panel-sub">Only real merges push onto the undo stack; self-loops and redundant unions are no-ops.</p>
+          </div>
+          <span class="panel-tag" id="dsu-history-count-badge">0 merges</span>
+        </div>
+        <ol class="history-list" id="dsu-history-list"></ol>
+      </article>
+    </section>
+
+    <noscript>JavaScript is required to run the interactive Rollback DSU visualizer.</noscript>
+  </main>
+</body>
+</html>
