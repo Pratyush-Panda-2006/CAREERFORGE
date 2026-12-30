@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fintech Vault — Arbitrary-Precision Karatsuba Multiplier &amp; Step Profiler</title>
+  <link rel="stylesheet" href="./karatsuba-bigint.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <main class="vault-shell">
+    <header class="vault-header">
+      <div class="brand-group">
+        <div class="eyebrow">// FINTECH VAULT · CORE ARITHMETIC ENGINE</div>
+        <h1>Karatsuba Arbitrary-Precision Multiplier &amp; Step Profiler</h1>
+        <p class="subtitle">
+          Exact string-digit multiplication for 1,000+ digit integers without native arbitrary-precision types.
+          Profiles schoolbook <code>O(n²)</code> vs Karatsuba <code>O(n<sup>1.585</sup>)</code> sub-call counts.
+        </p>
+      </div>
+      <div class="header-badges">
+        <span class="tier-badge">Level 3 · Core Engine</span>
+        <span class="accent-badge">Pure Decimal Strings</span>
+      </div>
+    </header>
+
+    <div class="workspace-grid">
+      <!-- Left: Operand Inputs & Controls -->
+      <section class="panel" aria-labelledby="operands-title">
+        <div class="panel-head">
+          <h2 id="operands-title">Large Integer Inputs</h2>
+          <div class="inline-actions">
+            <button id="btn-gen-128" type="button" class="btn-secondary">Random 128-Digit</button>
+            <button id="btn-swap" type="button" class="btn-ghost" title="Swap operands A and B">Swap A ↔ B</button>
+            <button id="btn-clear" type="button" class="btn-ghost">Clear</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label-row">
+            <label for="input-a">Integer A</label>
+            <span id="digits-a" class="digit-pill">0 digits</span>
+          </div>
+          <textarea id="input-a" class="mono-input" rows="4" spellcheck="false" autocomplete="off" placeholder="Enter signed base-10 integer A (commas/spaces ignored)"></textarea>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label-row">
+            <label for="input-b">Integer B</label>
+            <span id="digits-b" class="digit-pill">0 digits</span>
+          </div>
+          <textarea id="input-b" class="mono-input" rows="4" spellcheck="false" autocomplete="off" placeholder="Enter signed base-10 integer B (commas/spaces ignored)"></textarea>
+        </div>
+
+        <div class="preset-row" aria-label="Quick operand presets">
+          <span class="preset-label">Presets:</span>
+          <button type="button" class="preset-chip" data-preset="64">64d</button>
+          <button type="button" class="preset-chip" data-preset="128">128d</button>
+          <button type="button" class="preset-chip" data-preset="256">256d</button>
+          <button type="button" class="preset-chip" data-preset="512">512d</button>
+          <button type="button" class="preset-chip" data-preset="1024">1,024d</button>
+          <button type="button" class="preset-chip" data-preset="asymmetric">Asymmetric</button>
+          <button type="button" class="preset-chip" data-preset="negative">Negative</button>
+          <button type="button" class="preset-chip" data-preset="zero">Zero</button>
+        </div>
+
+        <div class="controls-bar">
+          <div class="threshold-control">
+            <label for="threshold-select">Base Cutoff</label>
+            <select id="threshold-select">
+              <option value="1" selected>1 digit (pure Karatsuba)</option>
+              <option value="4">4 digits</option>
+              <option value="8">8 digits</option>
+              <option value="16">16 digits</option>
+              <option value="32">32 digits</option>
+            </select>
+          </div>
+          <div class="action-buttons">
+            <button id="btn-add" type="button" class="btn-secondary">A + B</button>
+            <button id="btn-sub" type="button" class="btn-secondary">A − B</button>
+            <button id="btn-multiply" type="button" class="btn-primary">Multiply (Karatsuba)</button>
+          </div>
+        </div>
+
+        <div id="error-banner" class="error-banner" role="alert" hidden></div>
+        <p id="status-line" class="status-line" aria-live="polite">Initializing arithmetic engine…</p>
+      </section>
+
+      <!-- Right: Recursion Call-Count Benchmark Card -->
+      <section class="panel benchmark-card" aria-labelledby="benchmark-title">
+        <div class="panel-head">
+          <h2 id="benchmark-title">Recursion Call-Count Benchmark</h2>
+          <div class="inline-actions">
+            <span id="metric-depth-badge" class="depth-badge depth-tier-0">Depth 0</span>
+            <span id="speedup-pill" class="speedup-pill">—</span>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-tile">
+            <span class="kpi-label">Schoolbook O(n²) Ops</span>
+            <span id="metric-schoolbook" class="kpi-value">0</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">Karatsuba Calls</span>
+            <span id="metric-karatsuba-calls" class="kpi-value text-cyan">0</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">Karatsuba Leaf Ops</span>
+            <span id="metric-leaf-ops" class="kpi-value text-emerald">0</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">Elapsed Time</span>
+            <span id="metric-time" class="kpi-value">0.000 ms</span>
+          </div>
+          <div class="kpi-tile kpi-wide">
+            <span class="kpi-label">Internal String Ops (Add / Sub)</span>
+            <span id="metric-add-sub" class="kpi-value">0 / 0</span>
+          </div>
+        </div>
+
+        <div class="meters-block" aria-label="Schoolbook versus Karatsuba speedup meters">
+          <div class="meter-row">
+            <div class="meter-meta">
+              <span>Schoolbook Baseline <code>O(n²)</code></span>
+              <span id="meter-schoolbook-val" class="mono-muted">0 ops</span>
+            </div>
+            <div class="meter-track">
+              <div id="meter-schoolbook" class="meter-fill meter-schoolbook"></div>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-meta">
+              <span>Karatsuba Actual Leaf Ops</span>
+              <span id="meter-karatsuba-val" class="mono-muted">0 leaf ops</span>
+            </div>
+            <div class="meter-track">
+              <div id="meter-karatsuba" class="meter-fill meter-karatsuba"></div>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-meta">
+              <span>Theoretical Curve <code>n^1.585</code></span>
+              <span id="meter-theory-val" class="mono-muted">0 ops</span>
+            </div>
+            <div class="meter-track">
+              <div id="meter-theory" class="meter-fill meter-theory"></div>
+            </div>
+          </div>
+        </div>
+
+        <p id="call-ratio-note" class="status-line"></p>
+      </section>
+    </div>
+
+    <!-- Product Output + Digit-Chunk Monospace Blocks -->
+    <section class="panel" aria-labelledby="output-title">
+      <div class="panel-head">
+        <div class="title-with-pill">
+          <h2 id="output-title"><span id="output-op-label">Exact Product (A × B)</span></h2>
+          <span id="output-digits" class="digit-pill">0 digits</span>
+          <span id="verify-pill" class="verify-pill verify-muted">Ready</span>
+        </div>
+        <div class="inline-actions">
+          <button id="btn-toggle-chunks" type="button" class="btn-ghost" hidden>Show All Chunks</button>
+          <button id="btn-copy" type="button" class="btn-secondary">Copy Output</button>
+        </div>
+      </div>
+
+      <textarea id="output-raw" class="mono-output" rows="4" readonly aria-label="Exact output value"></textarea>
+
+      <div class="chunks-header">
+        <h3>Digit-Chunk Monospace Blocks</h3>
+        <span id="chunk-note" class="chunk-note"></span>
+      </div>
+      <div id="chunk-grid" class="chunk-grid" aria-live="polite"></div>
+    </section>
+
+    <!-- Bottom Analytics: Recursion Depth + Top-of-Tree Trace + Scaling Table -->
+    <div class="analytics-grid">
+      <section class="panel" aria-labelledby="depth-title">
+        <div class="panel-head">
+          <h2 id="depth-title">Recursion Depth Distribution</h2>
+          <span class="sub-tag">Calls per level</span>
+        </div>
+        <div id="depth-list" class="depth-list"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="bench-table-title">
+        <div class="panel-head">
+          <h2 id="bench-table-title">Scaling Profiler (32d → 1,024d)</h2>
+          <button id="btn-run-bench" type="button" class="btn-secondary">Re-run Benchmark</button>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Size</th>
+                <th>Schoolbook</th>
+                <th>K-Calls</th>
+                <th>Leaf Ops</th>
+                <th>Reduction</th>
+                <th>Depth</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="bench-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="trace-title">
+      <div class="panel-head">
+        <h2 id="trace-title">Top-of-Tree Sub-Call Trace (First 24 Nodes)</h2>
+        <span class="sub-tag">z0 = low×low · z2 = high×high · z1 = (h+l)(h+l)</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Depth</th>
+              <th>Branch</th>
+              <th>Dims</th>
+              <th>Split</th>
+              <th>Operand A</th>
+              <th>Operand B</th>
+              <th>Sub-Product</th>
+            </tr>
+          </thead>
+          <tbody id="trace-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./karatsuba-bigint.js"></script>
+</body>
+</html>
