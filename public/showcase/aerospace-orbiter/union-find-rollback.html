@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORBITER-X // Rollback Disjoint Set Union — CAREERFORGE Showcase</title>
+  <link rel="stylesheet" href="union-find-rollback.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+  <div id="dsu-app" class="app-shell">
+    <header class="glass-header">
+      <div class="header-left">
+        <a href="index.html" class="back-link" aria-label="Back to ORBITER-X Showcase">
+          ← ORBITER-X
+        </a>
+        <div class="brand-divider" aria-hidden="true"></div>
+        <span class="brand-title">Constellation Rollback DSU</span>
+      </div>
+      <div class="header-right">
+        <span id="component-count-badge" class="component-badge" aria-live="polite">
+          12 Components
+        </span>
+        <span class="module-badge">UNION-BY-RANK · O(log n)</span>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <p class="eyebrow">AEROSPACE ORBITER · CORE ENGINE · ISSUE #7988</p>
+        <h1>Disjoint Set Union with Rollback Snapshots</h1>
+        <p class="hero-copy">
+          Track dynamic orbital relay clusters with union-by-rank or union-by-size balancing,
+          non-compressing <code>find(x)</code> ancestry traversal, lightweight checkpoint stacks,
+          and deterministic <code>O(log n)</code> state rollback.
+        </p>
+      </section>
+
+      <section class="metrics-strip" aria-label="Live DSU telemetry">
+        <article class="metric-card">
+          <span class="metric-label">Components</span>
+          <strong id="metric-components" class="metric-value accent">12</strong>
+          <span class="metric-sub">Disjoint relay clusters</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Max Tree Height</span>
+          <strong id="metric-height" class="metric-value">0</strong>
+          <span id="metric-bound" class="metric-sub">Bound ⌊log₂(12)⌋ = 3</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Undo Stack</span>
+          <strong id="metric-merges" class="metric-value">0</strong>
+          <span class="metric-sub">Reversible merge frames</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Checkpoints</span>
+          <strong id="metric-checkpoints" class="metric-value">0</strong>
+          <span class="metric-sub">Active snapshot markers</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Ignored Unions</span>
+          <strong id="metric-redundant" class="metric-value muted">0</strong>
+          <span class="metric-sub">Self-loops &amp; redundant</span>
+        </article>
+      </section>
+
+      <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+        Initializing orbital constellation DSU engine...
+      </div>
+
+      <section class="workspace-grid">
+        <aside class="control-rail">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Engine Configuration</h2>
+            </div>
+            <div class="control-group">
+              <label for="node-count-select">Constellation Size (n)</label>
+              <select id="node-count-select">
+                <option value="8">8 Orbital Nodes</option>
+                <option value="12" selected>12 Orbital Nodes</option>
+                <option value="16">16 Orbital Nodes</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <span class="field-label">Balancing Heuristic</span>
+              <div class="segmented-toggle" role="group" aria-label="Union strategy">
+                <button type="button" id="strategy-rank-btn" class="seg-btn is-active" aria-pressed="true">
+                  Union by Rank
+                </button>
+                <button type="button" id="strategy-size-btn" class="seg-btn" aria-pressed="false">
+                  Union by Size
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Union &amp; Query Controls</h2>
+            </div>
+            <div class="pair-row">
+              <div class="control-group">
+                <label for="node-u-select">Node U</label>
+                <select id="node-u-select"></select>
+              </div>
+              <div class="control-group">
+                <label for="node-v-select">Node V</label>
+                <select id="node-v-select"></select>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" id="union-btn" class="btn btn-primary">
+                union(u, v)
+              </button>
+              <button type="button" id="connected-btn" class="btn btn-secondary">
+                connected(u, v)
+              </button>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="control-group">
+              <label for="trace-node-select">Trace Ancestry Path</label>
+              <div class="inline-action">
+                <select id="trace-node-select"></select>
+                <button type="button" id="trace-btn" class="btn btn-outline">
+                  find(x)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Checkpoints &amp; Rollback</h2>
+            </div>
+            <div class="control-group">
+              <label for="checkpoint-label-input">Snapshot Label (optional)</label>
+              <input
+                id="checkpoint-label-input"
+                type="text"
+                maxlength="42"
+                placeholder="e.g. Pre-Docking State"
+              />
+            </div>
+            <div class="btn-stack">
+              <button type="button" id="snapshot-btn" class="btn btn-accent">
+                Create Snapshot
+              </button>
+              <div class="btn-row">
+                <button type="button" id="rollback-btn" class="btn btn-warn">
+                  Rollback Latest
+                </button>
+                <button type="button" id="undo-step-btn" class="btn btn-outline">
+                  Undo 1 Merge
+                </button>
+              </div>
+              <button type="button" id="reset-btn" class="btn btn-danger-ghost">
+                Reset Forest
+              </button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Mission Presets</h2>
+            </div>
+            <div class="btn-stack">
+              <button type="button" id="preset-ring-btn" class="btn btn-outline btn-sm">
+                LEO Constellation Ring
+              </button>
+              <button type="button" id="preset-balanced-btn" class="btn btn-outline btn-sm">
+                Balanced Binary Merges
+              </button>
+              <button type="button" id="preset-cascade-btn" class="btn btn-outline btn-sm">
+                Chain + Redundant Cycle
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <section class="visualizer-column">
+          <div class="panel forest-panel">
+            <div class="panel-header">
+              <div>
+                <h2>Forest Tree Visualizer</h2>
+                <p id="selection-hint" class="panel-subtitle">
+                  Click any node to populate U or V. Arrows point child → parent (no path compression).
+                </p>
+              </div>
+              <div class="legend" aria-label="Node legend">
+                <span class="legend-item"><i class="dot root"></i> Root Leader</span>
+                <span class="legend-item"><i class="dot member"></i> Member</span>
+                <span class="legend-item"><i class="dot trace"></i> find(x) Path</span>
+              </div>
+            </div>
+            <div id="forest-visualizer" class="forest-canvas-wrap"></div>
+            <div id="component-summary" class="component-summary" aria-label="Component groups"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Internal State Arrays</h2>
+                <p class="panel-subtitle">
+                  Exact <code>parent[]</code>, <code>rank[]</code>, and <code>size[]</code> arrays restored on rollback.
+                </p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="state-table">
+                <thead>
+                  <tr>
+                    <th>Index</th>
+                    <th>Callsign</th>
+                    <th>parent[i]</th>
+                    <th>rank[i]</th>
+                    <th>size[i]</th>
+                    <th>Role / Root</th>
+                  </tr>
+                </thead>
+                <tbody id="state-array-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section class="bottom-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Checkpoint Stack</h2>
+              <p class="panel-subtitle">LIFO snapshots capturing exact history stack indices.</p>
+            </div>
+          </div>
+          <div id="checkpoint-stack" class="checkpoint-stack"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Undo History Frames</h2>
+              <p class="panel-subtitle">O(1) rollback records saved for every real union merge.</p>
+            </div>
+          </div>
+          <div id="history-log" class="history-log"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>
+        CAREERFORGE Open-Source Isolated Showcase &copy; 2026 &mdash;
+        <code>public/showcase/aerospace-orbiter/union-find-rollback.*</code>
+      </p>
+    </footer>
+  </div>
+
+  <script type="module" src="union-find-rollback.js"></script>
+</body>
+</html>
