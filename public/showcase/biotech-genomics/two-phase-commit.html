@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biotech Genomics — Two-Phase Commit (2PC) &amp; WAL Recovery Simulator</title>
+  <link rel="stylesheet" href="./two-phase-commit.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="header-copy">
+        <p class="eyebrow">Biotech Genomics · Distributed Ledger Engine</p>
+        <h1>Two-Phase Commit (2PC) &amp; WAL Recovery Simulator</h1>
+        <p class="subtitle">
+          Simulate Prepare / Vote-Commit / Vote-Abort and Commit / Abort coordination across genomic
+          storage shards with presumed-abort Write-Ahead Log crash recovery.
+        </p>
+      </div>
+      <span class="tier-badge">Level 3 · Atomic Consensus</span>
+    </header>
+
+    <section class="panel controls-panel" aria-label="Transaction Controls">
+      <div class="panel-header">
+        <h2>Transaction Payload &amp; Coordinator Controls</h2>
+        <span id="action-feedback" class="feedback-text" role="status" aria-live="polite">
+          Ready to begin a distributed genomic transaction.
+        </span>
+      </div>
+
+      <div class="input-grid">
+        <label class="field" for="tx-id">
+          <span>Transaction ID</span>
+          <input
+            id="tx-id"
+            type="text"
+            value="gen-tx-2041"
+            placeholder="e.g. gen-tx-2041"
+            autocomplete="off"
+          />
+        </label>
+        <label class="field field-wide" for="tx-ops">
+          <span>Operations Payload (comma-separated)</span>
+          <input
+            id="tx-ops"
+            type="text"
+            value="index:BRCA1-v4,replicate:chr17-shard,audit:seq-checksum"
+            placeholder="e.g. index:BRCA1-v4,replicate:chr17-shard"
+            autocomplete="off"
+          />
+        </label>
+      </div>
+
+      <div class="button-row">
+        <button id="btn-begin" type="button">Begin Transaction</button>
+        <button id="btn-prepare" type="button">Run Prepare Phase</button>
+        <button id="btn-decide" type="button">Commit / Abort</button>
+        <button id="btn-crash" type="button" class="btn-danger">Simulate Crash</button>
+        <button id="btn-recover" type="button" class="btn-secondary">Recover from WAL</button>
+        <button id="btn-reset" type="button" class="btn-ghost">Reset</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Two-Phase Commit Flow">
+      <div class="panel-header">
+        <h2>Phase Transition Flow</h2>
+        <span class="legend">
+          <span class="legend-dot dot-init"></span>Init
+          <span class="legend-dot dot-prepared"></span>Prepared
+          <span class="legend-dot dot-committed"></span>Committed
+          <span class="legend-dot dot-aborted"></span>Aborted
+        </span>
+      </div>
+
+      <div class="phase-pipeline" id="phase-pipeline">
+        <div class="phase-node" id="step-init">
+          <span class="phase-step-label">Phase 0</span>
+          <strong>Init / Begin</strong>
+          <span class="phase-step-detail">Write BEGIN to WAL</span>
+        </div>
+
+        <span class="phase-arrow" id="arrow-1" aria-hidden="true">→</span>
+
+        <div class="phase-node" id="step-prepare">
+          <span class="phase-step-label">Phase 1</span>
+          <strong>Prepare / Vote</strong>
+          <span class="phase-step-detail">Collect shard votes</span>
+        </div>
+
+        <span class="phase-arrow" id="arrow-2" aria-hidden="true">→</span>
+
+        <div class="phase-node" id="step-decide">
+          <span class="phase-step-label">Phase 2</span>
+          <strong>Coordinator Decision</strong>
+          <span class="phase-step-detail">Force-write COMMIT / ABORT</span>
+        </div>
+
+        <span class="phase-arrow" id="arrow-3" aria-hidden="true">→</span>
+
+        <div class="phase-node" id="step-terminal">
+          <span class="phase-step-label">Final</span>
+          <strong id="terminal-label">Pending Outcome</strong>
+          <span class="phase-step-detail" id="terminal-detail">Atomic shard finality</span>
+        </div>
+      </div>
+
+      <div class="recovery-strip" id="recovery-strip" aria-live="polite">
+        <span class="phase-arrow recovery-arrow" id="arrow-recover" aria-hidden="true">↺</span>
+        <span id="recovery-message">
+          WAL Recovery Idle — Presumed-abort replays COMMIT if logged, otherwise ABORT.
+        </span>
+      </div>
+    </section>
+
+    <section class="coordinator-layout" aria-label="Coordinator and Participant Shards">
+      <article class="state-card coordinator-card state-init" id="coord-card">
+        <div class="card-top">
+          <div>
+            <p class="card-eyebrow">Coordinator Node</p>
+            <h2>Genomics-Coord-01</h2>
+          </div>
+          <span id="coord-state" class="state-badge state-init" aria-live="polite">INIT</span>
+        </div>
+
+        <dl class="meta-grid">
+          <div>
+            <dt>Active Tx</dt>
+            <dd id="coord-tx" class="mono">—</dd>
+          </div>
+          <div>
+            <dt>Decision</dt>
+            <dd id="coord-decision" class="mono">—</dd>
+          </div>
+          <div class="meta-wide">
+            <dt>Payload Operations</dt>
+            <dd id="coord-ops" class="mono">No transaction started</dd>
+          </div>
+        </dl>
+      </article>
+
+      <section class="shards-section" aria-label="Participant Shards">
+        <div class="shards-header">
+          <h2>Participant Shards</h2>
+          <p class="muted-note">Toggle each shard's vote policy before running Prepare.</p>
+        </div>
+        <div id="shards-grid" class="shards-grid"></div>
+      </section>
+    </section>
+
+    <section class="panel" aria-label="Write-Ahead Log Timeline">
+      <div class="panel-header">
+        <h2>Write-Ahead Log (WAL) Timeline</h2>
+        <span id="wal-count" class="count-badge">0 entries</span>
+      </div>
+      <ol id="wal-list" class="wal-timeline"></ol>
+    </section>
+  </main>
+
+  <script type="module" src="./two-phase-commit.js"></script>
+</body>
+</html>
