@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VR Metaverse Hub — KMP &amp; Z-Algorithm Linear Pattern Matcher</title>
+  <link rel="stylesheet" href="./kmp-z-matcher.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="brand">
+      <span class="brand-glyph" aria-hidden="true">◈</span>
+      <span>METASPACE</span>
+      <span class="brand-divider">/</span>
+      <span class="brand-module">KMP &amp; Z-Matcher</span>
+    </div>
+    <div class="nav-right">
+      <span class="tier-badge">Level 3 • O(n + m)</span>
+      <a class="nav-link" href="./index.html">Back to Hub</a>
+    </div>
+  </header>
+
+  <main id="kmp-z-app" class="container">
+    <section class="hero">
+      <p class="eyebrow">VR Metaverse Hub — Linear Exact String Matching Engine</p>
+      <h1>Knuth-Morris-Pratt &amp; Z-Algorithm Matcher</h1>
+      <p class="subtitle">
+        Inspect spatial telemetry tokens and beacon streams in guaranteed <code>O(n + m)</code> time
+        using the LPS prefix table, dynamic Z-box range brackets, highlighted overlap positions,
+        and side-by-side character-comparison step traces.
+      </p>
+    </section>
+
+    <section class="panel controls-panel" aria-label="Pattern matching inputs">
+      <div class="input-grid">
+        <div class="field field-wide">
+          <label for="text-input">Source Text <span class="label-meta" id="text-len-meta">(n = 0)</span></label>
+          <textarea id="text-input" rows="2" spellcheck="false" placeholder="Enter source text to scan...">XR_NODE_ABABAABABA_PORTAL_ABA</textarea>
+        </div>
+        <div class="field">
+          <label for="pattern-input">Pattern <span class="label-meta" id="pat-len-meta">(m = 0)</span></label>
+          <input id="pattern-input" type="text" spellcheck="false" value="ABA" placeholder="Enter pattern..." />
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="preset-group" role="group" aria-label="VR telemetry presets">
+          <span class="preset-label">Presets:</span>
+          <button type="button" class="btn btn-chip" data-text="ababaababa" data-pattern="aba">Overlapping</button>
+          <button type="button" class="btn btn-chip" data-text="XR_NODE_ABABAABABA_PORTAL_ABA" data-pattern="ABA">XR Beacon</button>
+          <button type="button" class="btn btn-chip" data-text="aaaaaaaaaa" data-pattern="aaa">Dense Repeat</button>
+          <button type="button" class="btn btn-chip" data-text="aaaaaaaaaaaaaaaaaaaaaaaaab" data-pattern="aaaaab">Linear Bound</button>
+          <button type="button" class="btn btn-chip" data-text="SPATIAL_AUDIO_MESH_V4" data-pattern="QUANTUM">No Match</button>
+        </div>
+        <button type="button" id="btn-run" class="btn btn-primary">Run Matcher</button>
+      </div>
+    </section>
+
+    <section class="metrics-grid" aria-label="Comparison counters and match summary">
+      <article class="metric-card">
+        <span class="metric-label">KMP Matches</span>
+        <span id="kmp-match-count" class="metric-value ok-text">0</span>
+        <span id="kmp-matches" class="metric-sub mono">[]</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Z-Algo Matches</span>
+        <span id="z-match-count" class="metric-value cyan-text">0</span>
+        <span id="z-matches" class="metric-sub mono">[]</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">KMP Comparisons</span>
+        <span id="kmp-comparisons" class="metric-value accent-text">0</span>
+        <span id="kmp-breakdown" class="metric-sub mono">LPS: 0 • Scan: 0</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Z-Algo Comparisons</span>
+        <span id="z-comparisons" class="metric-value warn-text">0</span>
+        <span id="z-breakdown" class="metric-sub mono">Z-boxes: 0</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Algorithm Parity</span>
+        <span id="parity-badge" class="parity-pill is-parity">MATCH</span>
+        <span id="complexity-hint" class="metric-sub mono">O(n + m) vs naive O(n·m)</span>
+      </article>
+    </section>
+
+    <section class="panel" aria-label="Highlighted match positions">
+      <div class="panel-header">
+        <h2>Highlighted Match Positions</h2>
+        <div id="match-badges" class="match-badges" aria-live="polite"></div>
+      </div>
+      <div id="highlighted-text" class="highlight-stream mono" aria-label="Text with matched segments highlighted"></div>
+      <div class="legend-row">
+        <span class="legend-item"><span class="swatch swatch-match"></span>Matched span</span>
+        <span class="legend-item"><span class="swatch swatch-overlap"></span>Overlapping match coverage</span>
+        <span class="legend-item"><span class="swatch swatch-zbox"></span>Active Z-box [L, R]</span>
+        <span class="legend-item"><span class="swatch swatch-sentinel"></span>Sentinel separator ($)</span>
+      </div>
+    </section>
+
+    <section class="tables-grid" aria-label="LPS and Z-array visualizers">
+      <article class="panel">
+        <div class="panel-header">
+          <h2>KMP — LPS Prefix Table</h2>
+          <span class="panel-tag">Pattern length m</span>
+        </div>
+        <p class="panel-note">
+          Each cell stores index <code>i</code>, pattern character <code>P[i]</code>, and longest proper prefix-suffix length <code>LPS[i]</code>.
+        </p>
+        <div id="lps-table" class="array-strip" role="list" aria-label="LPS prefix table"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <h2>Z-Algorithm — Z-Array &amp; Z-Box Brackets</h2>
+          <span class="panel-tag">P + $ + T</span>
+        </div>
+        <p class="panel-note">
+          Select any recorded <code>[L, R]</code> Z-box bracket below to highlight its span across the combined sequence.
+        </p>
+        <div id="z-box-brackets" class="zbox-brackets" role="group" aria-label="Z-box range brackets"></div>
+        <div id="z-table" class="array-strip" role="list" aria-label="Z-array table"></div>
+      </article>
+    </section>
+
+    <section class="panel" aria-label="Side-by-side comparison-step visualization">
+      <div class="panel-header">
+        <h2>Side-by-Side Comparison-Step Visualization</h2>
+        <span id="step-indicator" class="panel-tag mono">Step 0 / 0</span>
+      </div>
+
+      <div id="step-controls" class="step-controls">
+        <div class="playback-buttons">
+          <button type="button" id="btn-step-reset" class="btn btn-secondary">Reset</button>
+          <button type="button" id="btn-step-prev" class="btn btn-secondary">Prev</button>
+          <button type="button" id="btn-step-play" class="btn btn-primary">Play</button>
+          <button type="button" id="btn-step-next" class="btn btn-secondary">Next</button>
+        </div>
+        <label class="slider-label" for="step-slider">
+          <span>Timeline</span>
+          <input id="step-slider" type="range" min="0" max="0" value="0" />
+        </label>
+        <label class="speed-label" for="speed-select">
+          <span>Speed</span>
+          <select id="speed-select">
+            <option value="800">Slow</option>
+            <option value="400" selected>Normal</option>
+            <option value="160">Fast</option>
+          </select>
+        </label>
+      </div>
+
+      <p id="truncation-note" class="truncation-note" hidden></p>
+
+      <div class="step-grid">
+        <div id="kmp-step-panel" class="step-column">
+          <div class="step-col-header">
+            <h3>KMP Trace</h3>
+            <span id="kmp-step-summary" class="step-counter mono">0 comparisons</span>
+          </div>
+          <ol id="kmp-steps-list" class="steps-list"></ol>
+        </div>
+
+        <div id="z-step-panel" class="step-column">
+          <div class="step-col-header">
+            <h3>Z-Algorithm Trace</h3>
+            <span id="z-step-summary" class="step-counter mono">0 comparisons</span>
+          </div>
+          <ol id="z-steps-list" class="steps-list"></ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>VR Metaverse Hub • Isolated Linear Pattern Matching Module (<code>kmp-z-matcher.*</code>)</p>
+  </footer>
+
+  <script type="module" src="./kmp-z-matcher.js"></script>
+</body>
+</html>
