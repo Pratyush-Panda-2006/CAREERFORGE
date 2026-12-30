@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulse Wave 2026 // Union-Find Rollback DSU — Festival Hub</title>
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@600;700;900&family=Rajdhani:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./union-find-rollback.css" />
+  <script type="module" src="./union-find-rollback.js"></script>
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-left">
+      <a href="./index.html" class="back-link">&larr; Pulse Wave 2026</a>
+      <span class="nav-sep" aria-hidden="true">/</span>
+      <span class="nav-module">DSU ROLLBACK ENGINE</span>
+    </div>
+    <div class="nav-badges">
+      <span class="nav-pill nav-pill--tier">LEVEL 3 // CORE ENGINE</span>
+      <span class="nav-pill nav-pill--algo">O(LOG N) HEIGHT</span>
+    </div>
+  </header>
+
+  <main id="dsu-app" class="dsu-shell">
+    <section class="hero-panel">
+      <p class="eyebrow">TOKYO CYBER DOME // STAGE CLUSTER SYNC GRAPH</p>
+      <h1>Disjoint Set Union with Rollback Snapshots</h1>
+      <p class="hero-copy">
+        Synchronize Pulse Wave stage clusters using an in-memory <strong>Union-Find (DSU)</strong>
+        engine built with <strong>union-by-rank / union-by-size</strong> and intentionally
+        uncompressed parent pointers. Capture <strong>O(1) checkpoints</strong>, inspect
+        connected-component forest trees, and restore prior topologies frame by frame.
+      </p>
+    </section>
+
+    <!-- KPI Telemetry Strip -->
+    <section class="kpi-strip" aria-label="DSU Telemetry Summary">
+      <article class="kpi-card kpi-card--primary">
+        <span class="kpi-label">Connected Components</span>
+        <strong class="kpi-value component-badge" id="component-count-badge">12 / 12</strong>
+        <span class="kpi-sub" id="component-count-sub">12 disjoint stage clusters</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Undo Stack Depth</span>
+        <strong class="kpi-value" id="stat-history">0</strong>
+        <span class="kpi-sub" id="stat-redundant">0 redundant</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Saved Checkpoints</span>
+        <strong class="kpi-value" id="stat-checkpoints">0</strong>
+        <span class="kpi-sub">O(1) snapshot tokens</span>
+      </article>
+      <article class="kpi-card kpi-card--depth">
+        <span class="kpi-label">Max Depth / Bound</span>
+        <strong class="kpi-value" id="stat-depth">0 / 3</strong>
+        <span class="kpi-sub" id="stat-depth-sub">Bound &lfloor;log<sub>2</sub> 12&rfloor; = 3 verified</span>
+      </article>
+    </section>
+
+    <!-- Live Operation Status Banner -->
+    <div id="status-banner" class="status-banner status-banner--info" role="status" aria-live="polite">
+      Engine initialized. Merge stages with union(u, v), create checkpoints, or load the demo scenario.
+    </div>
+
+    <div class="workspace-grid">
+      <!-- Left Rail: Controls & Checkpoint Stack -->
+      <aside class="control-rail">
+        <section class="glass-panel" aria-labelledby="controls-heading">
+          <div class="panel-head">
+            <h2 id="controls-heading">Union &amp; Query Controls</h2>
+            <span class="panel-tag">NO PATH COMPRESSION</span>
+          </div>
+
+          <div class="config-row">
+            <label class="field" for="node-count-select">
+              <span>Stage Nodes (n)</span>
+              <select id="node-count-select">
+                <option value="6">6 Nodes (bound 2)</option>
+                <option value="8">8 Nodes (bound 3)</option>
+                <option value="12" selected>12 Nodes (bound 3)</option>
+                <option value="16">16 Nodes (bound 4)</option>
+              </select>
+            </label>
+
+            <div class="field">
+              <span>Heuristic</span>
+              <div class="segmented" role="group" aria-label="Union balancing heuristic">
+                <button type="button" id="strategy-rank-btn" class="seg-btn is-active" aria-pressed="true">
+                  By Rank
+                </button>
+                <button type="button" id="strategy-size-btn" class="seg-btn" aria-pressed="false">
+                  By Size
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="endpoint-grid">
+            <label class="field" for="node-u-select">
+              <span>Node u</span>
+              <select id="node-u-select"></select>
+            </label>
+            <label class="field" for="node-v-select">
+              <span>Node v</span>
+              <select id="node-v-select"></select>
+            </label>
+          </div>
+
+          <div class="btn-grid">
+            <button type="button" id="union-btn" class="btn btn-primary">
+              Union (u, v)
+            </button>
+            <button type="button" id="connected-btn" class="btn btn-secondary">
+              Connected?
+            </button>
+            <button type="button" id="find-u-btn" class="btn btn-ghost">
+              Find Leader (u)
+            </button>
+            <button type="button" id="demo-btn" class="btn btn-accent">
+              Load Demo
+            </button>
+          </div>
+
+          <div class="pick-row">
+            <span class="pick-label">Node click assigns:</span>
+            <div class="segmented segmented--sm" role="group" aria-label="Node click selection target">
+              <button type="button" id="pick-u-btn" class="seg-btn is-active" aria-pressed="true">u</button>
+              <button type="button" id="pick-v-btn" class="seg-btn" aria-pressed="false">v</button>
+            </div>
+            <button type="button" id="reset-btn" class="btn btn-ghost btn-sm push-right">
+              Reset
+            </button>
+          </div>
+        </section>
+
+        <section class="glass-panel" aria-labelledby="checkpoints-heading">
+          <div class="panel-head">
+            <h2 id="checkpoints-heading">Checkpoint Stack</h2>
+            <span class="panel-tag">LIFO SNAPSHOTS</span>
+          </div>
+
+          <div class="snapshot-form">
+            <label class="sr-only" for="checkpoint-label-input">Checkpoint label</label>
+            <input
+              type="text"
+              id="checkpoint-label-input"
+              maxlength="48"
+              placeholder="Checkpoint label (optional, e.g. Pre-Encore)"
+              autocomplete="off"
+            />
+            <button type="button" id="snapshot-btn" class="btn btn-cyan">
+              Snapshot
+            </button>
+          </div>
+
+          <div class="rollback-actions">
+            <button type="button" id="undo-last-btn" class="btn btn-warning btn-sm" disabled>
+              Undo Last Union
+            </button>
+            <button type="button" id="rollback-latest-btn" class="btn btn-ghost btn-sm" disabled>
+              Rollback Latest CP
+            </button>
+          </div>
+
+          <div id="checkpoint-stack" class="checkpoint-stack" aria-live="polite"></div>
+        </section>
+      </aside>
+
+      <!-- Right Main Stage: Forest Tree Visualizer & State Inspector -->
+      <section class="visual-stage">
+        <section class="glass-panel forest-panel" aria-labelledby="forest-heading">
+          <div class="panel-head">
+            <div>
+              <h2 id="forest-heading">Forest Tree Visualizer</h2>
+              <p class="panel-sub" id="forest-legend-count">12 trees &middot; click any node to trace find(x)</p>
+            </div>
+            <div class="forest-legend" aria-label="Forest visualization legend">
+              <span class="legend-item"><span class="legend-swatch swatch--root"></span>Root Leader</span>
+              <span class="legend-item"><span class="legend-swatch swatch--node"></span>Member</span>
+              <span class="legend-item"><span class="legend-swatch swatch--link"></span>Parent Link</span>
+              <span class="legend-item"><span class="legend-swatch swatch--trace"></span>Find Trace</span>
+            </div>
+          </div>
+
+          <div id="forest-viewport" class="forest-viewport">
+            <svg id="forest-svg" class="forest-svg" role="img" aria-label="Disjoint set union forest tree visualization"></svg>
+          </div>
+
+          <div class="trace-bar">
+            <span class="trace-label">ANCESTRY TRACE</span>
+            <code id="trace-readout" class="trace-readout">No active trace — click a node or press Find Leader (u).</code>
+          </div>
+        </section>
+
+        <div class="inspector-grid">
+          <section class="glass-panel" aria-labelledby="arrays-heading">
+            <div class="panel-head">
+              <h2 id="arrays-heading">State Arrays</h2>
+              <span class="panel-tag">parent / rank / size</span>
+            </div>
+            <div class="table-wrap">
+              <table class="array-table">
+                <thead>
+                  <tr>
+                    <th>i</th>
+                    <th>Stage</th>
+                    <th>parent[i]</th>
+                    <th>rank[i]</th>
+                    <th>size[i]</th>
+                    <th>depth</th>
+                  </tr>
+                </thead>
+                <tbody id="array-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="glass-panel" aria-labelledby="history-heading">
+            <div class="panel-head">
+              <h2 id="history-heading">Undo History Frames</h2>
+              <span class="panel-tag">O(1) / FRAME</span>
+            </div>
+            <div id="history-list" class="history-list"></div>
+
+            <div class="event-log-block">
+              <h3>Operation Log</h3>
+              <ul id="event-log" class="event-log"></ul>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
