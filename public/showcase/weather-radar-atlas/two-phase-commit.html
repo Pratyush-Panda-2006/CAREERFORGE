@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Radar Atlas — Two-Phase Commit (2PC) &amp; WAL Recovery Simulator</title>
+  <link rel="stylesheet" href="./two-phase-commit.css" />
+</head>
+
+<body>
+  <main class="tpc-shell">
+    <header class="tpc-header">
+      <div class="tpc-title-group">
+        <p class="tpc-eyebrow">Weather Radar Atlas · Distributed Transaction Engine</p>
+        <h1>Two-Phase Commit (2PC) &amp; WAL Recovery Simulator</h1>
+        <p class="tpc-subtitle">
+          Atomic multi-shard commit protocol across Doppler radar stations with Prepare/Vote,
+          Commit/Abort phase transitions, and deterministic Write-Ahead Log crash recovery.
+        </p>
+      </div>
+      <div class="tpc-metrics" aria-label="Protocol Telemetry">
+        <div class="metric-pill">
+          <span class="metric-label">Active Tx</span>
+          <strong id="metric-tx" class="mono">NONE</strong>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">Coordinator</span>
+          <strong id="metric-state">INIT</strong>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">WAL Records</span>
+          <strong id="metric-wal-count" class="mono">0</strong>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">Committed / Aborted</span>
+          <strong id="metric-outcomes" class="mono">0 / 0</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="panel control-panel" aria-label="Transaction Controls">
+      <div class="panel-heading">
+        <h2>Transaction Payload &amp; Protocol Controls</h2>
+        <span class="hint">Configure participant vote policies, then step through Phase 1 and Phase 2.</span>
+      </div>
+
+      <div class="payload-grid">
+        <div class="field-group">
+          <label for="tx-id">Transaction ID</label>
+          <input
+            type="text"
+            id="tx-id"
+            class="mono"
+            value="doppler-tx-1001"
+            placeholder="e.g. doppler-tx-1001"
+            autocomplete="off"
+          />
+        </div>
+        <div class="field-group field-span">
+          <label for="tx-ops">Radar Shard Operations (one per line or comma-separated)</label>
+          <textarea
+            id="tx-ops"
+            class="mono"
+            rows="2"
+            placeholder="UPDATE:doppler-nw:velocity=48kts, WRITE:doppler-se:pressure=986hPa"
+          >UPDATE:doppler-nw:velocity=48kts, WRITE:doppler-se:pressure=986hPa, SYNC:pressure-core:alert=SEVERE</textarea>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <div class="action-group">
+          <button type="button" id="btn-begin" class="btn btn-primary">1. Begin Transaction</button>
+          <button type="button" id="btn-prepare" class="btn btn-amber">2. Run Prepare Phase</button>
+          <button type="button" id="btn-decide" class="btn btn-emerald">3. Commit / Abort</button>
+        </div>
+        <div class="action-group">
+          <button type="button" id="btn-crash" class="btn btn-danger">Simulate Coordinator Crash</button>
+          <button type="button" id="btn-recover" class="btn btn-cyan">Recover from WAL</button>
+          <button type="button" id="btn-reset" class="btn btn-ghost">Reset</button>
+        </div>
+      </div>
+
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+        Ready. Enter a transaction payload and click "1. Begin Transaction" to append a BEGIN record to the WAL.
+      </div>
+    </section>
+
+    <section class="panel topology-panel" aria-label="2PC State Machine and Participant Shards">
+      <div class="panel-heading">
+        <h2>Coordinator &amp; Participant Shards</h2>
+        <div class="state-legend" aria-label="State Color Legend">
+          <span class="legend-item state-init">Init</span>
+          <span class="legend-item state-prepared">Prepared</span>
+          <span class="legend-item state-committed">Committed</span>
+          <span class="legend-item state-aborted">Aborted</span>
+          <span class="legend-item state-timeout">Timeout</span>
+        </div>
+      </div>
+
+      <div class="protocol-flow">
+        <article id="coord-card" class="node-card coord-card state-init">
+          <div class="node-card-header">
+            <span class="node-role">Coordinator</span>
+            <span id="coord-state-badge" class="state-badge state-init">INIT</span>
+          </div>
+          <h3 class="node-title">Atlas Tx Coordinator</h3>
+          <div class="node-meta">
+            <div><span class="meta-label">Tx ID</span> <span id="coord-tx-id" class="mono">—</span></div>
+            <div><span class="meta-label">Phase</span> <span id="coord-phase" class="mono">IDLE</span></div>
+            <div><span class="meta-label">Payload</span> <span id="coord-ops-preview" class="mono">0 ops</span></div>
+          </div>
+          <div id="coord-crash-tag" class="crash-tag" hidden>COORDINATOR CRASHED — WAL RECOVERY REQUIRED</div>
+        </article>
+
+        <div id="arrow-phase-1" class="phase-arrow" data-direction="phase1">
+          <span class="arrow-label">Phase 1 · Prepare / Vote</span>
+          <div class="arrow-shaft" aria-hidden="true">
+            <span class="arrow-line"></span>
+            <span class="arrow-head"></span>
+          </div>
+          <span id="arrow-phase-1-sub" class="arrow-sub">Waiting for BEGIN</span>
+        </div>
+
+        <div class="shards-column">
+          <div id="shards-grid" class="shards-grid" aria-label="Participant Shards"></div>
+        </div>
+
+        <div id="arrow-phase-2" class="phase-arrow" data-direction="phase2">
+          <span class="arrow-label">Phase 2 · Decision</span>
+          <div class="arrow-shaft" aria-hidden="true">
+            <span class="arrow-line"></span>
+            <span class="arrow-head"></span>
+          </div>
+          <span id="arrow-phase-2-sub" class="arrow-sub">Pending Prepare</span>
+        </div>
+
+        <article id="outcome-card" class="node-card outcome-card state-init">
+          <div class="node-card-header">
+            <span class="node-role">Durable Outcome</span>
+            <span id="outcome-badge" class="state-badge state-init">INIT</span>
+          </div>
+          <h3 class="node-title">Atomic Result</h3>
+          <p id="outcome-summary" class="outcome-summary">
+            No decision logged yet. Unanimous VOTE_COMMIT commits; any VOTE_ABORT or TIMEOUT aborts all shards.
+          </p>
+        </article>
+      </div>
+
+      <div id="arrow-wal-recovery" class="recovery-rail">
+        <span class="recovery-badge">WAL Recovery Path</span>
+        <span class="recovery-arrow" aria-hidden="true">⇄</span>
+        <span id="recovery-status" class="recovery-text">
+          Presumed Abort: recovery replays WAL records for the latest transaction — COMMIT if a durable COMMIT record exists, otherwise ABORT.
+        </span>
+      </div>
+    </section>
+
+    <section class="panel wal-panel" aria-label="Write-Ahead Log Timeline">
+      <div class="panel-heading">
+        <h2>Write-Ahead Log (WAL) Timeline</h2>
+        <span class="hint">Append-only durable sequence written before state mutations apply.</span>
+      </div>
+      <ol id="wal-timeline" class="wal-timeline"></ol>
+    </section>
+  </main>
+
+  <script type="module" src="./two-phase-commit.js"></script>
+</body>
+
+</html>
