@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Museum 3D — KMP &amp; Z-Algorithm Pattern Matcher</title>
+  <link rel="stylesheet" href="./kmp-z-matcher.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <div>
+        <h1>Virtual Museum 3D — KMP &amp; Z-Algorithm Pattern Matcher</h1>
+        <p class="subtitle">Linear-time O(n + m) exact substring search across artifact inscriptions with LPS prefix table and Z-box visualization.</p>
+      </div>
+      <span class="badge">Level 3 · O(n + m)</span>
+    </header>
+
+    <section class="card controls-card" aria-label="Pattern matching inputs">
+      <div class="input-grid">
+        <div class="field-group field-wide">
+          <label for="text-input">Artifact Inscription / Text (n)</label>
+          <input id="text-input" type="text" value="ababaababa" placeholder="Enter text corpus..." spellcheck="false" autocomplete="off" />
+        </div>
+        <div class="field-group">
+          <label for="pattern-input">Motif / Pattern (m)</label>
+          <input id="pattern-input" type="text" value="aba" placeholder="Enter pattern..." spellcheck="false" autocomplete="off" />
+        </div>
+        <button id="btn-run" type="button" class="btn-primary">Analyze Match</button>
+      </div>
+      <div class="preset-bar">
+        <span class="preset-label">Presets:</span>
+        <div id="preset-row" class="preset-row">
+          <button type="button" class="btn-chip" data-text="ababaababa" data-pattern="aba">Overlapping Motifs</button>
+          <button type="button" class="btn-chip" data-text="aaaaaaaaaa" data-pattern="aaa">Repetitive Relief</button>
+          <button type="button" class="btn-chip" data-text="rosetta-hieroglyph-stele" data-pattern="glyph">Archive Inscription</button>
+          <button type="button" class="btn-chip" data-text="marble-rotunda-colonnade" data-pattern="fresco">No Match</button>
+          <button type="button" class="btn-chip" data-text="aabxaabxcaabxaabxay" data-pattern="aabxaabx">Z-Box Reuse</button>
+        </div>
+      </div>
+      <p id="truncation-banner" class="notice-banner" hidden></p>
+    </section>
+
+    <section class="metrics-grid" aria-label="Comparison metrics">
+      <div class="card metric-card">
+        <div class="metric-head">
+          <span class="metric-label">KMP Matches</span>
+          <span id="parity-badge" class="parity-badge is-ok">Parity Verified</span>
+        </div>
+        <div id="kmp-matches" class="mono metric-value">[]</div>
+      </div>
+      <div class="card metric-card">
+        <span class="metric-label">Z-Algorithm Matches</span>
+        <div id="z-matches" class="mono metric-value">[]</div>
+      </div>
+      <div class="card metric-card cmp-card">
+        <span class="metric-label">Character Comparisons</span>
+        <div class="cmp-bars">
+          <div class="cmp-row">
+            <span class="cmp-name">KMP</span>
+            <div class="cmp-track"><div id="bar-kmp" class="cmp-fill fill-kmp"></div></div>
+            <span id="kmp-cmp" class="mono cmp-num">0</span>
+          </div>
+          <div class="cmp-row">
+            <span class="cmp-name">Z-Algo</span>
+            <div class="cmp-track"><div id="bar-z" class="cmp-fill fill-z"></div></div>
+            <span id="z-cmp" class="mono cmp-num">0</span>
+          </div>
+          <div class="cmp-row">
+            <span class="cmp-name">Naive max</span>
+            <div class="cmp-track"><div id="bar-naive" class="cmp-fill fill-naive"></div></div>
+            <span id="naive-cmp" class="mono cmp-num">0</span>
+          </div>
+        </div>
+        <span id="kmp-cmp-detail" class="metric-hint"></span>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Highlighted matches">
+      <div class="section-head">
+        <h2>Highlighted Match Positions</h2>
+        <div class="legend-inline">
+          <span class="legend-item"><span class="swatch swatch-hit"></span>Match</span>
+          <span class="legend-item"><span class="swatch swatch-overlap"></span>Overlap</span>
+        </div>
+      </div>
+      <div id="highlighted-text" class="text-tape"></div>
+      <div class="badges-wrap">
+        <span class="preset-label">Matched Ranges:</span>
+        <div id="match-badges" class="match-badges"></div>
+      </div>
+    </section>
+
+    <section class="card playback-card" aria-label="Step-by-step playback controls">
+      <div class="playback-controls">
+        <button id="btn-reset" type="button" class="btn-secondary">Reset</button>
+        <button id="btn-prev" type="button" class="btn-secondary">Prev</button>
+        <button id="btn-play" type="button" class="btn-primary" aria-pressed="false">Play</button>
+        <button id="btn-next" type="button" class="btn-secondary">Next</button>
+        <button id="btn-end" type="button" class="btn-secondary">End</button>
+        <label class="speed-control" for="speed-select">
+          <span>Speed</span>
+          <select id="speed-select">
+            <option value="1100">Slow</option>
+            <option value="650" selected>Normal</option>
+            <option value="280">Fast</option>
+          </select>
+        </label>
+        <span id="step-counter" class="mono step-counter">Step 0 / 0</span>
+      </div>
+      <input id="step-scrubber" type="range" min="0" max="0" value="0" aria-label="Step timeline scrubber" />
+    </section>
+
+    <section class="grid-two" aria-label="Side-by-side comparison-step visualization">
+      <article class="card engine-card">
+        <div class="section-head">
+          <h2>Knuth-Morris-Pratt (LPS Prefix Table)</h2>
+          <span id="kmp-step-meta" class="step-meta mono">Idle</span>
+        </div>
+        <p id="kmp-step-note" class="step-note" aria-live="polite"></p>
+        <div class="sub-block">
+          <h3>Active Window Alignment</h3>
+          <div id="kmp-alignment" class="scroll-strip"></div>
+        </div>
+        <div class="sub-block">
+          <h3>LPS Table (Longest Proper Prefix-Suffix)</h3>
+          <div id="lps-table" class="array-row scroll-strip"></div>
+        </div>
+        <div class="sub-block">
+          <h3>Recent KMP Steps</h3>
+          <ol id="kmp-log" class="step-log"></ol>
+        </div>
+      </article>
+
+      <article class="card engine-card">
+        <div class="section-head">
+          <h2>Z-Algorithm (Z-Box Array)</h2>
+          <span id="z-step-meta" class="step-meta mono">Idle</span>
+        </div>
+        <p id="z-step-note" class="step-note" aria-live="polite"></p>
+        <div class="sub-block">
+          <div class="section-head">
+            <h3>Combined String (P $ T) &amp; Active Z-Box Bracket</h3>
+            <span id="z-box-active" class="zbox-status mono">Active Z-box: none</span>
+          </div>
+          <div id="z-table-wrap" class="scroll-strip z-table-wrap">
+            <div id="z-bracket-track" class="zbox-bracket-track"></div>
+            <div id="z-table" class="array-row"></div>
+          </div>
+          <div class="legend-inline legend-tight">
+            <span class="legend-item"><span class="swatch swatch-pattern"></span>Pattern</span>
+            <span class="legend-item"><span class="swatch swatch-sep"></span>Sentinel ($)</span>
+            <span class="legend-item"><span class="swatch swatch-zbox"></span>Z-Box [L, R]</span>
+            <span class="legend-item"><span class="swatch swatch-reuse"></span>Reused (0 cmp)</span>
+            <span class="legend-item"><span class="swatch swatch-hit"></span>Match (Z[i] = m)</span>
+          </div>
+        </div>
+        <div class="sub-block">
+          <h3>Recorded Z-Boxes</h3>
+          <div id="z-boxes" class="zbox-list"></div>
+        </div>
+        <div class="sub-block">
+          <h3>Recent Z-Algorithm Steps</h3>
+          <ol id="z-log" class="step-log"></ol>
+        </div>
+      </article>
+    </section>
+  </main>
+  <script type="module" src="./kmp-z-matcher.js"></script>
+</body>
+</html>

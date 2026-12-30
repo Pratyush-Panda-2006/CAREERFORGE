@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Museum 3D — Distributed Two-Phase Commit (2PC) &amp; WAL Recovery</title>
+  <link rel="stylesheet" href="./two-phase-commit.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="header-copy">
+        <p class="eyebrow">Virtual Museum 3D · Distributed Transaction Engine</p>
+        <h1>Two-Phase Commit (2PC) Coordinator &amp; WAL Recovery</h1>
+        <p class="subtitle">
+          Simulate atomic Prepare / Vote-Commit / Vote-Abort rounds across museum shards with
+          Write-Ahead Log (WAL) presumed-abort crash recovery.
+        </p>
+      </div>
+      <span class="level-badge">Level 3 · Core Engine</span>
+    </header>
+
+    <section class="panel controls-panel" aria-label="Transaction controls">
+      <div class="panel-header">
+        <h2>Transaction Payload &amp; Coordinator Actions</h2>
+        <span class="helper-text">Comma-separated shard operations</span>
+      </div>
+      <div class="input-grid">
+        <label class="field" for="tx-id">
+          <span>Transaction ID</span>
+          <input
+            id="tx-id"
+            type="text"
+            value="tx-exhibit-101"
+            placeholder="e.g. tx-exhibit-101"
+            autocomplete="off"
+          />
+        </label>
+        <label class="field field-wide" for="tx-ops">
+          <span>Operations Payload</span>
+          <input
+            id="tx-ops"
+            type="text"
+            value="reserve:gallery-west,update:artifact-402,index:catalog-3d"
+            placeholder="e.g. reserve:gallery-west,update:artifact-402"
+            autocomplete="off"
+          />
+        </label>
+      </div>
+      <div class="button-row">
+        <button id="btn-begin" type="button">Begin Tx</button>
+        <button id="btn-prepare" type="button">Run Prepare</button>
+        <button id="btn-decide" type="button">Commit / Abort</button>
+        <button id="btn-crash" type="button" class="btn-danger">Simulate Crash</button>
+        <button id="btn-recover" type="button" class="btn-secondary">Recover from WAL</button>
+        <button id="btn-reset" type="button" class="btn-ghost">Reset</button>
+      </div>
+      <p id="status-banner" class="status-banner" role="status" aria-live="polite">
+        Configure shard vote policies and click Begin Tx to start a distributed transaction.
+      </p>
+    </section>
+
+    <section class="panel flow-panel" aria-label="Two-phase commit protocol phases">
+      <div class="panel-header">
+        <h2>Protocol Phase Transitions</h2>
+        <span class="helper-text">Presumed-abort state machine</span>
+      </div>
+      <div class="phase-flow" id="phase-flow">
+        <div class="phase-node state-init" data-phase="INIT">
+          <span class="phase-kicker">Start</span>
+          <strong>INIT</strong>
+        </div>
+        <span class="phase-arrow" id="arrow-prepare" aria-hidden="true">→</span>
+        <div class="phase-node state-prepared" data-phase="PREPARED">
+          <span class="phase-kicker">Phase 1</span>
+          <strong>PREPARED</strong>
+        </div>
+        <div class="phase-branch" aria-hidden="true">
+          <div class="branch-line">
+            <span class="phase-arrow arrow-commit" id="arrow-commit">↗ COMMIT</span>
+          </div>
+          <div class="branch-line">
+            <span class="phase-arrow arrow-abort" id="arrow-abort">↘ ABORT</span>
+          </div>
+        </div>
+        <div class="phase-outcomes">
+          <div class="phase-node state-committed" data-phase="COMMITTED">
+            <span class="phase-kicker">Phase 2</span>
+            <strong>COMMITTED</strong>
+          </div>
+          <div class="phase-node state-aborted" data-phase="ABORTED">
+            <span class="phase-kicker">Phase 2 / Recovery</span>
+            <strong>ABORTED</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace-grid">
+      <section class="panel" aria-label="Coordinator and participant shard states">
+        <div class="panel-header">
+          <h2>Coordinator &amp; Participant Shards</h2>
+          <span class="helper-text">Toggle each shard vote policy</span>
+        </div>
+
+        <article id="coord-card" class="state-card coordinator-card state-init">
+          <div class="state-card-top">
+            <div>
+              <span class="card-role">Transaction Coordinator</span>
+              <h3 id="coord-tx">No Active Transaction</h3>
+            </div>
+            <span id="coord-state" class="state-badge state-init">INIT</span>
+          </div>
+          <p id="coord-detail" class="card-detail">
+            Waiting for Begin Tx to write the initial BEGIN record to the WAL.
+          </p>
+        </article>
+
+        <div class="coord-links" aria-hidden="true">
+          <span class="phase-arrow link-arrow" id="link-arrow-label">↓ PREPARE / DECISION ↑ VOTE</span>
+        </div>
+
+        <div id="shards" class="shards-grid"></div>
+      </section>
+
+      <section class="panel wal-panel" aria-label="Write-Ahead Log timeline">
+        <div class="panel-header">
+          <h2>Write-Ahead Log (WAL) Timeline</h2>
+          <span id="wal-count" class="count-badge">0 entries</span>
+        </div>
+        <ol id="wal-list" class="wal-timeline"></ol>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="./two-phase-commit.js"></script>
+</body>
+</html>

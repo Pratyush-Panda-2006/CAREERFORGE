@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Podcast Audio Stream — Distributed Two-Phase Commit (2PC) &amp; WAL Recovery</title>
+  <link rel="stylesheet" href="./two-phase-commit.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <main class="app-shell">
+    <nav class="top-nav" aria-label="Showcase navigation">
+      <a href="index.html" class="back-link">← Back to Podcast Audio Stream</a>
+      <span class="level-badge">Level 3 · Core Engine</span>
+    </nav>
+
+    <header class="app-header">
+      <div class="header-copy">
+        <p class="eyebrow">Podcast Audio Stream · Distributed Transaction Engine</p>
+        <h1>Two-Phase Commit (2PC) Coordinator &amp; WAL Recovery</h1>
+        <p class="subtitle">
+          Simulate atomic Prepare / Vote-Commit / Vote-Abort rounds across podcast ingestion shards
+          with Write-Ahead Log (WAL) presumed-abort crash recovery.
+        </p>
+      </div>
+      <dl class="telemetry-strip" aria-label="Coordinator telemetry">
+        <div class="telemetry-chip">
+          <dt>Active Tx</dt>
+          <dd id="metric-tx">None</dd>
+        </div>
+        <div class="telemetry-chip">
+          <dt>Phase State</dt>
+          <dd id="metric-state">INIT</dd>
+        </div>
+        <div class="telemetry-chip">
+          <dt>Shards</dt>
+          <dd id="metric-shards">3 / 3 Ready</dd>
+        </div>
+        <div class="telemetry-chip">
+          <dt>WAL Entries</dt>
+          <dd id="metric-wal">0</dd>
+        </div>
+      </dl>
+    </header>
+
+    <section class="panel controls-panel" aria-label="Transaction controls">
+      <div class="panel-header">
+        <h2>Transaction Payload &amp; Coordinator Actions</h2>
+        <span class="helper-text">Comma-separated shard operations</span>
+      </div>
+
+      <div class="preset-row" aria-label="Preset podcast transactions">
+        <span class="preset-label">Presets:</span>
+        <button
+          type="button"
+          class="preset-chip"
+          data-tx-id="tx-ep-142-publish"
+          data-tx-ops="put:ep-142-master.m3u8,upsert:ep-142-catalog,purge:edge-manifest-142"
+        >
+          Publish Episode #142
+        </button>
+        <button
+          type="button"
+          class="preset-chip"
+          data-tx-id="tx-ep-142-transcript"
+          data-tx-ops="write:ep-142-captions.vtt,index:transcript-segments,bump:rss-etag"
+        >
+          Sync Transcript
+        </button>
+        <button
+          type="button"
+          class="preset-chip"
+          data-tx-id="tx-ep-143-ad-splice"
+          data-tx-ops="swap:seg-019-midroll,update:chapter-cue,refresh:cdn-playlist"
+        >
+          Splice Ad Marker
+        </button>
+      </div>
+
+      <div class="input-grid">
+        <label class="field" for="tx-id">
+          <span>Transaction ID</span>
+          <input
+            id="tx-id"
+            type="text"
+            value="tx-ep-142-publish"
+            placeholder="e.g. tx-ep-142-publish"
+            autocomplete="off"
+          />
+        </label>
+        <label class="field field-wide" for="tx-ops">
+          <span>Operations Payload</span>
+          <input
+            id="tx-ops"
+            type="text"
+            value="put:ep-142-master.m3u8,upsert:ep-142-catalog,purge:edge-manifest-142"
+            placeholder="e.g. put:ep-142-master.m3u8,upsert:ep-142-catalog"
+            autocomplete="off"
+          />
+        </label>
+      </div>
+
+      <div class="button-row">
+        <button id="btn-begin" type="button" class="btn-primary">Begin Tx</button>
+        <button id="btn-prepare" type="button">Run Prepare</button>
+        <button id="btn-decide" type="button">Commit / Abort</button>
+        <button id="btn-crash" type="button" class="btn-danger">Simulate Crash</button>
+        <button id="btn-crash-mid-commit" type="button" class="btn-warning">Crash After WAL Commit</button>
+        <button id="btn-recover" type="button" class="btn-secondary">Recover from WAL</button>
+        <button id="btn-reset" type="button" class="btn-ghost">Reset</button>
+      </div>
+
+      <p id="status-banner" class="status-banner" role="status" aria-live="polite">
+        Configure shard vote policies (Ready / Abort / Timeout) and click Begin Tx to start a distributed transaction.
+      </p>
+    </section>
+
+    <section class="panel flow-panel" aria-label="Two-phase commit protocol phase transitions">
+      <div class="panel-header">
+        <h2>Protocol Phase Transitions</h2>
+        <span class="helper-text">Presumed-abort 2PC state machine</span>
+      </div>
+
+      <div class="phase-flow" id="phase-flow">
+        <div class="phase-node state-init" data-phase="INIT">
+          <span class="phase-kicker">Start</span>
+          <strong>INIT</strong>
+        </div>
+
+        <span class="phase-arrow" id="arrow-prepare" aria-hidden="true">→ PREPARE</span>
+
+        <div class="phase-node state-prepared" data-phase="PREPARED">
+          <span class="phase-kicker">Phase 1</span>
+          <strong id="phase-prepared-label">PREPARED</strong>
+        </div>
+
+        <div class="phase-branch" aria-hidden="true">
+          <span class="phase-arrow arrow-commit" id="arrow-commit">↗ COMMIT</span>
+          <span class="phase-arrow arrow-abort" id="arrow-abort">↘ ABORT</span>
+        </div>
+
+        <div class="phase-outcomes">
+          <div class="phase-node state-committed" data-phase="COMMITTED">
+            <span class="phase-kicker">Phase 2</span>
+            <strong>COMMITTED</strong>
+          </div>
+          <div class="phase-node state-aborted" data-phase="ABORTED">
+            <span class="phase-kicker">Phase 2 / Recovery</span>
+            <strong>ABORTED</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="recovery-indicator" class="recovery-indicator" hidden>
+        <span class="recovery-dot" aria-hidden="true"></span>
+        <span id="recovery-indicator-text"></span>
+      </div>
+    </section>
+
+    <section class="workspace-grid">
+      <section class="panel" aria-label="Coordinator and participant shard states">
+        <div class="panel-header">
+          <h2>Coordinator &amp; Participant Shards</h2>
+          <span class="helper-text">Toggle each shard vote policy</span>
+        </div>
+
+        <article id="coord-card" class="state-card coordinator-card state-init">
+          <div class="state-card-top">
+            <div>
+              <span class="card-role">Transaction Coordinator</span>
+              <h3 id="coord-tx">No Active Transaction</h3>
+            </div>
+            <span id="coord-state" class="state-badge state-init">INIT</span>
+          </div>
+          <p id="coord-detail" class="card-detail">
+            Waiting for Begin Tx to write the initial BEGIN record to the WAL.
+          </p>
+          <p id="coord-ops" class="card-ops">Payload: (none)</p>
+        </article>
+
+        <div class="coord-links" aria-hidden="true">
+          <span class="phase-arrow link-arrow" id="link-arrow-label">↓ PREPARE / DECISION · ↑ VOTE</span>
+        </div>
+
+        <div id="shards" class="shards-grid"></div>
+      </section>
+
+      <section class="panel wal-panel" aria-label="Write-Ahead Log timeline">
+        <div class="panel-header">
+          <h2>Write-Ahead Log (WAL) Timeline</h2>
+          <span id="wal-count" class="count-badge">0 entries</span>
+        </div>
+        <ol id="wal-list" class="wal-timeline"></ol>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="./two-phase-commit.js"></script>
+</body>
+</html>

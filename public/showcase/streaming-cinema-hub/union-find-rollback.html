@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CINE-STREAM // Disjoint Set Union with Rollback Snapshots</title>
+  <link rel="stylesheet" href="./union-find-rollback.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+
+<body class="dsu-body">
+  <header class="dsu-nav">
+    <div class="dsu-nav-left">
+      <a href="index.html" class="back-link">&larr; CINE-STREAM Hub</a>
+      <div class="dsu-brand">
+        <span aria-hidden="true">⚡</span>
+        <span>CINE-STREAM</span>
+      </div>
+    </div>
+    <span class="dsu-module-badge">DSU · UNION-BY-RANK &amp; ROLLBACK</span>
+  </header>
+
+  <main class="dsu-shell" data-dsu-engine>
+    <section class="dsu-header">
+      <div>
+        <div class="hero-kicker">STREAMING CINEMA HUB // CORE ENGINE</div>
+        <h1 class="dsu-title">Disjoint Set Union (Union-by-Rank &amp; Rollback)</h1>
+        <p class="dsu-subtitle">
+          In-memory rollbackable Union-Find engine for watch-party room clustering and CDN edge
+          relay grouping. Omits path compression so every union records O(1) undo metadata,
+          keeping <code>find(x)</code> O(log n) worst-case and rollback strictly deterministic.
+        </p>
+      </div>
+
+      <div class="component-badge" aria-live="polite">
+        <span class="component-badge-label">Connected Components</span>
+        <span class="component-badge-value">
+          <span id="comp-count">12</span>
+          <span class="component-badge-total">/ <span id="comp-badge-total">12</span></span>
+        </span>
+      </div>
+    </section>
+
+    <section class="stats-grid" aria-label="DSU telemetry metrics">
+      <article class="stat-card is-emerald">
+        <span class="stat-label">Query Bound</span>
+        <span class="stat-value">O(log n)</span>
+        <span class="stat-sub">No path compression (rollback-safe)</span>
+      </article>
+
+      <article class="stat-card is-cyan">
+        <span class="stat-label">Max Tree Height</span>
+        <span class="stat-value" id="max-height">0</span>
+        <span class="stat-sub" id="height-bound">Bound &le; &lfloor;log&#8322;(12)&rfloor; = 3</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Undo Stack Depth</span>
+        <span class="stat-value" id="history-depth">0</span>
+        <span class="stat-sub">O(1) rollback per merged union</span>
+      </article>
+
+      <article class="stat-card is-amber">
+        <span class="stat-label">Saved Checkpoints</span>
+        <span class="stat-value" id="checkpoint-count">0</span>
+        <span class="stat-sub">LIFO &amp; random-depth restore</span>
+      </article>
+    </section>
+
+    <section class="controls-grid" aria-label="Union and rollback controls">
+      <div class="glass-panel control-group">
+        <div class="panel-header">
+          <h2>Union / Connectivity</h2>
+          <span class="panel-hint">union(u, v)</span>
+        </div>
+        <div class="field-pair">
+          <div class="field">
+            <label for="node-u">Node u</label>
+            <select id="node-u" class="select-input"></select>
+          </div>
+          <div class="field">
+            <label for="node-v">Node v</label>
+            <select id="node-v" class="select-input"></select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-union" type="button" class="btn btn-primary">Union(u, v)</button>
+          <button id="btn-connected" type="button" class="btn btn-cyan">Check Connected</button>
+        </div>
+      </div>
+
+      <div class="glass-panel control-group">
+        <div class="panel-header">
+          <h2>Checkpoints &amp; Rollback</h2>
+          <span class="panel-hint">snapshot() / rollback()</span>
+        </div>
+        <div class="field">
+          <label for="checkpoint-label">Optional Checkpoint Label</label>
+          <input
+            id="checkpoint-label"
+            type="text"
+            class="text-input"
+            maxlength="40"
+            placeholder="e.g. Pre-Premiere Merge"
+          />
+        </div>
+        <div class="btn-row">
+          <button id="btn-snap" type="button" class="btn btn-amber">Create Snapshot</button>
+          <button id="btn-rollback" type="button" class="btn btn-secondary">Rollback Checkpoint</button>
+          <button id="btn-step-back" type="button" class="btn btn-secondary">Undo 1 Union</button>
+          <button id="btn-reset" type="button" class="btn btn-danger">Reset</button>
+        </div>
+      </div>
+
+      <div class="glass-panel control-group">
+        <div class="panel-header">
+          <h2>Cinema Cluster Presets</h2>
+          <span class="panel-hint">1-click scenarios</span>
+        </div>
+        <div class="btn-col">
+          <button type="button" class="btn btn-secondary" data-preset="premiere">
+            Premiere Watch Party (2 Checkpoints)
+          </button>
+          <button type="button" class="btn btn-secondary" data-preset="balanced-tree">
+            Rank-3 Balanced Tree (8 Nodes)
+          </button>
+          <button type="button" class="btn btn-secondary" data-preset="equal-rank">
+            Equal-Rank Merge &amp; Rollback
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+      Initialized 12 disjoint cinema nodes. Select two nodes and click Union(u, v) or load a preset.
+    </div>
+
+    <div class="workspace-grid">
+      <section class="glass-panel" aria-label="Disjoint set forest tree visualizer">
+        <div class="panel-header">
+          <h2>Forest Tree Visualizer</h2>
+          <div class="legend">
+            <span class="legend-chip is-leader">Root Leader</span>
+            <span class="legend-chip is-pointer">p &rarr; parent link</span>
+            <span class="legend-chip is-recent">Last Merged Pair</span>
+          </div>
+        </div>
+        <div id="forest-view" class="forest-view"></div>
+      </section>
+
+      <aside class="sidebar-stack" aria-label="Checkpoint stack and undo history">
+        <section class="glass-panel">
+          <div class="panel-header">
+            <h2>Checkpoint Stack</h2>
+            <span class="panel-hint">Top = LIFO target</span>
+          </div>
+          <div id="checkpoint-stack" class="checkpoint-stack"></div>
+        </section>
+
+        <section class="glass-panel">
+          <div class="panel-header">
+            <h2>Undo History Stack</h2>
+            <span class="panel-hint">Newest first</span>
+          </div>
+          <div id="history-log" class="history-log"></div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="glass-panel" aria-label="Parent, rank, and size state arrays">
+      <div class="panel-header">
+        <h2>Internal State Vectors (parent[], rank[], size[])</h2>
+        <span class="panel-hint">Exact arrays mutated &amp; restored on rollback</span>
+      </div>
+      <div class="table-wrap">
+        <table class="state-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Cinema Node</th>
+              <th>parent[i]</th>
+              <th>rank[i]</th>
+              <th>size[i]</th>
+              <th>find(i)</th>
+            </tr>
+          </thead>
+          <tbody id="state-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="dsu-footer">
+    <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026. Built for Nexus Spring of Code.</p>
+  </footer>
+
+  <script type="module" src="./union-find-rollback.js"></script>
+</body>
+</html>

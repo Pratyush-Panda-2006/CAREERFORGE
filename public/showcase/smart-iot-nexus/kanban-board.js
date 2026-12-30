@@ -1,97 +1,83 @@
-/**
- * SmartIotNexusKanbanBoard
- * Autonomous client-side Kanban task board for Smart IoT Nexus.
- * Features multi-column workflow stages, HTML5 drag-and-drop mechanics,
- * card elevation drop-shadows, and localStorage board persistence.
- */
+const STORAGE_KEY = 'smart_iot_nexus_kanban_v1';
+const VALID_COLUMNS = ['backlog', 'in-progress', 'testing', 'done'];
+const VALID_PRIORITIES = ['high', 'medium', 'low'];
 
-export const COLUMNS = ['Backlog', 'In Progress', 'Review', 'Done'];
-export const PRIORITIES = ['low', 'medium', 'high', 'critical'];
-const STORAGE_KEY = 'smart_iot_nexus_kanban_tasks';
+const DEFAULT_TASKS = [
+  { id: 'iot-101', title: 'Calibrate MQTT broker keepalive', priority: 'high', column: 'backlog' },
+  { id: 'iot-102', title: 'Flash ESP32 firmware v2.4', priority: 'medium', column: 'in-progress' },
+  { id: 'iot-103', title: 'Verify Zigbee mesh failover', priority: 'high', column: 'testing' },
+  { id: 'iot-104', title: 'Archive stale telemetry topics', priority: 'low', column: 'done' },
+];
 
-const isTask = (task) => (
-  task !== null &&
-  typeof task === 'object' &&
-  typeof task.id === 'string' &&
-  typeof task.title === 'string' &&
-  PRIORITIES.includes(task.priority) &&
-  COLUMNS.includes(task.column)
-);
-
-const browserStorage = () => {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-};
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&')
+    .replaceAll('<', '<')
+    .replaceAll('>', '>')
+    .replaceAll('"', '"')
+    .replaceAll("'", ''');
+}
 
 export class SmartIotNexusKanbanBoard {
-  constructor({ storage = browserStorage(), seed = [] } = {}) {
-    this.storage = storage;
-    const loaded = this.loadBoardState();
-    this.tasks = loaded ?? (seed.length > 0 ? seed.map((t) => ({ ...t })) : this.getDefaultSeed());
-    this.nextId = this.tasks.reduce((max, t) => {
-      const num = Number(t.id.replace('task-', '')) || 0;
-      return Math.max(max, num);
-    }, 0) + 1;
-  }
-
-  getDefaultSeed() {
-    return [
-      { id: 'task-1', title: 'Calibrate LoRaWAN humidity sensor array', priority: 'high', column: 'Backlog' },
-      { id: 'task-2', title: 'Deploy OTA firmware v3.4.2 to Gateway-Alpha', priority: 'medium', column: 'In Progress' },
-      { id: 'task-3', title: 'Verify MQTT broker TLS 1.3 certificate rotation', priority: 'critical', column: 'Review' },
-      { id: 'task-4', title: 'Provision Prometheus edge telemetry exporter', priority: 'low', column: 'Done' }
-    ];
+  constructor(initialTasks = DEFAULT_TASKS) {
+    this.columns = VALID_COLUMNS;
+    this.tasks = this.loadBoardState() || initialTasks.map((t) => ({ ...t }));
   }
 
   loadBoardState() {
+    if (typeof localStorage === 'undefined') return null;
     try {
-      const raw = this.storage?.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.filter(isTask) : null;
+      return Array.isArray(parsed) ? parsed : null;
     } catch {
       return null;
     }
   }
 
-  addTask(title, priority = 'medium') {
-    const name = String(title ?? '').trim();
-    if (!name || !PRIORITIES.includes(priority)) return null;
+  saveBoardState() {
+    const serialized = JSON.stringify(this.tasks);
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(STORAGE_KEY, serialized);
+      } catch {
+        return serialized;
+      }
+    }
+    return serialized;
+  }
+
+  addTask(title, priority = 'medium', column = 'backlog') {
+    const cleanTitle = String(title || '').trim();
+    if (!cleanTitle) throw new Error('Task title cannot be empty.');
+
+    const normalizedPriority = VALID_PRIORITIES.includes(String(priority).toLowerCase())
+      ? String(priority).toLowerCase()
+      : 'medium';
+    const normalizedColumn = VALID_COLUMNS.includes(column) ? column : 'backlog';
 
     const task = {
-      id: `task-${this.nextId++}`,
-      title: name,
-      priority,
-      column: COLUMNS[0]
+      id: `iot-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      title: cleanTitle,
+      priority: normalizedPriority,
+      column: normalizedColumn,
     };
+
     this.tasks.push(task);
     this.saveBoardState();
-    return { ...task };
+    return task;
   }
 
   moveTask(taskId, targetColumn) {
-    const index = this.tasks.findIndex((t) => t.id === taskId);
-    if (index === -1 || !COLUMNS.includes(targetColumn)) return false;
-    if (this.tasks[index].column === targetColumn) return true;
-
-    // Move card to the bottom of the target column
-    const [task] = this.tasks.splice(index, 1);
-    this.tasks.push({ ...task, column: targetColumn });
-    this.saveBoardState();
-    return true;
-  }
-
-  saveBoardState() {
-    try {
-      if (!this.storage) return false;
-      this.storage.setItem(STORAGE_KEY, JSON.stringify(this.tasks));
-      return true;
-    } catch {
-      return false;
+    if (!VALID_COLUMNS.includes(targetColumn)) {
+      throw new Error(`Invalid target column "${targetColumn}".`);
     }
+    const task = this.tasks.find((t) => t.id === taskId);
+    if (!task) return null;
+    task.column = targetColumn;
+    this.saveBoardState();
+    return task;
   }
 
   getTasksByColumn(column) {
@@ -99,156 +85,101 @@ export class SmartIotNexusKanbanBoard {
   }
 }
 
-// Browser DOM controller
 if (typeof document !== 'undefined') {
-  const initBoard = () => {
-    const boardEl = document.getElementById('board');
-    const openBtn = document.getElementById('open');
-    const dialog = document.getElementById('dialog');
-    const titleInput = document.getElementById('title');
-    const prioritySelect = document.getElementById('priority');
-    const savedIndicator = document.getElementById('saved');
+  document.addEventListener('DOMContentLoaded', () => {
+    const boardEl = document.getElementById('kanban-board');
+    const openModalBtn = document.getElementById('open-task-modal-btn');
+    const closeModalBtn = document.getElementById('close-task-modal-btn');
+    const cancelModalBtn = document.getElementById('cancel-task-modal-btn');
+    const modalEl = document.getElementById('task-modal');
+    const formEl = document.getElementById('new-task-form');
+    const titleInput = document.getElementById('task-title-input');
+    const prioritySelect = document.getElementById('task-priority-select');
+    const columnSelect = document.getElementById('task-column-select');
+    const totalCountEl = document.getElementById('total-tasks-badge');
 
-    if (!boardEl) return;
+    if (!boardEl || !modalEl || !formEl) return;
 
     const board = new SmartIotNexusKanbanBoard();
+    let draggedTaskId = null;
 
-    const reportSaved = () => {
-      if (savedIndicator) {
-        const ok = board.saveBoardState();
-        savedIndicator.textContent = ok ? '✓ State saved' : '⚠ In-memory session';
-        setTimeout(() => {
-          if (savedIndicator) savedIndicator.textContent = '';
-        }, 2500);
-      }
-    };
-
-    const move = (id, targetCol) => {
-      if (!board.moveTask(id, targetCol)) return;
-      render();
-      reportSaved();
-    };
-
-    const createCardNode = (task) => {
-      const card = document.createElement('article');
-      card.className = `task-card ${task.priority}`;
-      card.draggable = true;
-      card.dataset.id = task.id;
-
-      const titleNode = document.createElement('h3');
-      titleNode.className = 'task-card-title';
-      titleNode.textContent = task.title;
-
-      const footer = document.createElement('div');
-      footer.className = 'task-card-footer';
-
-      const tag = document.createElement('span');
-      tag.className = 'priority-tag';
-      tag.textContent = task.priority;
-
-      const select = document.createElement('select');
-      select.className = 'column-select';
-      select.ariaLabel = `Column lane for ${task.title}`;
-      COLUMNS.forEach((col) => {
-        const opt = document.createElement('option');
-        opt.value = col;
-        opt.textContent = col;
-        if (col === task.column) opt.selected = true;
-        select.appendChild(opt);
-      });
-
-      select.addEventListener('change', () => {
-        move(task.id, select.value);
-      });
-
-      footer.appendChild(tag);
-      footer.appendChild(select);
-
-      card.appendChild(titleNode);
-      card.appendChild(footer);
-
-      card.addEventListener('dragstart', (e) => {
-        e.dataTransfer.setData('text/plain', task.id);
-        card.style.opacity = '0.5';
-      });
-
-      card.addEventListener('dragend', () => {
-        card.style.opacity = '1';
-      });
-
-      return card;
-    };
+    function toggleModal(show) {
+      modalEl.classList.toggle('is-open', show);
+      if (show) titleInput?.focus();
+    }
 
     function render() {
-      boardEl.innerHTML = '';
+      if (totalCountEl) {
+        totalCountEl.textContent = `${board.tasks.length} Active Tasks`;
+      }
 
-      COLUMNS.forEach((colName) => {
-        const laneTasks = board.getTasksByColumn(colName);
+      board.columns.forEach((colKey) => {
+        const laneBody = boardEl.querySelector(`[data-column-body="${colKey}"]`);
+        const laneCount = boardEl.querySelector(`[data-column-count="${colKey}"]`);
+        if (!laneBody) return;
 
-        const lane = document.createElement('section');
-        lane.className = 'kanban-lane';
-        lane.ariaLabel = colName;
+        const items = board.getTasksByColumn(colKey);
+        if (laneCount) laneCount.textContent = String(items.length);
 
-        const laneTitle = document.createElement('div');
-        laneTitle.className = 'lane-title';
-        laneTitle.innerHTML = `
-          <span>${colName}</span>
-          <span class="lane-count">${laneTasks.length}</span>
-        `;
-        lane.appendChild(laneTitle);
+        laneBody.innerHTML = items
+          .map(
+            (task) => `
+            <article class="task-card" draggable="true" data-task-id="${escapeHtml(task.id)}">
+              <div class="task-card-top">
+                <span class="priority-tag is-${escapeHtml(task.priority)}">${escapeHtml(task.priority)}</span>
+                <span class="task-id">${escapeHtml(task.id.slice(0, 8))}</span>
+              </div>
+              <p class="task-title">${escapeHtml(task.title)}</p>
+            </article>`
+          )
+          .join('');
+      });
 
-        laneTasks.forEach((task) => {
-          lane.appendChild(createCardNode(task));
+      boardEl.querySelectorAll('.task-card').forEach((card) => {
+        card.addEventListener('dragstart', () => {
+          draggedTaskId = card.dataset.taskId;
+          card.classList.add('is-dragging');
         });
-
-        // HTML5 Drag-and-drop mechanics
-        lane.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          lane.classList.add('over');
+        card.addEventListener('dragend', () => {
+          card.classList.remove('is-dragging');
+          draggedTaskId = null;
+          boardEl.querySelectorAll('.kanban-column').forEach((col) => col.classList.remove('is-drag-over'));
         });
-
-        lane.addEventListener('dragleave', (e) => {
-          if (!lane.contains(e.relatedTarget)) {
-            lane.classList.remove('over');
-          }
-        });
-
-        lane.addEventListener('drop', (e) => {
-          e.preventDefault();
-          lane.classList.remove('over');
-          const taskId = e.dataTransfer.getData('text/plain');
-          move(taskId, colName);
-        });
-
-        boardEl.appendChild(lane);
       });
     }
 
-    if (openBtn && dialog) {
-      openBtn.addEventListener('click', () => {
-        dialog.returnValue = '';
-        if (titleInput) titleInput.value = '';
-        if (prioritySelect) prioritySelect.value = 'medium';
-        dialog.showModal();
+    boardEl.querySelectorAll('.kanban-column').forEach((columnEl) => {
+      const colKey = columnEl.dataset.column;
+      columnEl.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        columnEl.classList.add('is-drag-over');
       });
+      columnEl.addEventListener('dragleave', () => {
+        columnEl.classList.remove('is-drag-over');
+      });
+      columnEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        columnEl.classList.remove('is-drag-over');
+        if (!draggedTaskId || !colKey) return;
+        board.moveTask(draggedTaskId, colKey);
+        render();
+      });
+    });
 
-      dialog.addEventListener('close', () => {
-        if (dialog.returnValue === 'add' && titleInput) {
-          const added = board.addTask(titleInput.value, prioritySelect?.value || 'medium');
-          if (added) {
-            render();
-            reportSaved();
-          }
-        }
-      });
-    }
+    openModalBtn?.addEventListener('click', () => toggleModal(true));
+    closeModalBtn?.addEventListener('click', () => toggleModal(false));
+    cancelModalBtn?.addEventListener('click', () => toggleModal(false));
+
+    formEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = titleInput?.value.trim();
+      if (!title) return;
+      board.addTask(title, prioritySelect?.value || 'medium', columnSelect?.value || 'backlog');
+      formEl.reset();
+      toggleModal(false);
+      render();
+    });
 
     render();
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initBoard);
-  } else {
-    initBoard();
-  }
+  });
 }

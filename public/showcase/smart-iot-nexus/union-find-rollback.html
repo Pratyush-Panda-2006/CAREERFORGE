@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS-IOT // Rollback Disjoint Set Union (Union-Find)</title>
+  <link rel="stylesheet" href="./union-find-rollback.css" />
+</head>
+<body>
+  <div id="dsu-app" class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="eyebrow">NEXUS-IOT &middot; LEVEL 3 CORE ENGINE</div>
+        <h1>Disjoint Set Union with Rollback Snapshots</h1>
+        <p class="subtitle">
+          In-memory union-by-rank/size forest without path compression for deterministic
+          <code>O(log n)</code> sensor-cluster rollback.
+        </p>
+      </div>
+      <div class="header-badges">
+        <span id="component-count-badge" class="component-badge" aria-live="polite">12 Components</span>
+        <span class="tier-badge">NO PATH COMPRESSION</span>
+      </div>
+    </header>
+
+    <section class="metrics-strip" aria-label="DSU telemetry summary">
+      <div class="metric-card">
+        <span class="metric-label">Undo History Depth</span>
+        <span id="metric-history" class="metric-value">0</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Current Max Depth</span>
+        <span id="metric-depth" class="metric-value">0</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Log<sub>2</sub>(n) Height Bound</span>
+        <span id="metric-bound" class="metric-value">&le; 3</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Saved Checkpoints</span>
+        <span id="metric-checkpoints" class="metric-value">0</span>
+      </div>
+    </section>
+
+    <section class="control-grid">
+      <div class="panel">
+        <h2 class="panel-title">Union &amp; Query Controls</h2>
+        <div class="controls-row">
+          <label class="field">
+            <span>Node U</span>
+            <select id="node-u" aria-label="Node U"></select>
+          </label>
+          <label class="field">
+            <span>Node V</span>
+            <select id="node-v" aria-label="Node V"></select>
+          </label>
+        </div>
+        <div class="controls-row actions-row">
+          <button id="btn-union" type="button" class="btn btn-primary">Union(U, V)</button>
+          <button id="btn-find" type="button" class="btn btn-secondary">Find(U)</button>
+          <button id="btn-check" type="button" class="btn btn-secondary">Connected?</button>
+        </div>
+        <p id="click-target-hint" class="helper-hint">Next node click sets: Node U</p>
+
+        <hr class="divider" />
+
+        <div class="controls-row">
+          <label class="field field-compact">
+            <span>Sensors (4&ndash;20)</span>
+            <input id="node-count-input" type="number" min="4" max="20" value="12" />
+          </label>
+          <label class="field">
+            <span>Merge Heuristic</span>
+            <select id="strategy-select" aria-label="Merge heuristic">
+              <option value="rank" selected>Union by Rank</option>
+              <option value="size">Union by Size</option>
+            </select>
+          </label>
+          <button id="btn-resize" type="button" class="btn btn-ghost">Rebuild</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Checkpoints &amp; Rollback</h2>
+        <div class="controls-row">
+          <label class="field field-grow">
+            <span>Checkpoint Label</span>
+            <input id="checkpoint-label" type="text" maxlength="32" placeholder="e.g. Pre-Maintenance Snapshot" />
+          </label>
+          <button id="btn-snapshot" type="button" class="btn btn-primary">Save Checkpoint</button>
+        </div>
+        <div class="controls-row actions-row">
+          <button id="btn-rollback" type="button" class="btn btn-warn">Rollback Latest</button>
+          <button id="btn-rollback-zero" type="button" class="btn btn-secondary">Rollback to v0</button>
+          <button id="btn-demo" type="button" class="btn btn-ghost">Load Sample Mesh</button>
+          <button id="btn-reset" type="button" class="btn btn-ghost">Reset Forest</button>
+        </div>
+        <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+          Initializing sensor mesh...
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace-grid">
+      <div class="panel panel-visualizer">
+        <div class="panel-header">
+          <h2 class="panel-title">Forest Tree Visualizer</h2>
+          <div class="legend" aria-label="Visualizer legend">
+            <span class="legend-item"><i class="swatch swatch-root"></i>Root Leader</span>
+            <span class="legend-item"><i class="swatch swatch-edge"></i>Parent Link</span>
+            <span class="legend-item"><i class="swatch swatch-merged"></i>Last Union</span>
+            <span class="legend-item"><i class="swatch swatch-path"></i>Find Path</span>
+          </div>
+        </div>
+        <div class="svg-frame">
+          <svg id="forest-svg" class="forest-svg" role="img" aria-label="Disjoint Set Union forest tree diagram"></svg>
+        </div>
+        <div class="pointer-section">
+          <h3 class="sub-title">Parent-Pointer Table</h3>
+          <div id="pointer-list" class="pointer-list"></div>
+        </div>
+      </div>
+
+      <aside class="sidebar-stack">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Checkpoint Stack</h2>
+            <span class="stack-hint">LIFO</span>
+          </div>
+          <div id="checkpoint-stack" class="checkpoint-stack"></div>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">Operation Telemetry</h2>
+          <ul id="history-log" class="history-log"></ul>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="app-footer">
+      <p>CAREERFORGE &middot; Smart IoT Nexus &middot; Isolated Module (<code>union-find-rollback.*</code>)</p>
+    </footer>
+  </div>
+
+  <script type="module" src="./union-find-rollback.js"></script>
+</body>
+</html>

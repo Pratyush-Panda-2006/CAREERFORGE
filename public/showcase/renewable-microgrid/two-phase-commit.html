@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOLIS-GRID // Two-Phase Commit (2PC) &amp; WAL Recovery Simulator</title>
+  <link rel="stylesheet" href="./two-phase-commit.css" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">⚡</span>
+      <span>SOLIS-GRID</span>
+      <span class="nav-divider">/</span>
+      <span class="nav-sub">2PC Coordinator</span>
+    </div>
+    <div class="nav-actions">
+      <span class="badge nav-badge">DISTRIBUTED 2PC + WAL</span>
+      <a class="nav-link" href="./index.html">Back to Showcase</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge hero-badge">ATOMIC DISPATCH PROTOCOL</div>
+      <h1>Two-Phase Commit (2PC) &amp; WAL Crash Recovery</h1>
+      <p>
+        Coordinate atomic energy dispatch transactions across renewable microgrid shards
+        (Solar PV, Wind Cluster, Battery Storage) with Prepare/Vote, Commit/Abort phases,
+        crash injection, and deterministic Write-Ahead Log (WAL) recovery.
+      </p>
+    </section>
+
+    <section class="metrics-strip" aria-label="Protocol metrics">
+      <div class="metric-card">
+        <span class="metric-label">Active Transaction</span>
+        <span class="metric-val mono" id="metric-tx">—</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Coordinator State</span>
+        <span class="metric-val mono" id="metric-phase">INIT</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">WAL Records</span>
+        <span class="metric-val mono" id="metric-wal">0</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Shard Atomicity</span>
+        <span class="metric-val mono" id="metric-atomicity">IDLE</span>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="controls-heading">
+      <div class="panel-header">
+        <h2 id="controls-heading">Transaction Payload &amp; Phase Controls</h2>
+        <div class="preset-bar" aria-label="Quick scenarios">
+          <span class="muted-label">Scenarios:</span>
+          <button type="button" class="btn-chip" id="preset-commit">Unanimous Commit</button>
+          <button type="button" class="btn-chip" id="preset-abort">Single Abort</button>
+          <button type="button" class="btn-chip" id="preset-timeout">Timeout Abort</button>
+          <button type="button" class="btn-chip" id="preset-crash-recovery">Mid-Commit Crash</button>
+        </div>
+      </div>
+
+      <div class="input-grid">
+        <label class="field">
+          <span>Transaction ID</span>
+          <input id="tx-id" class="mono" type="text" value="grid-tx-1001" placeholder="e.g. grid-tx-1001" />
+        </label>
+        <label class="field field-wide">
+          <span>Dispatch Payload Operations (comma or newline separated)</span>
+          <input id="tx-ops" class="mono" type="text" value="solar-alpha:+15MW, wind-beta:-10MW, bess-gamma:-5MW" placeholder="shard:operation, ..." />
+        </label>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" class="btn btn-primary" id="btn-begin">1. Begin Transaction</button>
+        <button type="button" class="btn btn-accent" id="btn-prepare">2. Run Prepare (Phase 1)</button>
+        <button type="button" class="btn btn-accent" id="btn-decide">3. Commit / Abort (Phase 2)</button>
+        <span class="action-sep" aria-hidden="true"></span>
+        <button type="button" class="btn btn-danger" id="btn-crash">Simulate Coordinator Crash</button>
+        <button type="button" class="btn btn-warn" id="btn-crash-commit">Crash Mid-Commit</button>
+        <button type="button" class="btn btn-secondary" id="btn-recover">Recover from WAL</button>
+        <button type="button" class="btn btn-ghost" id="btn-reset">Reset</button>
+      </div>
+
+      <div id="status-banner" class="status-banner tone-neutral" role="status" aria-live="polite">
+        Ready. Configure shard votes, then click Begin Transaction.
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="topology-heading">
+      <div class="panel-header">
+        <h2 id="topology-heading">Coordinator &amp; Participant Shard Topology</h2>
+        <div class="legend" aria-label="State legend">
+          <span class="legend-item"><span class="dot dot-init"></span>Init</span>
+          <span class="legend-item"><span class="dot dot-prepared"></span>Prepared</span>
+          <span class="legend-item"><span class="dot dot-committed"></span>Committed</span>
+          <span class="legend-item"><span class="dot dot-aborted"></span>Aborted</span>
+          <span class="legend-item"><span class="dot dot-timeout"></span>Timeout</span>
+        </div>
+      </div>
+
+      <div class="topology-grid">
+        <div class="coordinator-column">
+          <article id="coord-card" class="state-card coordinator-card is-init">
+            <div class="card-header">
+              <div>
+                <h3>2PC Coordinator</h3>
+                <div class="shard-id mono">solis-coordinator-01</div>
+              </div>
+              <span id="coord-state" class="badge state-init">INIT</span>
+            </div>
+            <dl class="coord-kv">
+              <div>
+                <dt>Transaction</dt>
+                <dd id="coord-tx" class="mono">None</dd>
+              </div>
+              <div>
+                <dt>Durable Decision</dt>
+                <dd id="coord-decision" class="mono">Undecided</dd>
+              </div>
+            </dl>
+          </article>
+
+          <div id="arrow-wal" class="phase-arrow-box wal-connector" aria-hidden="true">
+            <span class="arrow-glyph">↕</span>
+            <span id="arrow-wal-label" class="arrow-label mono">WAL STANDBY</span>
+          </div>
+        </div>
+
+        <div class="arrows-column" aria-hidden="true">
+          <div id="arrow-phase-1" class="phase-arrow-box">
+            <span class="arrow-step mono">PHASE 1</span>
+            <span class="arrow-glyph">⇄</span>
+            <span id="arrow-phase-1-label" class="arrow-label mono">PREPARE → / ← VOTE</span>
+          </div>
+          <div id="arrow-phase-2" class="phase-arrow-box">
+            <span class="arrow-step mono">PHASE 2</span>
+            <span class="arrow-glyph">⇄</span>
+            <span id="arrow-phase-2-label" class="arrow-label mono">COMMIT / ABORT →</span>
+          </div>
+        </div>
+
+        <div id="shards" class="shards-column" aria-label="Participant shards"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="wal-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="wal-heading">Write-Ahead Log (WAL) Timeline</h2>
+          <p class="panel-sub">
+            Append-only durable log. On crash recovery: <strong>COMMIT</strong> present → redo/roll forward;
+            no <strong>COMMIT</strong> record → presumed abort.
+          </p>
+        </div>
+        <span id="wal-count" class="badge state-init mono">0 entries</span>
+      </div>
+      <ol id="wal-list" class="wal-timeline"></ol>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>SOLIS-GRID Isolated Showcase Module · Two-Phase Commit (2PC) &amp; WAL Recovery Simulator</p>
+  </footer>
+
+  <script type="module" src="./two-phase-commit.js"></script>
+</body>
+</html>

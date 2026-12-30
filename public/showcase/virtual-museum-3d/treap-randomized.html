@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Museum 3D — Randomized Treap Balanced Index</title>
+  <link rel="stylesheet" href="./treap-randomized.css" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">&#9670;</span>
+      <span>LOUVRE-VIRTUAL</span>
+      <span class="brand-sep" aria-hidden="true">/</span>
+      <span class="brand-sub">Randomized Treap Index</span>
+    </div>
+    <div class="nav-actions">
+      <span class="tier-badge">Level 3 · BST + Heap</span>
+      <div class="mode-toggle" role="group" aria-label="Heap priority ordering">
+        <button id="mode-max-btn" class="mode-btn is-active" type="button" aria-pressed="true">Max-Heap</button>
+        <button id="mode-min-btn" class="mode-btn" type="button" aria-pressed="false">Min-Heap</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="pill-tag">ISOLATED CORE ENGINE · O(log n) EXPECTED</div>
+      <h1>Curated Artifact Randomized Treap</h1>
+      <p>
+        In-memory BST + priority-heap balanced index for Virtual Museum 3D artifacts.
+        Explore <strong>insert</strong>, <strong>erase</strong>, <strong>split</strong>,
+        <strong>merge</strong>, and <strong>k-th order statistic</strong> queries with live
+        subtree-size tracking and split-boundary visualization.
+      </p>
+    </section>
+
+    <section class="metrics-grid" aria-label="Treap index telemetry">
+      <article class="metric-card">
+        <span class="metric-label">Indexed Artifacts (n)</span>
+        <strong id="metric-size" class="metric-value">0</strong>
+        <span id="metric-size-note" class="metric-note">Active BST nodes</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Tree Height</span>
+        <strong id="metric-height" class="metric-value">0</strong>
+        <span id="metric-height-note" class="metric-note">Optimal: 0</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Root Key · Priority</span>
+        <strong id="metric-root" class="metric-value">—</strong>
+        <span id="metric-root-note" class="metric-note">Heap apex</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Invariant Health</span>
+        <strong id="metric-invariant" class="metric-value is-valid">VALID</strong>
+        <span id="metric-invariant-note" class="metric-note">BST · Heap · Size</span>
+      </article>
+    </section>
+
+    <section class="controls-grid" aria-label="Treap operations">
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Insert / Update Artifact</h2>
+          <span class="op-tag">insert(key, priority)</span>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="insert-key">Catalog Key</label>
+            <input id="insert-key" type="number" step="any" placeholder="e.g. 540" />
+          </div>
+          <div class="field">
+            <label for="insert-priority">Priority <span class="hint">(blank = random)</span></label>
+            <input id="insert-priority" type="number" step="any" placeholder="0–99" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field field-grow">
+            <label for="insert-label">Artifact Label <span class="hint">(optional)</span></label>
+            <input id="insert-label" type="text" maxlength="32" placeholder="e.g. Bronze Astrolabe" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="insert-btn" class="btn btn-primary" type="button">Insert / Update</button>
+          <button id="insert-random-btn" class="btn btn-ghost" type="button">Add Random Artifact</button>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Erase &amp; k-th Order Query</h2>
+          <span class="op-tag">erase · kthElement</span>
+        </div>
+        <div class="field-row">
+          <div class="field field-grow">
+            <label for="erase-key">Erase Catalog Key</label>
+            <input id="erase-key" type="number" step="any" placeholder="e.g. 420" />
+          </div>
+          <button id="erase-btn" class="btn btn-danger align-end" type="button">Erase Key</button>
+        </div>
+        <div class="divider"></div>
+        <div class="field-row">
+          <div class="field field-grow">
+            <label for="kth-input">k-th Smallest <span class="hint">(1-indexed)</span></label>
+            <input id="kth-input" type="number" step="1" min="1" placeholder="e.g. 3" />
+          </div>
+          <button id="kth-btn" class="btn btn-secondary align-end" type="button">Find k-th</button>
+        </div>
+      </article>
+
+      <article class="panel panel-wide">
+        <div class="panel-head">
+          <h2>Split Boundary &amp; Merge Roundtrip</h2>
+          <span class="op-tag">split(T) · merge(L, R)</span>
+        </div>
+        <div class="split-controls">
+          <div class="field split-threshold-field">
+            <label for="split-threshold">Split Threshold Key (T)</label>
+            <input id="split-threshold" type="number" step="any" value="500" placeholder="e.g. 500" />
+          </div>
+          <div class="btn-row">
+            <button id="split-preview-btn" class="btn btn-cyan" type="button">Highlight Split</button>
+            <button id="split-roundtrip-btn" class="btn btn-primary" type="button">Split → Merge Roundtrip</button>
+            <button id="split-clear-btn" class="btn btn-ghost" type="button">Clear Split</button>
+          </div>
+        </div>
+        <div class="dataset-bar">
+          <span class="dataset-label">Quick Actions:</span>
+          <button id="preset-btn" class="btn btn-chip" type="button">Load Museum Preset</button>
+          <button id="shuffle-btn" class="btn btn-chip" type="button">Re-randomize Priorities</button>
+          <button id="clear-all-btn" class="btn btn-chip btn-chip-danger" type="button">Clear Index</button>
+        </div>
+      </article>
+    </section>
+
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+      Ready. Loaded curated Virtual Museum 3D artifact index.
+    </div>
+
+    <section class="panel viz-panel" aria-label="Balanced treap tree visualization">
+      <div class="viz-header">
+        <div>
+          <h2>Balanced Treap Tree Visualizer</h2>
+          <p class="viz-subtitle">
+            Each node displays its <strong>BST key</strong>, <strong>heap priority</strong> badge, and
+            <strong>subtree size pill</strong>. Edges flow top-down from higher priority (Max-Heap) or
+            lower priority (Min-Heap).
+          </p>
+        </div>
+        <div class="legend" aria-label="Node legend">
+          <span class="legend-item"><span class="swatch swatch-key"></span>BST Key</span>
+          <span class="legend-item"><span class="swatch swatch-priority"></span>Heap Priority</span>
+          <span class="legend-item"><span class="swatch swatch-size"></span>Subtree Size</span>
+          <span class="legend-item"><span class="swatch swatch-left"></span>Left (k ≤ T)</span>
+          <span class="legend-item"><span class="swatch swatch-right"></span>Right (k &gt; T)</span>
+          <span class="legend-item"><span class="swatch swatch-kth"></span>k-th Match</span>
+        </div>
+      </div>
+
+      <div id="main-tree-scroll" class="tree-scroll">
+        <div id="main-tree-empty" class="empty-state" hidden>
+          The treap is empty. Insert an artifact or click <strong>Load Museum Preset</strong>.
+        </div>
+        <svg id="main-tree-svg" class="tree-svg" role="img" aria-label="Randomized treap diagram"></svg>
+      </div>
+    </section>
+
+    <section id="split-preview-section" class="split-preview-grid" hidden aria-label="Split partition preview">
+      <article class="panel partition-card partition-left">
+        <div class="panel-head">
+          <h3>Left Partition <span id="split-left-rule" class="rule-pill rule-left">k ≤ T</span></h3>
+          <span id="split-left-meta" class="meta-pill">0 nodes · h=0</span>
+        </div>
+        <div class="mini-tree-scroll">
+          <svg id="split-left-svg" class="tree-svg mini-svg" role="img" aria-label="Left split partition treap"></svg>
+        </div>
+        <div id="split-left-keys" class="key-chips"></div>
+      </article>
+
+      <article class="panel partition-card partition-right">
+        <div class="panel-head">
+          <h3>Right Partition <span id="split-right-rule" class="rule-pill rule-right">k &gt; T</span></h3>
+          <span id="split-right-meta" class="meta-pill">0 nodes · h=0</span>
+        </div>
+        <div class="mini-tree-scroll">
+          <svg id="split-right-svg" class="tree-svg mini-svg" role="img" aria-label="Right split partition treap"></svg>
+        </div>
+        <div id="split-right-keys" class="key-chips"></div>
+      </article>
+    </section>
+
+    <section class="details-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Sorted In-Order Index</h2>
+          <span id="inorder-meta" class="op-tag">0 entries</span>
+        </div>
+        <div class="table-wrap">
+          <table class="index-table">
+            <thead>
+              <tr>
+                <th>Rank (k)</th>
+                <th>Key</th>
+                <th>Priority</th>
+                <th>Size</th>
+                <th>Artifact</th>
+                <th>Partition</th>
+              </tr>
+            </thead>
+            <tbody id="inorder-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Operation Log</h2>
+          <span class="op-tag">Latest 8 events</span>
+        </div>
+        <ol id="op-log" class="op-log"></ol>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    CAREERFORGE Open-Source Isolated Showcase &copy; 2026 · Virtual Museum 3D Randomized Treap (#8012)
+  </footer>
+
+  <script type="module" src="./treap-randomized.js"></script>
+</body>
+</html>

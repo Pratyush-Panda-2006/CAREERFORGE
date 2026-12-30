@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quantum Forge — Rollback Disjoint Set Union (DSU)</title>
+  <link rel="stylesheet" href="./union-find-rollback.css" />
+</head>
+<body>
+  <main class="dsu-shell">
+    <header class="dsu-header">
+      <div class="header-copy">
+        <span class="eyebrow">Quantum Forge · Level 3 Core Engine</span>
+        <h1>Disjoint Set Union with Rollback Snapshots</h1>
+        <p>
+          Track qubit entanglement clusters with union-by-rank and no path compression,
+          capture checkpoint snapshots, and revert speculative unions via the LIFO undo stack.
+        </p>
+      </div>
+      <div class="metrics-strip" aria-live="polite">
+        <div class="component-badge">
+          <span class="metric-label">Components</span>
+          <span id="component-count" class="metric-value">10</span>
+        </div>
+        <div class="stat-pill">
+          <span class="metric-label">Depth / Bound</span>
+          <span id="max-depth" class="metric-value">0 / 3</span>
+        </div>
+        <div class="stat-pill">
+          <span class="metric-label">Undo Ops</span>
+          <span id="history-count" class="metric-value">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="metric-label">Checkpoints</span>
+          <span id="checkpoint-count" class="metric-value">0</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="controls-grid" aria-label="DSU Controls">
+      <div class="panel control-card">
+        <h2>union(u, v)</h2>
+        <div class="field-pair">
+          <div class="field">
+            <label for="node-u">Node u</label>
+            <select id="node-u"></select>
+          </div>
+          <div class="field">
+            <label for="node-v">Node v</label>
+            <select id="node-v"></select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="union-btn" type="button" class="btn btn-primary">Merge Components</button>
+          <div class="field field-compact">
+            <label for="register-size">Nodes</label>
+            <select id="register-size">
+              <option value="6">6</option>
+              <option value="8">8</option>
+              <option value="10" selected>10</option>
+              <option value="12">12</option>
+              <option value="16">16</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel control-card">
+        <h2>find(x)</h2>
+        <div class="field">
+          <label for="find-node">Target Node</label>
+          <select id="find-node"></select>
+        </div>
+        <p class="helper-text">Click any node in the forest or trace here to highlight its parent-pointer chain.</p>
+        <button id="find-btn" type="button" class="btn btn-cyan">Trace Root Leader</button>
+      </div>
+
+      <div class="panel control-card">
+        <h2>Checkpoints &amp; Rollback</h2>
+        <div class="field">
+          <label for="checkpoint-label">Snapshot Label (optional)</label>
+          <input id="checkpoint-label" type="text" maxlength="32" placeholder="e.g. Before Bell Layer" />
+        </div>
+        <div class="btn-row">
+          <button id="snapshot-btn" type="button" class="btn btn-accent">Create Checkpoint</button>
+          <button id="rollback-btn" type="button" class="btn btn-warn" disabled>Rollback Latest</button>
+          <button id="reset-btn" type="button" class="btn btn-ghost">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+      Ready.
+    </div>
+
+    <section class="workspace-grid">
+      <div class="main-column">
+        <section class="panel forest-panel">
+          <div class="panel-head">
+            <h2>Forest Tree Visualizer</h2>
+            <div class="legend" aria-label="Legend">
+              <span class="legend-item"><span class="swatch swatch-root"></span>Root leader</span>
+              <span class="legend-item"><span class="swatch swatch-link"></span>Parent pointer</span>
+              <span class="legend-item"><span class="swatch swatch-trace"></span>Traced path</span>
+              <span class="legend-item"><span class="swatch swatch-merged"></span>Last merge</span>
+            </div>
+          </div>
+          <div id="forest-visualizer" class="forest-canvas"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Parent, Rank &amp; Size Table</h2>
+            <span class="panel-hint">Exact in-memory DSU arrays (no path compression)</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Node</th>
+                  <th>parent[i]</th>
+                  <th>rank[i]</th>
+                  <th>size[i]</th>
+                  <th>Root Leader</th>
+                </tr>
+              </thead>
+              <tbody id="parent-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <aside class="side-column">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Checkpoint Stack</h2>
+            <span class="panel-hint">LIFO snapshots</span>
+          </div>
+          <div id="checkpoint-stack" class="checkpoint-stack"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Rollback History Stack</h2>
+            <span class="panel-hint">Top = next undone op</span>
+          </div>
+          <ul id="history-list" class="history-list"></ul>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module" src="./union-find-rollback.js"></script>
+</body>
+</html>

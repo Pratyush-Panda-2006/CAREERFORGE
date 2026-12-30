@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agritech Precision Farming — Two-Phase Commit Simulator</title>
+    <link rel="stylesheet" href="./two-phase-commit.css" />
+</head>
+
+<body>
+    <main class="tpc-shell">
+        <header class="hero-header">
+            <div class="hero-copy">
+                <span class="eyebrow">Agritech Precision Farming · Distributed Consensus</span>
+                <h1>Two-Phase Commit (2PC)</h1>
+                <p class="subtitle">Coordinate atomic field-irrigation transactions across shards, simulate shard aborts
+                    or timeouts, crash the coordinator, and replay the Write-Ahead Log (WAL).</p>
+            </div>
+        </header>
+
+        <section class="card tx-card" aria-label="Transaction Controls">
+            <div class="tx-fields">
+                <label class="form-field">
+                    <span>Transaction ID</span>
+                    <input id="tx-id-input" type="text" value="tx-field-402" spellcheck="false" />
+                </label>
+                <label class="form-field is-wide">
+                    <span>Transaction Payload (JSON)</span>
+                    <input id="tx-payload-input" type="text" value='{"zone":"North-4","valve":"OPEN","liters":450}'
+                        spellcheck="false" />
+                </label>
+            </div>
+
+            <div class="phase-actions">
+                <button id="begin-btn" type="button" class="btn is-primary">1. Begin Tx</button>
+                <button id="prepare-btn" type="button" class="btn is-prepare" disabled>2. Run Prepare</button>
+                <button id="decide-btn" type="button" class="btn is-commit" disabled>3. Commit / Abort</button>
+                <button id="crash-btn" type="button" class="btn is-danger">Crash Coordinator</button>
+                <button id="recover-btn" type="button" class="btn is-recover" disabled>Recover from WAL</button>
+            </div>
+
+            <p id="status-line" class="status-line">Click Begin Tx to start a distributed transaction.</p>
+        </section>
+
+        <section class="topology-band" aria-label="Coordinator and Phase Transitions">
+            <article id="coordinator-card" class="coordinator-card" data-state="init">
+                <div>
+                    <span class="card-kicker">Transaction Coordinator</span>
+                    <h2>Central Field Controller</h2>
+                </div>
+                <span id="coordinator-state" class="state-pill" data-state="init">INIT</span>
+            </article>
+
+            <div class="phase-arrows" aria-hidden="true">
+                <div id="arrow-phase-1" class="phase-arrow">
+                    <span class="arrow-label">Phase 1 · PREPARE</span>
+                    <span class="arrow-line"></span>
+                    <span class="arrow-tip">→</span>
+                </div>
+                <div id="arrow-phase-2" class="phase-arrow">
+                    <span class="arrow-label">Phase 2 · COMMIT / ABORT</span>
+                    <span class="arrow-line"></span>
+                    <span class="arrow-tip">→</span>
+                </div>
+            </div>
+
+            <div id="participants-grid" class="participants-grid" aria-label="Participant Shards"></div>
+        </section>
+
+        <section class="card wal-card" aria-label="Write-Ahead Log Timeline">
+            <div class="section-head">
+                <h2>Write-Ahead Log (WAL) Timeline</h2>
+                <span class="wal-tag">Durable Record Stream</span>
+            </div>
+            <ol id="wal-timeline" class="wal-timeline"></ol>
+        </section>
+    </main>
+
+    <script type="module" src="./two-phase-commit.js"></script>
+</body>
+
+</html>

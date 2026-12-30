@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YIELD MATRIX — KMP &amp; Z-Algorithm Linear Pattern Matcher</title>
+  <link rel="stylesheet" href="./kmp-z-matcher.css" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">⚡</span>
+      <span>YIELD MATRIX</span>
+    </div>
+    <span class="nav-badge">KMP · Z-ALGORITHM · O(n + m)</span>
+  </header>
+
+  <main id="kmp-z-app" class="matcher-app">
+    <section class="hero-bar">
+      <div class="hero-copy">
+        <span class="domain-tag">DeFi Yield Matrix Core Engine</span>
+        <h1>KMP &amp; Z-Algorithm Linear Pattern Matcher</h1>
+        <p>
+          Compare Knuth-Morris-Pratt (LPS prefix table) and Z-Algorithm (Z-box array) side by side
+          on exact O(n + m) string matching, overlapping liquidity signal detection, and character
+          comparison efficiency.
+        </p>
+      </div>
+
+      <div class="telemetry-strip" aria-label="Algorithm comparison telemetry">
+        <div class="kpi-card kpi-accent" aria-live="polite">
+          <span class="kpi-label">Matches Found</span>
+          <strong id="match-count" class="kpi-value">0</strong>
+          <span id="parity-badge" class="parity-pill">PARITY OK</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">KMP Comparisons</span>
+          <strong id="kmp-cmp-total" class="kpi-value">0</strong>
+          <span id="kmp-cmp-breakdown" class="kpi-sub">LPS: 0 · Scan: 0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Z-Algo Comparisons</span>
+          <strong id="z-cmp-total" class="kpi-value">0</strong>
+          <span id="z-cmp-breakdown" class="kpi-sub">Z-boxes: 0 · Reused: 0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Naive Worst Case</span>
+          <strong id="naive-cmp-bound" class="kpi-value">0</strong>
+          <span id="efficiency-delta" class="kpi-sub">Equal comparisons</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="controls-card" aria-label="Pattern matching inputs">
+      <div class="inputs-grid">
+        <div class="field-group">
+          <label for="text-input">Target Text Stream (T)</label>
+          <input
+            id="text-input"
+            type="text"
+            value="ababaababa"
+            placeholder="e.g. APYYAPYYAPXYAPYYAPY"
+            spellcheck="false"
+            autocomplete="off"
+          />
+        </div>
+        <div class="field-group field-pattern">
+          <label for="pattern-input">Pattern Signature (P)</label>
+          <input
+            id="pattern-input"
+            type="text"
+            value="aba"
+            placeholder="e.g. APYYAPY"
+            spellcheck="false"
+            autocomplete="off"
+          />
+        </div>
+        <button id="run-btn" type="button" class="btn-primary">Run Matcher</button>
+      </div>
+
+      <div id="preset-row" class="preset-row" aria-label="Sample inputs">
+        <span class="preset-label">Presets:</span>
+        <button type="button" class="preset-chip" data-preset="overlapping">Overlapping Signal</button>
+        <button type="button" class="preset-chip" data-preset="defi">Yield Pulse</button>
+        <button type="button" class="preset-chip" data-preset="worstCase">Worst-Case Naive</button>
+        <button type="button" class="preset-chip" data-preset="lpsClassic">LPS Prefix Test</button>
+        <button type="button" class="preset-chip" data-preset="sentinel">Sentinel Safe ($)</button>
+        <button type="button" class="preset-chip" data-preset="noMatch">No Match</button>
+      </div>
+
+      <p id="status-banner" class="status-banner" role="status" aria-live="polite">
+        Ready.
+      </p>
+    </section>
+
+    <section class="matches-card" aria-label="Highlighted match positions">
+      <div class="section-head">
+        <h2>Highlighted Match Positions</h2>
+        <div class="legend-inline">
+          <span class="legend-dot is-match"></span><span>Single match</span>
+          <span class="legend-dot is-overlap"></span><span>Overlapping match</span>
+        </div>
+      </div>
+
+      <div id="match-text-ribbon" class="ribbon-scroll" aria-label="Text character ribbon"></div>
+
+      <div class="parity-row">
+        <div class="badge-group">
+          <span class="group-label">KMP Indices</span>
+          <div id="kmp-match-badges" class="badge-list"></div>
+        </div>
+        <div class="badge-group">
+          <span class="group-label">Z-Algorithm Indices</span>
+          <div id="z-match-badges" class="badge-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="playback-card" aria-label="Comparison step playback controls">
+      <div class="playback-buttons">
+        <button id="btn-reset" type="button" class="btn-ghost" title="Reset to step 0">Reset</button>
+        <button id="btn-prev" type="button" class="btn-ghost" title="Previous step">Prev</button>
+        <button id="btn-play" type="button" class="btn-accent" aria-pressed="false">Play</button>
+        <button id="btn-next" type="button" class="btn-ghost" title="Next step">Next</button>
+        <button id="btn-end" type="button" class="btn-ghost" title="Jump to final step">End</button>
+      </div>
+      <div class="scrubber-wrap">
+        <label for="step-scrubber" class="sr-only">Step scrubber</label>
+        <input id="step-scrubber" type="range" min="0" max="0" value="0" />
+      </div>
+      <div class="playback-meta">
+        <select id="speed-select" aria-label="Playback speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+        <span id="step-readout" class="step-readout">Step 0 / 0</span>
+      </div>
+    </section>
+
+    <section class="dual-panels" aria-label="Side-by-side KMP and Z-Algorithm visualizers">
+      <article class="algo-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Knuth-Morris-Pratt (KMP)</h2>
+            <p class="panel-subtitle">LPS Prefix-Suffix Table &amp; Zero-Backtrack Scan</p>
+          </div>
+          <span class="complexity-pill">O(n + m)</span>
+        </div>
+
+        <div class="step-callout">
+          <div id="kmp-step-meta" class="step-meta">0 / 0 steps</div>
+          <div id="kmp-step-detail" class="step-detail">Ready.</div>
+        </div>
+
+        <div class="sub-block">
+          <h3>LPS Table (Index · Char · Value)</h3>
+          <div id="kmp-lps-table" class="table-scroll"></div>
+        </div>
+
+        <div class="sub-block">
+          <h3>Active Text / Pattern Alignment</h3>
+          <div id="kmp-alignment-view" class="table-scroll"></div>
+        </div>
+
+        <div class="sub-block">
+          <h3>Comparison Step Trace</h3>
+          <div id="kmp-trace-list" class="trace-list" role="region" aria-label="KMP step trace"></div>
+        </div>
+      </article>
+
+      <article class="algo-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Z-Algorithm</h2>
+            <p class="panel-subtitle">Concatenated P + sep + T &amp; Z-Box Window Reuse</p>
+          </div>
+          <span class="complexity-pill">O(n + m)</span>
+        </div>
+
+        <div class="step-callout">
+          <div id="z-step-meta" class="step-meta">0 / 0 steps</div>
+          <div id="z-step-detail" class="step-detail">Ready.</div>
+        </div>
+
+        <div class="sub-block">
+          <h3>Z-Array &amp; Z-Box Range Brackets</h3>
+          <div class="z-scroll-inner">
+            <div class="z-scroll-content">
+              <div id="z-array-table"></div>
+              <div id="z-boxes-track" class="zbox-track" aria-label="Z-box range brackets"></div>
+            </div>
+          </div>
+          <div id="z-boxes-legend" class="zbox-legend"></div>
+        </div>
+
+        <div class="sub-block">
+          <h3>Comparison Step Trace</h3>
+          <div id="z-trace-list" class="trace-list" role="region" aria-label="Z-Algorithm step trace"></div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="matcher-footer">
+    <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 · DeFi Yield Matrix Linear Pattern Matcher.</p>
+  </footer>
+
+  <script type="module" src="./kmp-z-matcher.js"></script>
+</body>
+</html>

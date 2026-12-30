@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crypto Exchange Pro — Rollback Disjoint Set Union (DSU)</title>
+  <link rel="stylesheet" href="./union-find-rollback.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero-header">
+      <div class="hero-title-group">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          <span>CRYPTO EXCHANGE PRO · LEVEL 3 CORE ENGINE</span>
+        </div>
+        <h1>Rollback Disjoint Set Union (Union-Find)</h1>
+        <p class="hero-subtitle">
+          Settlement &amp; wallet-cluster connectivity tracker with union-by-rank/size,
+          non-compressed <code>find(x)</code> traversal, O(1) checkpoints, and exact O(log n) rollback snapshots.
+        </p>
+      </div>
+      <div class="hero-badges">
+        <div class="component-badge" aria-live="polite">
+          <span class="component-badge-label">Components</span>
+          <strong id="component-count-badge" class="component-badge-value">8</strong>
+        </div>
+        <span id="strategy-badge" class="meta-badge">Union by Rank</span>
+      </div>
+    </header>
+
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite" data-tone="info">
+      Initializing wallet-cluster forest…
+    </div>
+
+    <section class="metrics-grid" aria-label="DSU Engine Telemetry">
+      <div class="metric-card">
+        <span class="metric-label">Active Components</span>
+        <strong id="metric-components" class="metric-value metric-value--accent">8</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Total Nodes</span>
+        <strong id="metric-nodes" class="metric-value">8</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Saved Checkpoints</span>
+        <strong id="metric-checkpoints" class="metric-value metric-value--amber">0</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Undo Stack Depth</span>
+        <strong id="metric-history" class="metric-value">0</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Max Tree Depth</span>
+        <strong id="metric-max-depth" class="metric-value metric-value--emerald">0</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">⌊log₂ n⌋ Bound</span>
+        <strong id="metric-height-bound" class="metric-value">≤ 3</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Redundant Unions</span>
+        <strong id="metric-redundant" class="metric-value">0</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Rollbacks Executed</span>
+        <strong id="metric-rollbacks" class="metric-value metric-value--rose">0</strong>
+      </div>
+    </section>
+
+    <section class="panel controls-panel" aria-labelledby="controls-heading">
+      <div class="panel-head">
+        <h2 id="controls-heading">Operations &amp; Snapshot Controls</h2>
+        <div class="preset-bar">
+          <button id="preset-clearing-btn" type="button" class="btn btn-chip">DEX Clearing Clusters</button>
+          <button id="preset-balanced-btn" type="button" class="btn btn-chip">Balanced O(log n) Tree</button>
+          <button id="preset-rollback-btn" type="button" class="btn btn-chip">Multi-Step Rollback Demo</button>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-cluster">
+          <span class="cluster-label">Union / Find Operations</span>
+          <div class="inline-controls">
+            <label class="field">
+              <span>Node u</span>
+              <select id="node-u-select"></select>
+            </label>
+            <label class="field">
+              <span>Node v</span>
+              <select id="node-v-select"></select>
+            </label>
+            <button id="union-btn" type="button" class="btn btn-primary">Union(u, v)</button>
+            <button id="find-btn" type="button" class="btn btn-secondary">Find(u) Trace</button>
+          </div>
+        </div>
+
+        <div class="control-cluster">
+          <span class="cluster-label">Checkpoints &amp; Rollback</span>
+          <div class="inline-controls">
+            <label class="field field-grow">
+              <span>Checkpoint Label</span>
+              <input id="checkpoint-label-input" type="text" maxlength="28" placeholder="e.g. Pre-Settlement" />
+            </label>
+            <button id="checkpoint-btn" type="button" class="btn btn-amber">Save Checkpoint</button>
+            <button id="rollback-btn" type="button" class="btn btn-rollback">Rollback</button>
+            <button id="undo-step-btn" type="button" class="btn btn-ghost">Undo 1</button>
+          </div>
+        </div>
+
+        <div class="control-cluster">
+          <span class="cluster-label">Forest Configuration</span>
+          <div class="inline-controls">
+            <label class="field">
+              <span>Heuristic</span>
+              <select id="strategy-select">
+                <option value="rank" selected>Union by Rank</option>
+                <option value="size">Union by Size</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Nodes</span>
+              <select id="size-select">
+                <option value="6">6</option>
+                <option value="8" selected>8</option>
+                <option value="10">10</option>
+                <option value="12">12</option>
+                <option value="16">16</option>
+              </select>
+            </label>
+            <button id="reset-btn" type="button" class="btn btn-ghost">Reset Forest</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main class="workspace-grid">
+      <section class="panel forest-panel" aria-labelledby="forest-heading">
+        <div class="panel-head">
+          <div>
+            <h2 id="forest-heading">Disjoint-Set Forest Visualizer</h2>
+            <p class="panel-note">Arrows point from child → parent. Click any two nodes to pick <code>u</code> and <code>v</code>.</p>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch swatch--root"></i>Root Leader</span>
+            <span class="legend-item"><i class="swatch swatch--u"></i>Selected u</span>
+            <span class="legend-item"><i class="swatch swatch--v"></i>Selected v</span>
+            <span class="legend-item"><i class="swatch swatch--trace"></i>Find Path</span>
+            <span class="legend-item"><i class="swatch swatch--merged"></i>Last Merge</span>
+          </div>
+        </div>
+
+        <div class="forest-canvas-wrap">
+          <svg id="forest-svg" role="img" aria-label="Interactive disjoint set forest tree visualizer"></svg>
+          <p id="forest-empty" class="empty-hint" hidden>Forest is empty (0 nodes).</p>
+        </div>
+
+        <div class="trace-bar">
+          <span class="trace-label">Path Trace</span>
+          <code id="path-trace-readout">Run Find(u) to trace parent pointers (no path compression).</code>
+        </div>
+      </section>
+
+      <aside class="panel stack-panel" aria-labelledby="checkpoints-heading">
+        <div class="panel-head">
+          <div>
+            <h2 id="checkpoints-heading">Checkpoint Stack</h2>
+            <p class="panel-note">O(1) stack-depth markers — no full array clones.</p>
+          </div>
+        </div>
+        <div id="checkpoint-stack" class="checkpoint-stack"></div>
+      </aside>
+    </main>
+
+    <section class="details-grid">
+      <section class="panel" aria-labelledby="components-heading">
+        <div class="panel-head">
+          <h2 id="components-heading">Connected Components</h2>
+          <span class="panel-note">Grouped by root leader</span>
+        </div>
+        <div id="component-list" class="component-list"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="undo-heading">
+        <div class="panel-head">
+          <h2 id="undo-heading">Inverse Mutation Undo Stack</h2>
+          <span class="panel-note">Top entry pops first on rollback</span>
+        </div>
+        <div id="undo-stack-list" class="undo-stack-list"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="log-heading">
+        <div class="panel-head">
+          <h2 id="log-heading">Engine Activity Log</h2>
+          <span class="panel-note">Latest operations</span>
+        </div>
+        <ul id="activity-log" class="activity-log"></ul>
+      </section>
+    </section>
+  </div>
+
+  <script type="module" src="./union-find-rollback.js"></script>
+</body>
+</html>

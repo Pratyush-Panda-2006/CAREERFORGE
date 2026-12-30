@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Randomized Treap Spatial Index — METASPACE // VR Metaverse Hub</title>
+  <link rel="stylesheet" href="treap-randomized.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="nav-left">
+      <a class="brand" href="index.html" aria-label="Back to VR Metaverse Hub">
+        <span class="brand-mark" aria-hidden="true">⚡</span>
+        <span>METASPACE</span>
+      </a>
+      <span class="nav-divider" aria-hidden="true">/</span>
+      <span class="nav-crumb">Randomized Treap</span>
+    </div>
+    <div class="nav-badges">
+      <span class="badge">BST + HEAP</span>
+      <span class="badge badge-cyan">O(log n) EXPECTED</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">VR Metaverse Hub · Core Spatial Index Engine</p>
+      <h1>Randomized Treap <span class="hero-accent">Split &amp; Merge</span> Visualizer</h1>
+      <p class="hero-sub">
+        In-memory balanced index pairing <strong>BST shard keys</strong> with <strong>randomized heap priorities</strong>
+        for expected logarithmic <code>insert</code>, <code>erase</code>, <code>split</code>, <code>merge</code>, and
+        1-indexed <code>k-th</code> order-statistic queries.
+      </p>
+    </section>
+
+    <section class="telemetry-grid" aria-label="Treap telemetry">
+      <div class="metric-card">
+        <span class="metric-label">Indexed Shards</span>
+        <span class="metric-val" id="stat-size">0</span>
+        <span class="metric-sub">Exact subtree root size</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Tree Height / Ideal</span>
+        <span class="metric-val" id="stat-height">0</span>
+        <span class="metric-sub">Expected O(log n) depth</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Root Node</span>
+        <span class="metric-val metric-mono" id="stat-root">∅</span>
+        <span class="metric-sub">Key &amp; extreme heap priority</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Invariant Guard</span>
+        <span class="metric-val metric-pass" id="stat-invariant">PASS</span>
+        <span class="metric-sub" id="stat-invariant-sub">BST · MAX-HEAP · SZ</span>
+      </div>
+    </section>
+
+    <section class="toolbar" aria-label="Heap mode and quick actions">
+      <div class="mode-switch" role="group" aria-label="Heap priority ordering mode">
+        <button type="button" class="seg-btn active" id="mode-max-btn" aria-pressed="true">Max-Heap</button>
+        <button type="button" class="seg-btn" id="mode-min-btn" aria-pressed="false">Min-Heap</button>
+      </div>
+      <div class="quick-actions">
+        <button type="button" class="btn btn-secondary" id="random-insert-btn">+ Random Shard</button>
+        <button type="button" class="btn btn-secondary" id="load-demo-btn">Load Demo</button>
+        <button type="button" class="btn btn-ghost-danger" id="clear-btn">Clear</button>
+      </div>
+    </section>
+
+    <section class="controls-grid" aria-label="Treap operations">
+      <form class="control-card" id="insert-form" novalidate>
+        <h2>Insert / Update Shard</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="insert-key">Key (BST)</label>
+            <input type="number" step="any" id="insert-key" placeholder="e.g. 540" required />
+          </div>
+          <div class="field">
+            <label for="insert-priority">Priority (opt.)</label>
+            <input type="number" step="any" id="insert-priority" placeholder="auto" />
+          </div>
+        </div>
+        <div class="field-row field-row-end">
+          <div class="field">
+            <label for="insert-label">Shard Label (opt.)</label>
+            <input type="text" maxlength="14" id="insert-label" placeholder="e.g. Portal-X" />
+          </div>
+          <button type="submit" class="btn btn-primary">Insert</button>
+        </div>
+      </form>
+
+      <form class="control-card" id="erase-form" novalidate>
+        <h2>Delete by Key</h2>
+        <p class="card-hint">Merges left and right subtrees via priority comparison while keeping sizes exact.</p>
+        <div class="field-row field-row-end">
+          <div class="field">
+            <label for="erase-key">Target Key</label>
+            <input type="number" step="any" id="erase-key" placeholder="e.g. 360" required />
+          </div>
+          <button type="submit" class="btn btn-danger">Erase</button>
+        </div>
+      </form>
+
+      <form class="control-card" id="kth-form" novalidate>
+        <h2>k-th Order Statistic</h2>
+        <p class="card-hint">Uses stored subtree sizes (<code>sz</code>) to locate the 1-indexed rank in O(log n).</p>
+        <div class="field-row field-row-end">
+          <div class="field">
+            <label for="kth-input">Rank k (1..n)</label>
+            <input type="number" step="1" min="1" id="kth-input" placeholder="e.g. 4" required />
+          </div>
+          <button type="submit" class="btn btn-cyan">Lookup k-th</button>
+        </div>
+        <div class="inline-readout">
+          <span class="readout-label">Result:</span>
+          <span class="readout-val" id="kth-result">—</span>
+        </div>
+      </form>
+
+      <form class="control-card control-card-split" id="split-form" novalidate>
+        <h2>Split &amp; Merge Boundary</h2>
+        <div class="field-row field-row-end">
+          <div class="field">
+            <label for="split-key">Split Threshold τ (left ≤ τ &lt; right)</label>
+            <input type="number" step="any" id="split-key" placeholder="e.g. 500" required />
+          </div>
+          <button type="submit" class="btn btn-amber" id="split-btn">Split</button>
+          <button type="button" class="btn btn-emerald" id="merge-btn" disabled>Merge Back</button>
+        </div>
+        <p class="split-preview" id="split-preview">Enter a threshold τ to highlight the split boundary.</p>
+      </form>
+    </section>
+
+    <div class="status-banner tone-info" id="status-banner" role="status" aria-live="polite">
+      Loaded 8 XR spatial shards into a randomized max-heap treap.
+    </div>
+
+    <section class="visualizer-panel" aria-label="Balanced treap tree visualization">
+      <div class="viz-header">
+        <div>
+          <h2>Priority-Heap Tree Visualizer</h2>
+          <p class="viz-sub">Click any dual-badge node to pre-fill Erase, Split, Insert, and k-th controls.</p>
+        </div>
+        <div class="legend" aria-label="Node legend">
+          <span class="legend-item"><span class="swatch swatch-key"></span>BST Key</span>
+          <span class="legend-item"><span class="swatch swatch-prio"></span>Heap Priority</span>
+          <span class="legend-item"><span class="swatch swatch-size"></span>Subtree Size</span>
+          <span class="legend-item"><span class="swatch swatch-left"></span>Left (≤ τ)</span>
+          <span class="legend-item"><span class="swatch swatch-right"></span>Right (&gt; τ)</span>
+          <span class="legend-item"><span class="swatch swatch-cut"></span>Split Cut</span>
+        </div>
+      </div>
+
+      <div class="single-view" id="single-view">
+        <div class="canvas-scroll">
+          <svg id="treap-svg" class="treap-svg" role="img" aria-label="Randomized treap diagram"></svg>
+        </div>
+      </div>
+
+      <div class="split-view hidden" id="split-view">
+        <div class="partition-pane partition-left">
+          <div class="partition-header">
+            <span class="partition-title" id="left-threshold-tag">Keys ≤ τ</span>
+            <span class="partition-badge badge-left" id="left-count-badge">0 nodes</span>
+          </div>
+          <div class="canvas-scroll">
+            <svg id="treap-left-svg" class="treap-svg" role="img" aria-label="Left split treap partition"></svg>
+          </div>
+        </div>
+
+        <div class="split-boundary-divider" aria-hidden="true">
+          <span class="divider-line"></span>
+          <span class="divider-pill" id="split-divider-label">τ</span>
+          <span class="divider-line"></span>
+        </div>
+
+        <div class="partition-pane partition-right">
+          <div class="partition-header">
+            <span class="partition-title" id="right-threshold-tag">Keys &gt; τ</span>
+            <span class="partition-badge badge-right" id="right-count-badge">0 nodes</span>
+          </div>
+          <div class="canvas-scroll">
+            <svg id="treap-right-svg" class="treap-svg" role="img" aria-label="Right split treap partition"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <div class="glass-panel">
+        <div class="panel-head">
+          <h2>Sorted Inorder Sequence</h2>
+          <span class="panel-tag">Rank #1 → #n</span>
+        </div>
+        <div class="inorder-strip" id="inorder-strip" aria-label="Sorted inorder keys"></div>
+      </div>
+
+      <div class="glass-panel">
+        <div class="panel-head">
+          <h2>Operation Trace Log</h2>
+          <span class="panel-tag">Latest First</span>
+        </div>
+        <ul class="op-log" id="op-log" aria-label="Treap operation log"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>CAREERFORGE Isolated Showcase · VR Metaverse Hub · Randomized Treap (Issue #8022)</p>
+  </footer>
+
+  <script type="module" src="treap-randomized.js"></script>
+</body>
+</html>

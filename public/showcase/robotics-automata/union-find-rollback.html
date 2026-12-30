@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUTOMATA // Rollback Disjoint Set Union (DSU) — Robotics Automata</title>
+  <link rel="stylesheet" href="./union-find-rollback.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-mark" aria-hidden="true">◎</div>
+      <div>
+        <div class="eyebrow">AUTOMATA // ROBOTICS KINEMATICS &amp; SWARM TOPOLOGY</div>
+        <h1>Disjoint Set Union (DSU) with Rollback Snapshots</h1>
+      </div>
+    </div>
+    <div class="topbar-badges">
+      <span class="pill pill-accent">Union-by-Rank / Size</span>
+      <span class="pill pill-mono">O(log n) Rollback</span>
+      <span class="pill pill-components" aria-live="polite">
+        Components: <strong id="comp-count">12</strong>
+      </span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="metrics-strip" aria-label="DSU live telemetry">
+      <article class="metric-card">
+        <span class="metric-label">Connected Components</span>
+        <strong class="metric-value metric-emerald" id="metric-components">12</strong>
+        <span class="metric-hint">Disjoint actuator clusters</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Effective Unions (Undo Stack)</span>
+        <strong class="metric-value metric-sky" id="history-count">0</strong>
+        <span class="metric-hint">No path compression</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Max Tree Depth</span>
+        <strong class="metric-value" id="max-depth">0</strong>
+        <span class="metric-hint" id="depth-bound">Bound: ≤ ⌊log₂ 12⌋ = 3</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Saved Checkpoints</span>
+        <strong class="metric-value metric-amber" id="checkpoint-count">0</strong>
+        <span class="metric-hint">LIFO rollback stack</span>
+      </article>
+    </section>
+
+    <section class="panel controls-panel" aria-label="Union and checkpoint controls">
+      <div class="controls-grid">
+        <div class="control-group">
+          <div class="field">
+            <label for="node-u">Node u</label>
+            <input id="node-u" type="number" value="0" min="0" max="11" step="1" />
+          </div>
+          <div class="field">
+            <label for="node-v">Node v</label>
+            <input id="node-v" type="number" value="1" min="0" max="11" step="1" />
+          </div>
+          <button id="btn-union" type="button" class="btn btn-primary">Union(u, v)</button>
+          <button id="btn-connected" type="button" class="btn btn-secondary">Check Path</button>
+        </div>
+
+        <div class="control-group">
+          <div class="field field-wide">
+            <label for="checkpoint-label">Checkpoint Label</label>
+            <input id="checkpoint-label" type="text" maxlength="32" placeholder="e.g. Base Link Locked" />
+          </div>
+          <button id="btn-snap" type="button" class="btn btn-amber">Snapshot</button>
+          <button id="btn-rollback" type="button" class="btn btn-danger">Rollback Last</button>
+          <button id="btn-undo" type="button" class="btn btn-secondary">Undo 1</button>
+        </div>
+
+        <div class="control-group control-group-meta">
+          <div class="field">
+            <label for="strategy-select">Heuristic</label>
+            <select id="strategy-select">
+              <option value="rank" selected>Union by Rank</option>
+              <option value="size">Union by Size</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="node-count">Nodes (n)</label>
+            <input id="node-count" type="number" value="12" min="2" max="24" step="1" />
+          </div>
+          <button id="btn-resize" type="button" class="btn btn-secondary">Apply n</button>
+          <button id="btn-demo" type="button" class="btn btn-secondary">Load Demo</button>
+          <button id="btn-reset" type="button" class="btn btn-ghost">Reset</button>
+        </div>
+      </div>
+
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+        Initialized 12 isolated robotics joints using union-by-rank. Click two node cards or enter u, v to merge.
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="panel visualizer-panel" aria-label="Disjoint-set forest visualizer">
+        <div class="panel-head">
+          <div>
+            <h2>Forest Tree Visualizer</h2>
+            <p class="panel-sub">
+              Root leaders keep dashed self-loops; arrows show exact <code>child → parent</code> pointers preserved for rollback.
+            </p>
+          </div>
+          <div class="legend" aria-label="Forest legend">
+            <span class="legend-item"><span class="dot dot-leader"></span>Root Leader</span>
+            <span class="legend-item"><span class="dot dot-member"></span>Member Node</span>
+            <span class="legend-item"><span class="dot dot-path"></span>Find Path</span>
+          </div>
+        </div>
+
+        <div class="svg-frame">
+          <svg id="forest-svg" role="img" aria-label="Interactive disjoint-set forest tree diagram"></svg>
+        </div>
+
+        <div class="subhead">
+          <h3>Node State Matrix</h3>
+          <span class="subhead-hint">Click nodes to select <code>u</code> and <code>v</code></span>
+        </div>
+        <div id="forest-view" class="node-grid"></div>
+
+        <div class="arrays-box" aria-label="Internal DSU arrays">
+          <div class="array-row">
+            <span class="array-name">parent[]</span>
+            <div id="array-parent" class="array-cells"></div>
+          </div>
+          <div class="array-row">
+            <span class="array-name">rank[]</span>
+            <div id="array-rank" class="array-cells"></div>
+          </div>
+          <div class="array-row">
+            <span class="array-name">size[]</span>
+            <div id="array-size" class="array-cells"></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="panel" aria-label="Checkpoint stack">
+          <div class="panel-head compact">
+            <div>
+              <h2>Checkpoint Stack</h2>
+              <p class="panel-sub">Snapshots store undo-stack depth in O(1).</p>
+            </div>
+          </div>
+          <div id="checkpoint-stack" class="stack-list"></div>
+        </section>
+
+        <section class="panel" aria-label="Rollback history log">
+          <div class="panel-head compact">
+            <div>
+              <h2>Undo History Log</h2>
+              <p class="panel-sub">Top entry unwinds first in O(1) per merge.</p>
+            </div>
+          </div>
+          <div id="history-log" class="history-list"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <span>CAREERFORGE • public/showcase/robotics-automata/union-find-rollback.*</span>
+      <span>Zero path compression guarantees exact O(log n) find &amp; reversible union-by-rank/size state.</span>
+    </footer>
+  </main>
+
+  <script type="module" src="./union-find-rollback.js"></script>
+</body>
+</html>

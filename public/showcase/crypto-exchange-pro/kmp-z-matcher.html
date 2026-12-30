@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crypto Exchange Pro — KMP &amp; Z-Algorithm Linear Pattern Matcher</title>
+  <link rel="stylesheet" href="./kmp-z-matcher.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="hero-header">
+      <div>
+        <p class="eyebrow">Crypto Exchange Pro · Core Matching Engine</p>
+        <h1>KMP &amp; Z-Algorithm Linear Pattern Matcher</h1>
+        <p class="hero-subtitle">
+          Exact <strong>O(n + m)</strong> string matching engine comparing Knuth-Morris-Pratt (LPS prefix table)
+          and Z-Algorithm (Z-box reuse array) side by side with character-comparison telemetry.
+        </p>
+      </div>
+      <div class="header-badges">
+        <span class="badge badge-tier">Level 3 · O(n + m)</span>
+        <span id="parity-badge" class="badge badge-ok" role="status">Parity Verified</span>
+      </div>
+    </header>
+
+    <section class="panel" aria-labelledby="controls-heading">
+      <div class="panel-head">
+        <h2 id="controls-heading">Input Streams &amp; Step Playback</h2>
+      </div>
+
+      <div class="input-grid">
+        <div class="field">
+          <label for="text-input">Target Text (T)</label>
+          <input id="text-input" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. BTC-USDT-BTC-USDT-BTC-USDT" />
+        </div>
+        <div class="field">
+          <label for="pattern-input">Pattern (P)</label>
+          <input id="pattern-input" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. BTC-USDT-BTC" />
+        </div>
+        <div class="action-group">
+          <button id="run-btn" type="button" class="btn-primary">Run Match</button>
+          <button id="swap-btn" type="button" title="Swap text and pattern">Swap</button>
+        </div>
+      </div>
+
+      <div class="preset-row">
+        <span class="preset-label">Presets:</span>
+        <div id="preset-bar" class="preset-bar" role="group" aria-label="Sample inputs"></div>
+      </div>
+
+      <div id="error-banner" class="banner banner-error" role="alert" hidden></div>
+      <div id="truncation-note" class="banner banner-note" hidden></div>
+
+      <div class="playback-row">
+        <div class="playback-buttons">
+          <button id="reset-btn" type="button">Reset</button>
+          <button id="prev-btn" type="button">Prev</button>
+          <button id="play-btn" type="button" aria-pressed="false">Play</button>
+          <button id="next-btn" type="button">Next</button>
+        </div>
+        <div class="scrubber-wrap">
+          <input id="step-scrubber" type="range" min="0" max="0" value="0" aria-label="Comparison step position" />
+          <span id="step-counter" class="step-counter">Step 0 / 0</span>
+        </div>
+        <label class="speed-wrap" for="speed-select">
+          Speed
+          <select id="speed-select">
+            <option value="850">0.5× (850ms)</option>
+            <option value="450" selected>1× (450ms)</option>
+            <option value="200">2× (200ms)</option>
+            <option value="80">Fast (80ms)</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="metrics-grid" aria-label="Character comparison counters">
+      <article class="metric-card metric-kmp">
+        <span class="metric-label">KMP Character Comparisons</span>
+        <span id="kmp-total" class="metric-value">0</span>
+        <div class="metric-meta">
+          <span id="kmp-breakdown">LPS: 0 · Scan: 0</span>
+          <span id="kmp-bound">n + m = 0</span>
+        </div>
+        <div class="bar-track" aria-hidden="true"><div id="kmp-bar" class="bar-fill bar-kmp"></div></div>
+      </article>
+
+      <article class="metric-card metric-z">
+        <span class="metric-label">Z-Algorithm Comparisons</span>
+        <span id="z-total" class="metric-value">0</span>
+        <div class="metric-meta">
+          <span id="z-breakdown">Reuses: 0 · Box Updates: 0</span>
+          <span id="z-sentinel">Sentinel: —</span>
+        </div>
+        <div class="bar-track" aria-hidden="true"><div id="z-bar" class="bar-fill bar-z"></div></div>
+      </article>
+
+      <article class="metric-card metric-naive">
+        <span class="metric-label">Naive O(n × m) Baseline</span>
+        <span id="naive-total" class="metric-value">0</span>
+        <div class="metric-meta">
+          <span id="savings-ratio">0 scan ops</span>
+          <span>Worst-case reference</span>
+        </div>
+        <div class="bar-track" aria-hidden="true"><div id="naive-bar" class="bar-fill bar-naive"></div></div>
+      </article>
+    </section>
+
+    <section class="panel" aria-labelledby="matches-heading">
+      <div class="panel-head">
+        <h2 id="matches-heading">Highlighted Match Positions</h2>
+      </div>
+      <p id="match-summary" class="match-summary"></p>
+      <div id="match-badges" class="match-badges" aria-live="polite"></div>
+      <div id="text-ribbon" class="char-ribbon" aria-label="Highlighted target text"></div>
+      <div class="legend-row">
+        <span><span class="legend-dot dot-match"></span>Matched character</span>
+        <span><span class="legend-dot dot-overlap"></span>Overlapping match</span>
+        <span><span class="legend-dot dot-kmp"></span>Active KMP pointer</span>
+        <span><span class="legend-dot dot-zbox"></span>Active Z-box [L, R]</span>
+        <span><span class="legend-dot dot-miss"></span>Mismatch</span>
+      </div>
+    </section>
+
+    <section class="comparison-grid" aria-label="Side-by-side algorithm visualization">
+      <article class="panel panel-kmp" aria-labelledby="kmp-heading">
+        <div class="panel-head">
+          <h2 id="kmp-heading">Knuth-Morris-Pratt (KMP)</h2>
+          <span class="algo-tag tag-kmp">LPS Prefix Table</span>
+        </div>
+
+        <div class="sub-heading">
+          <span>LPS Array (Longest Proper Prefix = Suffix)</span>
+        </div>
+        <div id="lps-table" class="array-scroll" aria-label="LPS prefix table"></div>
+
+        <div class="sub-heading">
+          <span>Sliding Alignment Window</span>
+        </div>
+        <div id="kmp-scan-ribbon" class="align-ribbon" aria-label="KMP text and pattern alignment"></div>
+
+        <div id="kmp-step-text" class="step-callout" aria-live="polite"></div>
+        <ol id="kmp-step-log" class="step-log" aria-label="KMP comparison trace"></ol>
+      </article>
+
+      <article class="panel panel-z" aria-labelledby="z-heading">
+        <div class="panel-head">
+          <h2 id="z-heading">Z-Algorithm</h2>
+          <span class="algo-tag tag-z">Z-Box Array</span>
+        </div>
+
+        <div class="sub-heading">
+          <span>Combined String P ◆ T &amp; Z-Array</span>
+          <span id="z-box-indicator" class="zbox-indicator">Active Z-box: none</span>
+        </div>
+        <div id="z-table" class="array-scroll" aria-label="Z-array table with Z-box brackets"></div>
+
+        <div id="z-step-text" class="step-callout" aria-live="polite"></div>
+        <ol id="z-step-log" class="step-log" aria-label="Z-algorithm comparison trace"></ol>
+      </article>
+    </section>
+  </main>
+
+  <script type="module" src="./kmp-z-matcher.js"></script>
+</body>
+</html>

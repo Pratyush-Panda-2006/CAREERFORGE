@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUTOMATA // Randomized Treap Split &amp; Merge Balanced Index</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./treap-randomized.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <span class="brand-mark" aria-hidden="true">⚡</span>
+      <div>
+        <div class="brand-name">AUTOMATA</div>
+        <div class="brand-sub">Randomized Treap &bull; BST + Heap Split/Merge Index</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="badge badge-accent">LEVEL 3 &bull; O(log n)</span>
+      <span id="heap-mode-badge" class="badge badge-cyan">MAX-HEAP</span>
+      <span id="invariant-pill" class="invariant-pill invariant-pass">BST + HEAP + SIZE: PASS</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="intro-strip">
+      <div>
+        <h1>Randomized Treap (Tree + Heap) Visualizer</h1>
+        <p>
+          Balanced in-memory robotics key index combining strict Binary Search Tree ordering on
+          <strong>key</strong> with heap ordering on <strong>priority</strong>. Supports persistent-spine
+          <code>split(key)</code>, <code>merge(left, right)</code>, <code>insert</code>, <code>erase</code>,
+          and 1-indexed <code>kthElement(k)</code> queries.
+        </p>
+      </div>
+      <div class="heap-switch" role="group" aria-label="Heap priority ordering mode">
+        <button id="heap-max-btn" type="button" class="toggle-btn is-active" aria-pressed="true">Max-Heap</button>
+        <button id="heap-min-btn" type="button" class="toggle-btn" aria-pressed="false">Min-Heap</button>
+      </div>
+    </section>
+
+    <section class="metrics-row" aria-label="Treap telemetry metrics">
+      <div class="metric-card">
+        <span class="metric-title">Indexed Nodes</span>
+        <span id="metric-size" class="metric-value">0</span>
+        <span class="metric-sub">Strict BST keys</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-title">Tree Height</span>
+        <span id="metric-height" class="metric-value">0</span>
+        <span id="metric-expected-height" class="metric-sub">exp ≈ 0</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-title">Root (Key / Priority)</span>
+        <span id="metric-root" class="metric-value metric-mono">—</span>
+        <span class="metric-sub">Extreme priority node</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-title">Splits / Merges</span>
+        <span id="metric-splits-merges" class="metric-value">0 / 0</span>
+        <span id="metric-ops" class="metric-sub">0i · 0e · 0q</span>
+      </div>
+    </section>
+
+    <section class="controls-grid" aria-label="Treap operations">
+      <form id="insert-form" class="control-card">
+        <div class="control-header">
+          <h2>Insert / Update Key</h2>
+          <span class="op-pill">O(log n)</span>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>Key</span>
+            <input id="insert-key" type="number" step="any" placeholder="e.g. 58" required />
+          </label>
+          <label class="field">
+            <span>Priority (optional)</span>
+            <input id="insert-priority" type="number" step="any" placeholder="Auto random" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Node Label (optional)</span>
+          <input id="insert-label" type="text" maxlength="16" placeholder="e.g. Wrist-Pitch" />
+        </label>
+        <button type="submit" class="btn btn-primary">Insert Node</button>
+      </form>
+
+      <form id="erase-form" class="control-card">
+        <div class="control-header">
+          <h2>Delete Key</h2>
+          <span class="op-pill">split + merge</span>
+        </div>
+        <label class="field">
+          <span>Key to Erase</span>
+          <input id="erase-key" type="number" step="any" placeholder="e.g. 38" required />
+        </label>
+        <p class="field-hint">
+          Partitions via <code>splitLess(k)</code> &amp; <code>split(k)</code>, then merges flanking subtrees.
+        </p>
+        <button type="submit" class="btn btn-danger">Erase Key</button>
+      </form>
+
+      <form id="kth-form" class="control-card">
+        <div class="control-header">
+          <h2>k-th Order Statistic</h2>
+          <span class="op-pill">1-indexed</span>
+        </div>
+        <label class="field">
+          <span>Rank k (1 = min)</span>
+          <input id="kth-input" type="number" min="1" step="1" placeholder="e.g. 4" required />
+        </label>
+        <p class="field-hint">
+          Traverses subtree <code>sz</code> pills directly without scanning the whole tree.
+        </p>
+        <button type="submit" class="btn btn-amber">Find k-th Element</button>
+      </form>
+
+      <form id="split-form" class="control-card control-card-split">
+        <div class="control-header">
+          <h2>Split &amp; Merge</h2>
+          <span class="op-pill">≤ key | &gt; key</span>
+        </div>
+        <label class="field">
+          <span>Split Threshold Key</span>
+          <input id="split-threshold" type="number" step="any" placeholder="e.g. 50" />
+        </label>
+        <div class="btn-row">
+          <button id="btn-split" type="submit" class="btn btn-cyan">Split Tree</button>
+          <button id="btn-merge" type="button" class="btn btn-success" disabled>Merge</button>
+          <button id="btn-clear-split" type="button" class="btn btn-ghost" disabled>Reset View</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="preset-bar" aria-label="Quick presets">
+      <div class="preset-actions">
+        <button id="btn-preset-kinematics" type="button" class="btn btn-ghost btn-sm">Load Kinematics Preset</button>
+        <button id="btn-insert-random" type="button" class="btn btn-ghost btn-sm">+5 Random Nodes</button>
+        <button id="btn-stress-sample" type="button" class="btn btn-ghost btn-sm">Generate 15-Node Sample</button>
+        <button id="btn-clear-all" type="button" class="btn btn-ghost btn-sm">Clear Index</button>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="swatch swatch-left"></span>Left (≤ threshold)</span>
+        <span class="legend-item"><span class="swatch swatch-right"></span>Right (&gt; threshold)</span>
+        <span class="legend-item"><span class="swatch swatch-kth"></span>k-th Match</span>
+        <span class="legend-item"><span class="swatch swatch-sz"></span>Subtree Size (sz)</span>
+      </div>
+    </section>
+
+    <div id="status-banner" class="status-banner status-info" role="status" aria-live="polite">
+      Initializing Robotics Automata randomized treap...
+    </div>
+
+    <section class="visualizer-panel" aria-label="Balanced treap visualizer">
+      <div class="visualizer-header">
+        <div>
+          <h2>Priority-Heap Tree Visualizer</h2>
+          <p class="field-hint">
+            Each node renders dual badges: <strong>K</strong> (BST key) above <strong>P</strong> (heap priority)
+            with its corner <strong>sz</strong> subtree-size pill.
+          </p>
+        </div>
+        <span id="view-mode-badge" class="badge badge-neutral">UNIFIED TREAP</span>
+      </div>
+
+      <div id="unified-view" class="svg-viewport">
+        <svg id="treap-svg" class="treap-svg" role="img" aria-label="Unified randomized treap diagram"></svg>
+        <div id="treap-empty" class="empty-state is-hidden">
+          Treap is empty. Insert a key or click <strong>Load Kinematics Preset</strong>.
+        </div>
+      </div>
+
+      <div id="split-view" class="split-view is-hidden">
+        <div class="split-pane split-pane-left">
+          <div class="split-pane-header">
+            <span class="partition-label partition-left">LEFT PARTITION (key ≤ threshold)</span>
+            <span id="split-left-count" class="badge badge-cyan">0 nodes</span>
+          </div>
+          <div class="svg-viewport svg-viewport-sm">
+            <svg id="split-left-svg" class="treap-svg" role="img" aria-label="Left split treap partition"></svg>
+            <div id="split-left-empty" class="empty-state is-hidden">Empty left partition</div>
+          </div>
+        </div>
+
+        <div class="split-divider-wall" aria-hidden="true">
+          <span id="split-threshold-display" class="divider-chip">threshold = —</span>
+        </div>
+
+        <div class="split-pane split-pane-right">
+          <div class="split-pane-header">
+            <span class="partition-label partition-right">RIGHT PARTITION (key &gt; threshold)</span>
+            <span id="split-right-count" class="badge badge-accent">0 nodes</span>
+          </div>
+          <div class="svg-viewport svg-viewport-sm">
+            <svg id="split-right-svg" class="treap-svg" role="img" aria-label="Right split treap partition"></svg>
+            <div id="split-right-empty" class="empty-state is-hidden">Empty right partition</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="inspection-grid">
+      <div class="panel-card">
+        <div class="control-header">
+          <h2>Sorted In-Order Index</h2>
+          <span class="op-pill">Click pill to inspect</span>
+        </div>
+        <div id="inorder-strip" class="inorder-strip"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="control-header">
+          <h2>Operation Audit Log</h2>
+          <span class="op-pill">Latest 24</span>
+        </div>
+        <ul id="op-log" class="op-log"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    CAREERFORGE Open-Source Isolated Showcase &copy; 2026 &bull; Nexus Spring of Code &bull; Robotics Automata (#8032)
+  </footer>
+
+  <script type="module" src="./treap-randomized.js"></script>
+</body>
+</html>

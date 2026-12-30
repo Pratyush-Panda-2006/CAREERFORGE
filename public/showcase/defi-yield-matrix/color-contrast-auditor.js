@@ -1,132 +1,137 @@
-function normalizeHex(hex) {
-    let clean = String(hex || '').trim().replace(/^#/, '');
+function normalizeHex(hex = '') {
+    const clean = String(hex).trim().replace(/^#/, '');
     if (/^[0-9a-fA-F]{3}$/.test(clean)) {
-        clean = clean
+        return clean
             .split('')
             .map((ch) => ch + ch)
             .join('');
     }
-    if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
-        throw new Error(`Invalid hex color "${hex}". Expected #RGB or #RRGGBB.`);
+    if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+        return clean;
     }
-    return `#${clean.toUpperCase()}`;
+    throw new Error(`Invalid hex color: "${hex}"`);
+}
+
+function linearizeChannel(channel8Bit) {
+    const srgb = channel8Bit / 255;
+    return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
 }
 
 export class DefiYieldMatrixContrastAuditor {
     getLuminance(hex) {
-        const normalized = normalizeHex(hex).slice(1);
-        const r = parseInt(normalized.slice(0, 2), 16) / 255;
-        const g = parseInt(normalized.slice(2, 4), 16) / 255;
-        const b = parseInt(normalized.slice(4, 6), 16) / 255;
+        const full = normalizeHex(hex);
+        const r = parseInt(full.slice(0, 2), 16);
+        const g = parseInt(full.slice(2, 4), 16);
+        const b = parseInt(full.slice(4, 6), 16);
 
-        const toLinear = (channel) =>
-            channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
-
-        return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+        return (
+            0.2126 * linearizeChannel(r) +
+            0.7152 * linearizeChannel(g) +
+            0.0722 * linearizeChannel(b)
+        );
     }
 
     calculateRatio(fgHex, bgHex) {
-        const lum1 = this.getLuminance(fgHex);
-        const lum2 = this.getLuminance(bgHex);
-        const lighter = Math.max(lum1, lum2);
-        const darker = Math.min(lum1, lum2);
+        const l1 = this.getLuminance(fgHex);
+        const l2 = this.getLuminance(bgHex);
+        const lighter = Math.max(l1, l2);
+        const darker = Math.min(l1, l2);
         return Number(((lighter + 0.05) / (darker + 0.05)).toFixed(2));
     }
 
     evaluateWcagCompliance(ratio) {
-        const numericRatio = Number(ratio);
+        const r = Number(ratio);
         return {
-            ratio: numericRatio,
-            aaNormal: numericRatio >= 4.5,
-            aaLarge: numericRatio >= 3.0,
-            aaaNormal: numericRatio >= 7.0,
-            aaaLarge: numericRatio >= 4.5,
+            ratio: r,
+            aaNormal: r >= 4.5,
+            aaaNormal: r >= 7.0,
+            aaLarge: r >= 3.0,
+            aaaLarge: r >= 4.5,
+            grade: r >= 7.0 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3.0 ? 'AA Large' : 'Fail',
         };
     }
 }
 
 if (typeof document !== 'undefined') {
     document.addEventListener('DOMContentLoaded', () => {
-        const fgPickerEl = document.getElementById('fg-picker');
-        const bgPickerEl = document.getElementById('bg-picker');
-        const fgHexEl = document.getElementById('fg-hex');
-        const bgHexEl = document.getElementById('bg-hex');
+        const fgPicker = document.getElementById('fg-picker');
+        const fgHexIn = document.getElementById('fg-hex');
+        const bgPicker = document.getElementById('bg-picker');
+        const bgHexIn = document.getElementById('bg-hex');
         const swapBtn = document.getElementById('swap-colors-btn');
-        const ratioDisplayEl = document.getElementById('contrast-ratio-value');
-        const ratioGaugeFillEl = document.getElementById('ratio-gauge-fill');
-        const previewFrameEl = document.getElementById('preview-frame');
-        const errorEl = document.getElementById('contrast-error');
+        const ratioEl = document.getElementById('contrast-ratio-value');
+        const gaugeBarEl = document.getElementById('contrast-gauge-bar');
+        const gradeEl = document.getElementById('overall-grade-chip');
+        const previewEl = document.getElementById('contrast-preview');
+        const aaNormalEl = document.getElementById('tag-aa-normal');
+        const aaaNormalEl = document.getElementById('tag-aaa-normal');
+        const aaLargeEl = document.getElementById('tag-aa-large');
+        const aaaLargeEl = document.getElementById('tag-aaa-large');
 
-        const badges = {
-            aaNormal: document.getElementById('badge-aa-normal'),
-            aaLarge: document.getElementById('badge-aa-large'),
-            aaaNormal: document.getElementById('badge-aaa-normal'),
-            aaaLarge: document.getElementById('badge-aaa-large'),
-        };
-
-        if (!fgPickerEl || !bgPickerEl || !previewFrameEl) return;
+        if (!fgPicker || !bgPicker || !previewEl || !ratioEl) return;
 
         const auditor = new DefiYieldMatrixContrastAuditor();
 
-        function updateBadge(el, passed, label) {
+        function updateTag(el, passed, label) {
             if (!el) return;
-            el.classList.toggle('is-pass', passed);
-            el.classList.toggle('is-fail', !passed);
+            el.className = `compliance-chip ${passed ? 'is-pass' : 'is-fail'}`;
             el.textContent = `${label}: ${passed ? 'PASS' : 'FAIL'}`;
         }
 
-        function render(fgHex, bgHex) {
+        function render() {
             try {
-                const fg = normalizeHex(fgHex);
-                const bg = normalizeHex(bgHex);
+                const fg = `#${normalizeHex(fgHexIn.value)}`;
+                const bg = `#${normalizeHex(bgHexIn.value)}`;
+                fgPicker.value = fg;
+                bgPicker.value = bg;
+
                 const ratio = auditor.calculateRatio(fg, bg);
-                const compliance = auditor.evaluateWcagCompliance(ratio);
+                const evalRes = auditor.evaluateWcagCompliance(ratio);
 
-                if (errorEl) errorEl.textContent = '';
-                if (fgPickerEl) fgPickerEl.value = fg;
-                if (bgPickerEl) bgPickerEl.value = bg;
-                if (fgHexEl) fgHexEl.value = fg;
-                if (bgHexEl) bgHexEl.value = bg;
-
-                previewFrameEl.style.color = fg;
-                previewFrameEl.style.backgroundColor = bg;
-
-                if (ratioDisplayEl) ratioDisplayEl.textContent = `${ratio.toFixed(2)}:1`;
-                if (ratioGaugeFillEl) {
+                ratioEl.textContent = `${ratio.toFixed(2)}:1`;
+                if (gaugeBarEl) {
                     const pct = Math.min(100, Math.round((ratio / 21) * 100));
-                    ratioGaugeFillEl.style.width = `${pct}%`;
-                    ratioGaugeFillEl.dataset.tier =
-                        compliance.aaaNormal ? 'aaa' : compliance.aaNormal ? 'aa' : 'fail';
+                    gaugeBarEl.style.width = `${pct}%`;
+                    gaugeBarEl.className = `gauge-fill ${evalRes.aaaNormal ? 'is-aaa' : evalRes.aaNormal ? 'is-aa' : 'is-fail'
+                        }`;
                 }
 
-                updateBadge(badges.aaNormal, compliance.aaNormal, 'AA Normal (4.5:1)');
-                updateBadge(badges.aaLarge, compliance.aaLarge, 'AA Large (3.0:1)');
-                updateBadge(badges.aaaNormal, compliance.aaaNormal, 'AAA Normal (7.0:1)');
-                updateBadge(badges.aaaLarge, compliance.aaaLarge, 'AAA Large (4.5:1)');
-            } catch (err) {
-                if (errorEl) errorEl.textContent = err.message;
+                if (gradeEl) {
+                    gradeEl.textContent = evalRes.grade;
+                    gradeEl.className = `grade-chip ${evalRes.aaNormal ? 'is-pass' : evalRes.aaLarge ? 'is-partial' : 'is-fail'
+                        }`;
+                }
+
+                previewEl.style.color = fg;
+                previewEl.style.backgroundColor = bg;
+
+                updateTag(aaNormalEl, evalRes.aaNormal, 'AA Normal (4.5:1)');
+                updateTag(aaaNormalEl, evalRes.aaaNormal, 'AAA Normal (7.0:1)');
+                updateTag(aaLargeEl, evalRes.aaLarge, 'AA Large (3.0:1)');
+                updateTag(aaaLargeEl, evalRes.aaaLarge, 'AAA Large (4.5:1)');
+            } catch {
+                ratioEl.textContent = 'Invalid Hex';
             }
         }
 
-        fgPickerEl.addEventListener('input', () => render(fgPickerEl.value, bgPickerEl.value));
-        bgPickerEl.addEventListener('input', () => render(fgPickerEl.value, bgPickerEl.value));
-
-        fgHexEl?.addEventListener('input', () => {
-            if (/^#?[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(fgHexEl.value.trim())) {
-                render(fgHexEl.value, bgPickerEl.value);
-            }
+        fgPicker.addEventListener('input', () => {
+            fgHexIn.value = fgPicker.value;
+            render();
         });
-
-        bgHexEl?.addEventListener('input', () => {
-            if (/^#?[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(bgHexEl.value.trim())) {
-                render(fgPickerEl.value, bgHexEl.value);
-            }
+        bgPicker.addEventListener('input', () => {
+            bgHexIn.value = bgPicker.value;
+            render();
         });
+        fgHexIn.addEventListener('input', render);
+        bgHexIn.addEventListener('input', render);
 
         swapBtn?.addEventListener('click', () => {
-            render(bgPickerEl.value, fgPickerEl.value);
+            const prevFg = fgHexIn.value;
+            fgHexIn.value = bgHexIn.value;
+            bgHexIn.value = prevFg;
+            render();
         });
 
-        render(fgPickerEl.value, bgPickerEl.value);
+        render();
     });
 }

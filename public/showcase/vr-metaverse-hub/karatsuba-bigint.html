@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>METASPACE // Arbitrary-Precision Karatsuba Multiplier &amp; Step Profiler</title>
+  <link rel="stylesheet" href="./karatsuba-bigint.css" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">◈</span>
+      <span>METASPACE</span>
+      <span class="nav-divider">/</span>
+      <span class="nav-module">Karatsuba Engine</span>
+    </div>
+    <div class="nav-actions">
+      <span class="chip">O(n<sup>1.585</sup>) vs O(n<sup>2</sup>)</span>
+      <a class="nav-link" href="./index.html">&larr; Hub</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">VR METAVERSE HUB &bull; PURE STRING-DIGIT ARITHMETIC</span>
+      <h1>Arbitrary-Precision Karatsuba Multiplier</h1>
+      <p class="subtitle">
+        Multiplies 1,000+ digit signed integers strictly via decimal string manipulation—no native
+        <code>BigInt</code>—while profiling schoolbook O(n&sup2;) vs Karatsuba O(n<sup>1.585</sup>)
+        sub-call counts and recursion depth.
+      </p>
+    </section>
+
+    <section class="panel" aria-labelledby="inputs-heading">
+      <div class="panel-header">
+        <h2 id="inputs-heading">Operands &amp; Generator</h2>
+        <div class="preset-group" aria-label="Quick presets">
+          <button type="button" class="btn-ghost" id="btn-preset-128">128-Digit</button>
+          <button type="button" class="btn-ghost" id="btn-preset-1024">1,024-Digit</button>
+          <button type="button" class="btn-ghost" id="btn-preset-asym">Asymmetric (&minus;)</button>
+        </div>
+      </div>
+
+      <div class="operand-grid">
+        <div class="field">
+          <div class="field-top">
+            <label for="num-a">Integer A</label>
+            <span id="len-a" class="len-pill mono">0 digits</span>
+          </div>
+          <textarea
+            id="num-a"
+            rows="4"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="Enter signed base-10 integer A (e.g. -987654...)"
+          ></textarea>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="num-b">Integer B</label>
+            <span id="len-b" class="len-pill mono">0 digits</span>
+          </div>
+          <textarea
+            id="num-b"
+            rows="4"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="Enter signed base-10 integer B (e.g. 123456...)"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="btn-cluster">
+          <button type="button" class="btn-primary" id="btn-mul">Multiply (A &times; B)</button>
+          <button type="button" class="btn-secondary" id="btn-add">Add (A + B)</button>
+          <button type="button" class="btn-secondary" id="btn-sub">Subtract (A &minus; B)</button>
+        </div>
+
+        <div class="tool-cluster">
+          <label class="inline-control" for="random-digits-select">
+            <span>Size</span>
+            <select id="random-digits-select">
+              <option value="128" selected>128 digits</option>
+              <option value="256">256 digits</option>
+              <option value="512">512 digits</option>
+              <option value="1024">1,024 digits</option>
+              <option value="1536">1,536 digits</option>
+            </select>
+          </label>
+          <button type="button" class="btn-accent" id="btn-rand">Random 128-Digit</button>
+
+          <label class="inline-control" for="threshold-select">
+            <span>Cutoff</span>
+            <select id="threshold-select">
+              <option value="8">8 digits</option>
+              <option value="16" selected>16 digits</option>
+              <option value="32">32 digits</option>
+              <option value="64">64 digits</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+    </section>
+
+    <section class="panel" aria-labelledby="output-heading">
+      <div class="panel-header">
+        <div class="output-title-group">
+          <h2 id="output-heading">Product / Result</h2>
+          <span id="op-badge" class="op-badge">A &times; B (Karatsuba)</span>
+          <span id="product-meta" class="len-pill mono">0 digits</span>
+        </div>
+        <div class="btn-cluster">
+          <button type="button" class="btn-ghost" id="btn-toggle-chunks">Show Raw Digits</button>
+          <button type="button" class="btn-ghost" id="btn-copy">Copy</button>
+        </div>
+      </div>
+
+      <div id="product-out" class="digit-chunk-container mono" aria-live="polite"></div>
+      <div id="verify-status" class="verify-status" data-state="neutral" aria-live="polite"></div>
+    </section>
+
+    <section class="panel benchmark-card" aria-labelledby="bench-heading">
+      <div class="panel-header">
+        <h2 id="bench-heading">Recursion Call-Count Benchmark &amp; Speedup Meters</h2>
+        <span class="chip chip-emerald">Step Profiler</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Karatsuba Sub-Calls</span>
+          <strong id="m-karatsuba-calls" class="kpi-value mono">0</strong>
+          <span class="kpi-sub">3-way split tree total</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">4-Way D&amp;C Sub-Calls</span>
+          <strong id="m-fourway-calls" class="kpi-value mono">0</strong>
+          <span class="kpi-sub">Equivalent schoolbook tree</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Max Depth (K / 4-Way)</span>
+          <strong id="m-depth" class="kpi-value mono">0 / 0</strong>
+          <span class="kpi-sub">Root level = D1</span>
+        </div>
+        <div class="kpi-card highlight">
+          <span class="kpi-label">Sub-Call Reduction</span>
+          <strong id="m-call-speedup" class="kpi-value mono">1.00&times;</strong>
+          <span class="kpi-sub">Fewer recursive calls</span>
+        </div>
+        <div class="kpi-card highlight">
+          <span class="kpi-label">Digit-Mul Speedup</span>
+          <strong id="m-ops-speedup" class="kpi-value mono">1.00&times;</strong>
+          <span class="kpi-sub">Leaf muls vs n&times;m</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Runtime</span>
+          <strong id="m-elapsed" class="kpi-value mono">0.000 ms</strong>
+          <span class="kpi-sub">Pure JS string engine</span>
+        </div>
+      </div>
+
+      <div class="meters-grid">
+        <div class="meter-box">
+          <div class="meter-head">
+            <h3>Digit Multiplications</h3>
+            <span id="meter-ops-note" class="meter-note mono">—</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">Schoolbook O(n&sup2;)</span>
+            <div class="meter-track">
+              <div id="meter-ops-school" class="meter-fill fill-school" style="width: 100%;"></div>
+            </div>
+            <span id="m-schoolbook-ops" class="meter-num mono">0</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">Karatsuba Leaf Muls</span>
+            <div class="meter-track">
+              <div id="meter-ops-kara" class="meter-fill fill-kara" style="width: 50%;"></div>
+            </div>
+            <span id="m-karatsuba-ops" class="meter-num mono">0</span>
+          </div>
+        </div>
+
+        <div class="meter-box">
+          <div class="meter-head">
+            <h3>Recursive Sub-Calls</h3>
+            <span id="meter-calls-note" class="meter-note mono">—</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">4-Way Schoolbook</span>
+            <div class="meter-track">
+              <div id="meter-calls-four" class="meter-fill fill-school" style="width: 100%;"></div>
+            </div>
+            <span id="meter-calls-four-num" class="meter-num mono">0</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">Karatsuba O(n<sup>1.585</sup>)</span>
+            <div class="meter-track">
+              <div id="meter-calls-kara" class="meter-fill fill-emerald" style="width: 45%;"></div>
+            </div>
+            <span id="meter-calls-kara-num" class="meter-num mono">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="submetrics-row">
+        <div class="stat-pill"><span>Recursive Splits</span><strong id="m-splits" class="mono">0</strong></div>
+        <div class="stat-pill"><span>Base-Case Leaves</span><strong id="m-leaves" class="mono">0</strong></div>
+        <div class="stat-pill"><span>Internal Add/Sub Calls</span><strong id="m-addsub" class="mono">0</strong></div>
+        <div class="stat-pill"><span>Theoretical n&sup2; / n<sup>log<sub>2</sub>3</sup></span><strong id="m-theory-ratio" class="mono">1.00&times;</strong></div>
+      </div>
+
+      <div class="depth-section">
+        <h3>Recursion Depth Badges</h3>
+        <div id="depth-badges" class="depth-badges" aria-live="polite"></div>
+      </div>
+
+      <div class="trace-section">
+        <h3>Top Recursion Trace (First 24 Calls)</h3>
+        <div class="table-wrap">
+          <table class="trace-table">
+            <thead>
+              <tr>
+                <th>Call</th>
+                <th>Depth</th>
+                <th>Branch</th>
+                <th>Dimensions</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="trace-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>CAREERFORGE &bull; VR Metaverse Hub Isolated Module &bull; Issue #8024</p>
+  </footer>
+
+  <script type="module" src="./karatsuba-bigint.js"></script>
+</body>
+</html>
