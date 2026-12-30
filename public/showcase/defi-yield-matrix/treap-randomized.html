@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YIELD MATRIX // Randomized Treap Index</title>
+  <link rel="stylesheet" href="treap-randomized.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">◈</span>
+      <span>YIELD MATRIX</span>
+      <span class="brand-divider" aria-hidden="true">/</span>
+      <span class="brand-sub">Randomized Treap</span>
+    </div>
+    <div class="nav-right">
+      <span class="nav-badge" id="mode-badge">MAX-HEAP</span>
+      <a class="nav-link" href="index.html">← Back to Showcase</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="eyebrow">BST + MIN/MAX-HEAP · O(log n) EXPECTED</div>
+      <h1>Randomized Treap Split &amp; Merge Index</h1>
+      <p>
+        Balanced in-memory index for DeFi Yield Matrix APY basis-point keys. Combine strict
+        binary-search-tree key ordering with heap priority balancing, instant subtree order
+        statistics, and visual split-boundary inspection.
+      </p>
+    </section>
+
+    <section class="telemetry-grid" aria-label="Treap metrics">
+      <article class="metric-card">
+        <span class="metric-label">Indexed Nodes</span>
+        <span class="metric-val" id="metric-size">0</span>
+        <span class="metric-hint">Total active pool keys</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Tree Height</span>
+        <span class="metric-val" id="metric-height">0</span>
+        <span class="metric-hint" id="metric-expected-height">0.0</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Root Node</span>
+        <span class="metric-val metric-mono-sm" id="metric-root">Empty</span>
+        <span class="metric-hint">Key / Heap Priority</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Live Invariants</span>
+        <span class="metric-pill is-valid" id="metric-invariants">BST ✓ · Heap ✓ · Size ✓</span>
+        <span class="metric-hint">Verified after every op</span>
+      </article>
+    </section>
+
+    <section class="controls-grid" aria-label="Treap operations">
+      <article class="panel-card">
+        <div class="panel-head">
+          <h2>Key Insert &amp; Delete</h2>
+          <div class="mode-toggle" role="group" aria-label="Heap priority mode">
+            <button type="button" class="toggle-btn is-active" id="mode-max" aria-pressed="true">Max-Heap</button>
+            <button type="button" class="toggle-btn" id="mode-min" aria-pressed="false">Min-Heap</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="key-input">Key (e.g. APY bps)</label>
+            <input type="number" id="key-input" step="any" placeholder="720" />
+          </div>
+          <div class="field">
+            <label for="priority-input">Priority (blank = random)</label>
+            <input type="number" id="priority-input" step="any" placeholder="auto" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-insert">Insert Key</button>
+          <button type="button" class="btn btn-danger" id="btn-erase">Erase Key</button>
+          <button type="button" class="btn btn-ghost" id="btn-seed">Seed Pools</button>
+          <button type="button" class="btn btn-ghost" id="btn-clear">Clear</button>
+        </div>
+      </article>
+
+      <article class="panel-card">
+        <div class="panel-head">
+          <h2>k-th Order Statistic</h2>
+          <span class="panel-tag">1-indexed</span>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="kth-input">Rank k (1 … size)</label>
+            <input type="number" id="kth-input" min="1" step="1" value="3" />
+          </div>
+          <button type="button" class="btn btn-primary align-end" id="btn-kth">Find k-th</button>
+        </div>
+        <div class="readout" id="kth-output" aria-live="polite">
+          Query a rank k to trace the subtree-size descent path.
+        </div>
+      </article>
+
+      <article class="panel-card">
+        <div class="panel-head">
+          <h2>Split &amp; Merge Boundary</h2>
+          <span class="panel-tag">Left ≤ T &lt; Right</span>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="split-input">Split Threshold (T)</label>
+            <input type="number" id="split-input" step="any" placeholder="640" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" id="btn-preview-split">Highlight Split</button>
+          <button type="button" class="btn btn-ghost" id="btn-clear-preview">Clear Highlight</button>
+          <button type="button" class="btn btn-amber" id="btn-execute-split">Execute Split</button>
+          <button type="button" class="btn btn-emerald" id="btn-merge" disabled>Merge Back</button>
+        </div>
+        <div class="readout" id="split-summary" aria-live="polite">
+          Enter a split threshold T to highlight the left/right partition boundary and cut edges.
+        </div>
+      </article>
+    </section>
+
+    <section class="visualizer-card" aria-label="Balanced treap visualizer">
+      <div class="viz-header">
+        <div>
+          <h2>Priority-Heap Tree Visualizer</h2>
+          <p class="viz-sub">Click any node to load its key into the Insert/Erase and Split Threshold inputs.</p>
+        </div>
+        <div class="legend" aria-label="Node badge legend">
+          <span class="legend-item"><span class="swatch swatch-key"></span>K = BST Key</span>
+          <span class="legend-item"><span class="swatch swatch-prio"></span>P = Heap Priority</span>
+          <span class="legend-item"><span class="swatch swatch-size"></span>sz = Subtree Size</span>
+          <span class="legend-item"><span class="swatch swatch-left"></span>≤ T Left</span>
+          <span class="legend-item"><span class="swatch swatch-right"></span>&gt; T Right</span>
+          <span class="legend-item"><span class="swatch swatch-cut"></span>Cut Edge</span>
+          <span class="legend-item"><span class="swatch swatch-kth"></span>k-th Match</span>
+        </div>
+      </div>
+
+      <div class="split-banner" id="split-mode-banner" hidden>
+        Split state active — partitions are separated into two valid treaps. Click <strong>Merge Back</strong> to restore a single balanced index.
+      </div>
+
+      <div id="treap-visualizer" class="visualizer-surface"></div>
+    </section>
+
+    <section class="bottom-grid">
+      <article class="panel-card">
+        <div class="panel-head">
+          <h2>In-Order Key Sequence</h2>
+          <span class="panel-tag">Click rank to query</span>
+        </div>
+        <div class="order-strip" id="inorder-strip"></div>
+      </article>
+
+      <article class="panel-card">
+        <div class="panel-head">
+          <h2>Operation Telemetry</h2>
+          <span class="panel-tag">Latest first</span>
+        </div>
+        <ul class="op-log" id="op-log" aria-live="polite"></ul>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <p>CAREERFORGE Isolated Showcase · DeFi Yield Matrix · Randomized Treap Engine (#8007)</p>
+  </footer>
+
+  <script type="module" src="treap-randomized.js"></script>
+</body>
+</html>
