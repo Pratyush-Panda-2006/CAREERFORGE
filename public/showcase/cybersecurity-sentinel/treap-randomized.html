@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cybersecurity Sentinel — Randomized Treap Balanced Index</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./treap-randomized.css" />
+</head>
+<body>
+  <div class="sentinel-grid-bg" aria-hidden="true"></div>
+
+  <main id="treap-app" class="app-shell">
+    <header class="app-header">
+      <div class="header-copy">
+        <p class="eyebrow">CYBERSECURITY SENTINEL · ZERO-TRUST INDEX ENGINE</p>
+        <h1>Randomized Treap (Tree + Heap)</h1>
+        <p class="subtitle">
+          In-memory BST + Min/Max-Heap balanced threat-port index delivering expected
+          <code>O(log n)</code> insert, erase, split, merge, and <code>k</code>-th order statistic
+          queries with augmented subtree sizes.
+        </p>
+      </div>
+      <div class="header-actions">
+        <div class="mode-toggle" role="group" aria-label="Heap priority mode">
+          <button id="heap-max-btn" class="mode-btn mode-btn--active" type="button" aria-pressed="true">
+            Max-Heap
+          </button>
+          <button id="heap-min-btn" class="mode-btn" type="button" aria-pressed="false">
+            Min-Heap
+          </button>
+        </div>
+        <span class="tier-badge">Level 3 · Core Engine</span>
+      </div>
+    </header>
+
+    <section class="panel controls-panel" aria-label="Treap operations">
+      <div class="controls-grid">
+        <!-- Insert / Find / Erase -->
+        <form id="insert-form" class="control-card" novalidate>
+          <div class="control-head">
+            <h2>Mutate &amp; Lookup</h2>
+            <span class="control-hint">Blank priority = random</span>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>BST Key (Port / ID)</span>
+              <input id="key-input" type="number" step="any" placeholder="e.g. 2222" required />
+            </label>
+            <label class="field">
+              <span>Heap Priority (opt.)</span>
+              <input id="priority-input" type="number" step="any" placeholder="auto" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Service / Threat Label (opt.)</span>
+            <input id="label-input" type="text" maxlength="44" placeholder="e.g. SSH Honeypot · Sensor-04" />
+          </label>
+          <div class="btn-row">
+            <button id="insert-btn" class="btn btn--emerald" type="submit">Insert / Update</button>
+            <button id="find-btn" class="btn btn--ghost" type="button">Find</button>
+            <button id="erase-btn" class="btn btn--danger" type="button">Erase Key</button>
+          </div>
+        </form>
+
+        <!-- k-th Order Statistic -->
+        <form id="kth-form" class="control-card" novalidate>
+          <div class="control-head">
+            <h2>k-th Order Statistic</h2>
+            <span class="control-hint">Subtree-size descent</span>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>Rank (k)</span>
+              <input id="kth-input" type="number" step="1" value="0" placeholder="0" required />
+            </label>
+            <label class="field">
+              <span>Indexing</span>
+              <select id="kth-indexing">
+                <option value="0" selected>0-indexed (0..n-1)</option>
+                <option value="1">1-indexed (1..n)</option>
+              </select>
+            </label>
+          </div>
+          <div class="kth-output-box">
+            <span class="kth-output-label">Query Result</span>
+            <span id="kth-result" class="kth-result">—</span>
+          </div>
+          <div class="btn-row">
+            <button id="kth-btn" class="btn btn--sky" type="submit">Query k-th Element</button>
+          </div>
+        </form>
+
+        <!-- Split & Merge -->
+        <form id="split-form" class="control-card" novalidate>
+          <div class="control-head">
+            <h2>Split &amp; Merge</h2>
+            <span class="control-hint">Non-destructive partition</span>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>Split Threshold</span>
+              <input id="split-input" type="number" step="any" value="443" placeholder="e.g. 443" required />
+            </label>
+            <label class="checkbox-field" for="split-inclusive">
+              <input id="split-inclusive" type="checkbox" />
+              <span>Inclusive (≤ left)</span>
+            </label>
+          </div>
+          <div class="btn-row">
+            <button id="split-btn" class="btn btn--amber" type="submit">Split @ Key</button>
+            <button id="merge-btn" class="btn btn--emerald" type="button" disabled>Merge Back</button>
+            <button id="clear-split-btn" class="btn btn--ghost" type="button" disabled>Exit Split</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="utility-bar">
+        <div class="utility-actions">
+          <button id="load-preset-btn" class="btn btn--ghost btn--sm" type="button">Reset Sentinel Presets</button>
+          <button id="randomize-btn" class="btn btn--ghost btn--sm" type="button">Re-randomize Priorities</button>
+          <button id="clear-btn" class="btn btn--danger btn--sm" type="button">Clear Index</button>
+        </div>
+        <span id="invariant-badge" class="invariant-badge invariant-badge--valid" role="status">
+          BST + MAX-HEAP + SIZE VALID
+        </span>
+      </div>
+
+      <p id="status-message" class="status-message" role="status" aria-live="polite" data-tone="info">
+        Ready. Adjust split threshold to preview the partition boundary or mutate nodes above.
+      </p>
+    </section>
+
+    <section class="metrics-strip" aria-label="Treap telemetry">
+      <div class="metric-card">
+        <span class="metric-label">Total Nodes (n)</span>
+        <span id="metric-size" class="metric-value">0</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Tree Height</span>
+        <span id="metric-height" class="metric-value">0</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Expected Height (~2 ln n)</span>
+        <span id="metric-expected" class="metric-value">0.00</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Root (Key / Priority)</span>
+        <span id="metric-root" class="metric-value">—</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Last Rotations</span>
+        <span id="metric-rotations" class="metric-value">0</span>
+      </div>
+    </section>
+
+    <!-- Single Balanced Treap Visualizer -->
+    <section id="single-viz-stage" class="panel viz-panel" aria-label="Balanced treap visualizer">
+      <div class="panel-header">
+        <div>
+          <h2>Priority-Heap Tree Visualizer</h2>
+          <p class="panel-sub">Dual-badge nodes show BST key (left) and heap priority (right) with subtree size pills (<code>sz:k</code>).</p>
+        </div>
+        <div class="legend" aria-label="Visualizer legend">
+          <span class="legend-chip"><span class="swatch swatch--key"></span>BST Key</span>
+          <span class="legend-chip"><span class="swatch swatch--prio"></span>Heap Priority</span>
+          <span class="legend-chip"><span class="swatch swatch--size"></span>Subtree Size</span>
+          <span class="legend-chip"><span class="swatch swatch--split"></span>Split Boundary</span>
+        </div>
+      </div>
+      <div id="treap-canvas" class="viz-canvas" aria-live="polite"></div>
+    </section>
+
+    <!-- Split Partition Visualizer -->
+    <section id="split-viz-stage" class="panel viz-panel" aria-label="Split partition visualizer" hidden>
+      <div class="panel-header">
+        <div>
+          <h2>Split Partition View</h2>
+          <p id="split-summary" class="panel-sub">Roundtrip ready.</p>
+        </div>
+      </div>
+      <div class="split-grid">
+        <div class="split-pane split-pane--left">
+          <h3 id="split-left-title" class="split-pane-title">Left Partition</h3>
+          <div id="split-left-canvas" class="viz-canvas viz-canvas--compact"></div>
+        </div>
+        <div class="split-pane split-pane--right">
+          <h3 id="split-right-title" class="split-pane-title">Right Partition</h3>
+          <div id="split-right-canvas" class="viz-canvas viz-canvas--compact"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <div class="panel table-panel">
+        <div class="panel-header">
+          <h2>Sorted In-Order Index</h2>
+          <span class="control-hint">Strictly ascending BST keys</span>
+        </div>
+        <div class="table-wrap">
+          <table class="index-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Key</th>
+                <th>Priority</th>
+                <th>Subtree Size</th>
+                <th>Label</th>
+              </tr>
+            </thead>
+            <tbody id="inorder-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel log-panel">
+        <div class="panel-header">
+          <h2>Engine Telemetry Log</h2>
+          <span class="control-hint">Latest operations</span>
+        </div>
+        <ul id="op-log" class="op-log" aria-live="polite"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./treap-randomized.js"></script>
+</body>
+</html>
