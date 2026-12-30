@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aerospace Orbiter — Two-Phase Commit &amp; WAL Recovery Simulator</title>
+  <link rel="stylesheet" href="./two-phase-commit.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-title">Aerospace Orbiter</span>
+    </div>
+    <div class="badge-group">
+      <span class="badge">2PC Coordinator</span>
+      <span class="badge badge-muted">WAL Crash Recovery</span>
+      <span class="badge badge-muted">Level 3</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <h1>Distributed Two-Phase Commit &amp; WAL Recovery Simulator</h1>
+      <p>
+        Simulate atomic maneuver commits across orbital subsystem shards using Prepare/Vote and Commit/Abort phases.
+        Inject participant aborts, timeouts, or coordinator crashes, then replay the Write-Ahead Log (WAL) for deterministic recovery.
+      </p>
+    </section>
+
+    <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+      Ready. Configure shard vote policies and click Begin Transaction to write a BEGIN record to the WAL.
+    </div>
+
+    <section class="panel" aria-labelledby="controls-heading">
+      <div class="panel-header">
+        <h2 id="controls-heading">Transaction Payload &amp; Controls</h2>
+        <div class="preset-row">
+          <span class="preset-label">Presets</span>
+          <button id="preset-unanimous" class="btn btn-chip" type="button">Unanimous Ready</button>
+          <button id="preset-abort" class="btn btn-chip" type="button">Single Abort</button>
+          <button id="preset-timeout" class="btn btn-chip" type="button">Shard Timeout</button>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="field">
+          <label for="tx-id-input">Transaction ID</label>
+          <input id="tx-id-input" type="text" value="ORB-TX-1042" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="tx-ops-input">Transaction Operations (one per line)</label>
+          <textarea id="tx-ops-input">propulsion-bus:burn_delta_v(+14.2m/s)
+attitude-guidance:slew_pitch(+3.5deg)
+telemetry-vault:commit_ephemeris(epoch=2026.364)</textarea>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button id="btn-begin" class="btn btn-primary" type="button">Begin Transaction</button>
+        <button id="btn-prepare" class="btn" type="button">Phase 1: Prepare</button>
+        <button id="btn-commit-abort" class="btn btn-commit" type="button">Phase 2: Commit / Abort</button>
+        <button id="btn-crash-mid-commit" class="btn btn-warn" type="button">Crash After WAL Commit</button>
+        <button id="btn-crash" class="btn btn-danger" type="button">Crash Coordinator</button>
+        <button id="btn-recover" class="btn" type="button">Recover from WAL</button>
+        <button id="btn-reset" class="btn" type="button">Reset</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="topology-heading">
+      <div class="panel-header">
+        <h2 id="topology-heading">Phase Transitions &amp; Cluster State</h2>
+      </div>
+
+      <div class="phase-flow" aria-label="Two-Phase Commit phase transitions">
+        <span id="stage-prepare" class="phase-stage">1. Prepare / Vote</span>
+        <span id="arrow-prepare" class="phase-arrow" aria-hidden="true"></span>
+        <span id="stage-decision" class="phase-stage">2. Commit / Abort</span>
+        <span id="arrow-decision" class="phase-arrow" aria-hidden="true"></span>
+        <span id="stage-recovery" class="phase-stage">3. WAL Recovery</span>
+        <span id="arrow-recovery" class="phase-arrow" aria-hidden="true"></span>
+        <span class="phase-stage">Deterministic State</span>
+      </div>
+
+      <div class="topology-grid">
+        <article id="coordinator-card" class="state-card" data-state="init">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">2PC Coordinator</h3>
+              <p class="card-subtitle">AerospaceOrbiterTwoPhaseCoordinator · Presumed-Abort WAL</p>
+            </div>
+            <span id="coordinator-state-pill" class="state-pill" data-state="init">INIT</span>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-box">
+              <span class="metric-label">Active TX</span>
+              <strong id="coordinator-tx-id" class="metric-value">None</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Operations</span>
+              <strong id="coordinator-ops-count" class="metric-value">0</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Last Phase</span>
+              <strong id="coordinator-phase" class="metric-value">IDLE</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">WAL Records</span>
+              <strong id="coordinator-wal-count" class="metric-value">0</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Recoveries</span>
+              <strong id="metric-recoveries" class="metric-value">0</strong>
+            </div>
+          </div>
+
+          <div id="coordinator-ops-list" class="ops-list"></div>
+        </article>
+
+        <div class="participant-connector" aria-hidden="true">
+          <span class="connector-line"></span>
+          <span>PREPARE / VOTE / COMMIT / ABORT</span>
+          <span class="connector-line"></span>
+        </div>
+
+        <div id="participant-grid" class="participant-grid"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="wal-heading">
+      <div class="panel-header">
+        <h2 id="wal-heading">Write-Ahead Log (WAL) Timeline</h2>
+        <span id="wal-counter" class="badge badge-muted">0 records</span>
+      </div>
+      <ol id="wal-timeline" class="wal-timeline"></ol>
+    </section>
+  </main>
+
+  <script type="module" src="./two-phase-commit.js"></script>
+</body>
+</html>
