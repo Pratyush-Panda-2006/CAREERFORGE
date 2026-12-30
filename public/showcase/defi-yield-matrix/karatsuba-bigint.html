@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YIELD MATRIX — Arbitrary-Precision Karatsuba Multiplier &amp; Step Profiler</title>
+  <link rel="stylesheet" href="./karatsuba-bigint.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">⚡</span>
+      <span>YIELD MATRIX</span>
+    </div>
+    <span class="nav-badge">KARATSUBA · O(n^1.585) · NO BIGINT</span>
+  </header>
+
+  <main id="karatsuba-workbench" class="kb-app">
+    <section class="hero-section">
+      <div class="hero-copy">
+        <span class="domain-tag">DeFi Yield Matrix Core Engine · Issue #8009</span>
+        <h1>Arbitrary-Precision Karatsuba Integer Multiplier &amp; Step Profiler</h1>
+        <p>
+          Multiply 1,000+ digit signed integers directly over base-10 string arrays—zero IEEE-754
+          rounding loss and zero native <code>BigInt</code> calls—ideal for wei/ray/wad compound
+          yield invariants, Q128.128 tick pricing, and cross-pool liquidity reserves.
+        </p>
+      </div>
+      <div class="hero-stats" aria-label="Engine characteristics">
+        <div class="hero-stat-pill">
+          <span class="stat-k">Karatsuba</span>
+          <span class="stat-v accent-emerald">O(n^1.585)</span>
+        </div>
+        <div class="hero-stat-pill">
+          <span class="stat-k">Schoolbook</span>
+          <span class="stat-v accent-amber">O(n^2)</span>
+        </div>
+        <div class="hero-stat-pill">
+          <span class="stat-k">Split Factor</span>
+          <span class="stat-v accent-cyan">3 vs 4 Sub-Calls</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="presets-bar" aria-label="DeFi scenario presets">
+      <span class="presets-label">Presets</span>
+      <button type="button" class="preset-btn" data-preset="balanced200">200-Digit Liquidity Product</button>
+      <button type="button" class="preset-btn" data-preset="stress1024">1,024-Digit Ray Stress Test</button>
+      <button type="button" class="preset-btn" data-preset="asymmetric">Asymmetric Wei × Fee</button>
+      <button type="button" class="preset-btn" data-preset="negativeDelta">Negative Delta Rebalance</button>
+      <button type="button" class="preset-btn" data-preset="zeroGuard">Zero Short-Circuit</button>
+    </section>
+
+    <section class="panel inputs-panel" aria-label="Arbitrary-precision operands">
+      <div class="panel-head">
+        <div>
+          <h2>Integer Operands (A &amp; B)</h2>
+          <p class="panel-subtitle">Signed decimal integer strings. Leading zeros and whitespace are normalized automatically.</p>
+        </div>
+        <div class="generator-controls">
+          <label class="inline-field" for="rand-length">
+            <span>Random Digits</span>
+            <select id="rand-length">
+              <option value="64">64 digits</option>
+              <option value="128" selected>128 digits</option>
+              <option value="200">200 digits</option>
+              <option value="512">512 digits</option>
+              <option value="1024">1,024 digits</option>
+              <option value="1500">1,500 digits</option>
+            </select>
+          </label>
+          <label class="inline-check" for="rand-allow-neg">
+            <input id="rand-allow-neg" type="checkbox" />
+            <span>Allow negative</span>
+          </label>
+          <label class="inline-field" for="threshold-select">
+            <span>Base Threshold</span>
+            <select id="threshold-select">
+              <option value="4">4 digits</option>
+              <option value="8">8 digits</option>
+              <option value="16" selected>16 digits</option>
+              <option value="32">32 digits</option>
+              <option value="64">64 digits</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="operands-grid">
+        <div class="operand-card">
+          <div class="operand-head">
+            <label for="input-a">Integer A</label>
+            <div class="operand-meta">
+              <span id="sign-a" class="sign-badge" data-sign="pos">POS (+)</span>
+              <span id="len-a" class="len-pill">0 digits</span>
+              <button id="btn-rand-a" type="button" class="mini-btn">Random 128-Digit A</button>
+            </div>
+          </div>
+          <textarea id="input-a" rows="4" spellcheck="false" autocomplete="off" placeholder="Enter signed base-10 integer A..."></textarea>
+        </div>
+
+        <div class="operand-card">
+          <div class="operand-head">
+            <label for="input-b">Integer B</label>
+            <div class="operand-meta">
+              <span id="sign-b" class="sign-badge" data-sign="pos">POS (+)</span>
+              <span id="len-b" class="len-pill">0 digits</span>
+              <button id="btn-rand-b" type="button" class="mini-btn">Random 128-Digit B</button>
+            </div>
+          </div>
+          <textarea id="input-b" rows="4" spellcheck="false" autocomplete="off" placeholder="Enter signed base-10 integer B..."></textarea>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <div class="action-group-primary">
+          <button id="btn-multiply" type="button" class="btn btn-primary">Multiply (Karatsuba)</button>
+          <button id="btn-rand-both" type="button" class="btn btn-accent">Generate 128-Digit Pair</button>
+          <button id="btn-add" type="button" class="btn btn-secondary">Add (A + B)</button>
+          <button id="btn-sub" type="button" class="btn btn-secondary">Subtract (A − B)</button>
+        </div>
+        <div class="action-group-utility">
+          <button id="btn-swap" type="button" class="btn btn-ghost">Swap A ↔ B</button>
+          <button id="btn-clear" type="button" class="btn btn-ghost">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="status-banner" class="status-banner" data-tone="info" role="status" aria-live="polite">
+      Initializing Karatsuba engine…
+    </div>
+
+    <section class="panel output-panel" aria-label="Arithmetic product output">
+      <div class="panel-head">
+        <div class="output-title-row">
+          <h2>Exact Output</h2>
+          <span id="op-badge" class="meta-badge">A × B (Karatsuba)</span>
+          <span id="result-sign" class="sign-badge" data-sign="pos">POSITIVE (+)</span>
+          <span id="result-digits" class="len-pill">0 digits</span>
+        </div>
+        <div class="output-controls">
+          <div class="segmented" role="group" aria-label="Output display format">
+            <button id="btn-view-chunks" type="button" class="seg-btn is-active" aria-pressed="true">Chunked Blocks</button>
+            <button id="btn-view-raw" type="button" class="seg-btn" aria-pressed="false">Raw String</button>
+          </div>
+          <button id="btn-toggle-all-chunks" type="button" class="mini-btn" hidden>Show All Chunks</button>
+          <button id="btn-copy" type="button" class="mini-btn">Copy</button>
+        </div>
+      </div>
+
+      <div id="chunk-grid" class="chunk-grid" aria-live="polite"></div>
+      <pre id="raw-output" class="raw-output" hidden></pre>
+    </section>
+
+    <section class="panel benchmark-panel" aria-label="Recursion call-count benchmark card">
+      <div class="panel-head">
+        <div>
+          <h2>Recursion Call-Count Benchmark &amp; Step Profiler</h2>
+          <p class="panel-subtitle">
+            Live comparison of Karatsuba 3-way splits <code>O(n^1.585)</code> against naive 4-way
+            divide-and-conquer and elementary schoolbook <code>O(n^2)</code> multiplication.
+          </p>
+        </div>
+        <span id="metric-crosscheck-badge" class="verify-badge" data-status="neutral">Pending</span>
+      </div>
+
+      <p id="asymmetry-note" class="asymmetry-note" hidden>
+        Heavily asymmetric operands detected: when one integer is much shorter than the other,
+        high-limb splits hit zero short-circuits rather than balanced 3-way savings.
+      </p>
+
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <span class="kpi-label">Karatsuba Calls</span>
+          <strong id="metric-k-calls" class="kpi-value accent-emerald">0</strong>
+          <span class="kpi-sub"><span id="metric-k-splits">0</span> splits · <span id="metric-k-base">0</span> base</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">4-Way Sub-Calls</span>
+          <strong id="metric-4way-calls" class="kpi-value accent-amber">0</strong>
+          <span class="kpi-sub"><span id="metric-4way-leaves">0</span> leaves · <strong id="metric-subcall-ratio">1.00x</strong></span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Max Recursion Depth</span>
+          <div class="kpi-value-row">
+            <strong id="metric-max-depth" class="kpi-value accent-violet">0</strong>
+            <span id="metric-depth-badge" class="depth-badge d-0">D0–D0</span>
+          </div>
+          <span class="kpi-sub"><span id="metric-add-sub-calls">0</span> add/sub · <span id="metric-short-circuits">0</span> zero exits</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Digit-Mul Speedup</span>
+          <strong id="metric-ops-speedup" class="kpi-value accent-cyan">1.00x</strong>
+          <span class="kpi-sub"><span id="metric-theoretical-speedup">Theory: 1.00x</span> · <span id="metric-runtime">0.00 ms</span></span>
+        </article>
+      </div>
+
+      <div class="meters-grid">
+        <div class="meter-card">
+          <div class="meter-head">
+            <h3>Elementary Digit Multiplications</h3>
+            <span id="meter-ops-badge" class="speedup-badge">1.00x speedup</span>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label-line">
+              <span>Schoolbook O(n²)</span>
+              <span id="meter-ops-schoolbook-val" class="mono">0 ops</span>
+            </div>
+            <div class="meter-track">
+              <div id="meter-ops-schoolbook" class="meter-fill meter-fill--schoolbook"></div>
+            </div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label-line">
+              <span>Karatsuba Base Cases</span>
+              <span id="meter-ops-karatsuba-val" class="mono">0 ops</span>
+            </div>
+            <div class="meter-track">
+              <div id="meter-ops-karatsuba" class="meter-fill meter-fill--karatsuba"></div>
+            </div>
+          </div>
+          <p class="meter-footnote">
+            Total counted: <span id="metric-k-ops" class="mono">0</span> vs <span id="metric-s-ops" class="mono">0</span> ·
+            <span id="metric-schoolbook-runtime">Cross-check pending</span>
+          </p>
+        </div>
+
+        <div class="meter-card">
+          <div class="meter-head">
+            <h3>Recursive Sub-Call Tree Size</h3>
+            <span id="meter-calls-badge" class="speedup-badge">1.00x fewer</span>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label-line">
+              <span>Naive 4-Way D&amp;C</span>
+              <span id="meter-calls-fourway-val" class="mono">0 calls</span>
+            </div>
+            <div class="meter-track">
+              <div id="meter-calls-fourway" class="meter-fill meter-fill--fourway"></div>
+            </div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label-line">
+              <span>Karatsuba 3-Way (z0, z2, z1)</span>
+              <span id="meter-calls-karatsuba-val" class="mono">0 calls</span>
+            </div>
+            <div class="meter-track">
+              <div id="meter-calls-karatsuba" class="meter-fill meter-fill--karatsuba"></div>
+            </div>
+          </div>
+          <p class="meter-footnote">
+            Each split eliminates one recursive multiplication via <code>z1 = (a₁+a₀)(b₁+b₀) − z₂ − z₀</code>.
+          </p>
+        </div>
+
+        <div class="meter-card">
+          <div class="meter-head">
+            <h3>Asymptotic Curve (max(lenA, lenB))</h3>
+            <span id="meter-theory-badge" class="speedup-badge">n^1.585</span>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label-line">
+              <span>Theoretical n²</span>
+              <span id="meter-theory-n2-val" class="mono">0 units</span>
+            </div>
+            <div class="meter-track">
+              <div id="meter-theory-n2" class="meter-fill meter-fill--schoolbook"></div>
+            </div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label-line">
+              <span>Theoretical n^(log₂3)</span>
+              <span id="meter-theory-karatsuba-val" class="mono">0 units</span>
+            </div>
+            <div class="meter-track">
+              <div id="meter-theory-karatsuba" class="meter-fill meter-fill--theory"></div>
+            </div>
+          </div>
+          <p class="meter-footnote">
+            Exponent gap grows rapidly beyond 128 digits; base threshold ≥ 3 guarantees strict length shrinkage.
+          </p>
+        </div>
+      </div>
+
+      <div class="profiler-split">
+        <div class="profiler-card">
+          <div class="profiler-head">
+            <h3>Recursion Depth Distribution</h3>
+            <span class="mini-tag">Histogram</span>
+          </div>
+          <div id="depth-histogram" class="depth-histogram"></div>
+        </div>
+
+        <div class="profiler-card">
+          <div class="profiler-head">
+            <h3>Step Profiler Call Trace</h3>
+            <span class="mini-tag">First 28 frames</span>
+          </div>
+          <div id="call-trace" class="call-trace"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>CAREERFORGE Open-Source Isolated Showcase &copy; 2026 · DeFi Yield Matrix · Built for Nexus Spring of Code.</p>
+  </footer>
+
+  <script type="module" src="./karatsuba-bigint.js"></script>
+</body>
+</html>
