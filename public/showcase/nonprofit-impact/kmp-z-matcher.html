@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TerraInitia — KMP &amp; Z-Algorithm Linear Pattern Matcher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./kmp-z-matcher.css" />
+</head>
+<body>
+  <div class="matcher-shell">
+    <header class="hero-bar">
+      <div class="hero-copy">
+        <a class="back-link" href="./index.html">← Back to TerraInitia Impact Hub</a>
+        <div class="hero-badges">
+          <span class="tier-pill">Level 3 · Core Engine</span>
+          <span class="complexity-pill">O(n + m) Guaranteed</span>
+          <span class="isolated-pill">Zero-Conflict Module</span>
+        </div>
+        <h1>KMP &amp; Z-Algorithm Linear Pattern Matcher</h1>
+        <p class="hero-subtitle">
+          Exact string matching across field conservation logs, grant codes, and eDNA sequences with
+          synchronized LPS prefix-table and Z-box visualization.
+        </p>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Input & Preset Controls -->
+      <section class="panel input-panel" aria-labelledby="controls-heading">
+        <div class="panel-head">
+          <h2 id="controls-heading">Field Corpus &amp; Pattern Query</h2>
+          <div class="input-actions">
+            <button id="run-btn" type="button" class="btn btn-primary">Run Match</button>
+            <button id="clear-btn" type="button" class="btn btn-ghost">Clear</button>
+          </div>
+        </div>
+
+        <div class="input-grid">
+          <label class="field-group field-text" for="text-input">
+            <span class="field-label">Corpus Text (n)</span>
+            <textarea
+              id="text-input"
+              rows="2"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="Paste field log, grant code, or conservation sequence…"
+            ></textarea>
+          </label>
+
+          <label class="field-group field-pattern" for="pattern-input">
+            <span class="field-label">Search Pattern (m)</span>
+            <input
+              id="pattern-input"
+              type="text"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="Exact substring to match…"
+            />
+          </label>
+        </div>
+
+        <div class="preset-row" aria-label="Domain preset inputs">
+          <span class="preset-title">Presets:</span>
+          <div id="preset-strip" class="preset-strip"></div>
+        </div>
+
+        <div id="status-banner" class="status-banner" role="status" aria-live="polite"></div>
+        <div id="truncation-notice" class="truncation-notice" role="note" hidden></div>
+      </section>
+
+      <!-- Live KPI Summary -->
+      <section class="kpi-grid" aria-label="Algorithm metrics and parity summary">
+        <article class="kpi-card">
+          <span class="kpi-label">Exact Matches</span>
+          <strong id="metric-matches" class="kpi-value">0</strong>
+          <span id="metric-parity" class="kpi-sub is-ok">✓ KMP ≡ Z exact parity</span>
+        </article>
+
+        <article class="kpi-card kpi-kmp">
+          <span class="kpi-label">KMP Comparisons</span>
+          <strong id="metric-kmp-comparisons" class="kpi-value">0</strong>
+          <span id="metric-kmp-breakdown" class="kpi-sub">LPS 0 + Scan 0</span>
+        </article>
+
+        <article class="kpi-card kpi-z">
+          <span class="kpi-label">Z-Algorithm Comparisons</span>
+          <strong id="metric-z-comparisons" class="kpi-value">0</strong>
+          <span id="metric-z-breakdown" class="kpi-sub">0 Z-boxes · 0 reuse skips</span>
+        </article>
+
+        <article class="kpi-card kpi-naive">
+          <span class="kpi-label">Naive Baseline</span>
+          <strong id="metric-naive-comparisons" class="kpi-value">0</strong>
+          <span id="metric-savings" class="kpi-sub">O(n + m) guarantee</span>
+        </article>
+      </section>
+
+      <!-- Synchronized Playback Bar -->
+      <section class="panel playback-panel" aria-label="Comparison-step playback controls">
+        <div class="playback-buttons">
+          <button id="step-reset-btn" type="button" class="btn btn-icon" title="Jump to start (Home)">⏮ Reset</button>
+          <button id="step-prev-btn" type="button" class="btn btn-icon" title="Step backward (Left Arrow)">◀ Back</button>
+          <button id="step-play-btn" type="button" class="btn btn-primary" aria-pressed="false" title="Play or pause (Space)">▶ Play</button>
+          <button id="step-next-btn" type="button" class="btn btn-icon" title="Step forward (Right Arrow)">Next ▶</button>
+          <button id="step-end-btn" type="button" class="btn btn-icon" title="Jump to end (End)">End ⏭</button>
+        </div>
+
+        <div class="slider-group">
+          <input
+            id="step-slider"
+            type="range"
+            min="0"
+            max="0"
+            value="0"
+            aria-label="Synchronized comparison step"
+          />
+          <span id="step-readout" class="step-readout">Step 0 / 0</span>
+        </div>
+
+        <label class="speed-control" for="speed-select">
+          <span>Speed</span>
+          <select id="speed-select">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+        </label>
+      </section>
+
+      <!-- Highlighted Match Positions -->
+      <section class="panel matches-panel" aria-labelledby="matches-heading">
+        <div class="panel-head">
+          <div>
+            <h2 id="matches-heading">Highlighted Match Positions</h2>
+            <p id="overlap-note" class="panel-note"></p>
+          </div>
+          <div class="legend-row" aria-hidden="true">
+            <span class="legend-item"><i class="swatch sw-match"></i>Match span</span>
+            <span class="legend-item"><i class="swatch sw-overlap"></i>Overlap badge</span>
+            <span class="legend-item"><i class="swatch sw-cursor"></i>Active scan</span>
+          </div>
+        </div>
+
+        <div id="match-badges" class="match-badges" aria-live="polite"></div>
+        <div class="scroll-rail">
+          <div id="text-ribbon" class="text-ribbon"></div>
+        </div>
+      </section>
+
+      <!-- Side-by-Side Comparison Engines -->
+      <section class="side-by-side-grid" aria-label="Side-by-side KMP and Z-Algorithm visualizers">
+        <!-- Left: KMP Engine -->
+        <article class="panel algo-panel algo-kmp" aria-labelledby="kmp-heading">
+          <div class="panel-head">
+            <div>
+              <div class="algo-title-row">
+                <h2 id="kmp-heading">Knuth-Morris-Pratt (KMP)</h2>
+                <span id="kmp-phase-badge" class="phase-pill">Ready</span>
+              </div>
+              <p id="kmp-pointer-readout" class="pointer-readout">—</p>
+            </div>
+            <span id="kmp-counter" class="cmp-counter cmp-kmp">0 cmp</span>
+          </div>
+
+          <div class="sub-block">
+            <div class="sub-head">
+              <h3>LPS Prefix-Suffix Table</h3>
+              <span class="sub-meta">index / P[i] / lps[i]</span>
+            </div>
+            <div class="scroll-rail">
+              <div id="lps-table" class="array-host"></div>
+            </div>
+          </div>
+
+          <div class="sub-block">
+            <div class="sub-head">
+              <h3>Pattern-to-Text Alignment</h3>
+              <span class="sub-meta">No backtracking on text index i</span>
+            </div>
+            <div class="scroll-rail">
+              <div id="kmp-alignment" class="alignment-host"></div>
+            </div>
+          </div>
+
+          <div id="kmp-step-note" class="step-note" aria-live="polite">Waiting for input.</div>
+        </article>
+
+        <!-- Right: Z-Algorithm Engine -->
+        <article class="panel algo-panel algo-z" aria-labelledby="z-heading">
+          <div class="panel-head">
+            <div>
+              <div class="algo-title-row">
+                <h2 id="z-heading">Z-Algorithm (Z-Box Array)</h2>
+                <span id="z-phase-badge" class="phase-pill is-z">Ready</span>
+              </div>
+              <p id="z-pointer-readout" class="pointer-readout">—</p>
+            </div>
+            <span id="z-counter" class="cmp-counter cmp-z">0 cmp</span>
+          </div>
+
+          <div class="sub-block">
+            <div class="sub-head">
+              <h3>Concatenated Sequence &amp; [L, R] Bracket</h3>
+              <span id="z-sentinel-chip" class="sentinel-chip">Sentinel: —</span>
+            </div>
+            <div class="scroll-rail z-scroll-rail">
+              <div class="z-stack">
+                <div id="z-box-overlay" class="z-box-overlay" aria-hidden="true"></div>
+                <div id="z-array-table" class="array-host"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-block">
+            <div class="sub-head">
+              <h3>Formed Z-Box Intervals</h3>
+              <span class="sub-meta">Click any [L, R] interval to inspect · ↻ = reused</span>
+            </div>
+            <div id="z-box-chips" class="zbox-chips"></div>
+          </div>
+
+          <div id="z-step-note" class="step-note" aria-live="polite">Waiting for input.</div>
+        </article>
+      </section>
+
+      <!-- Comparison Efficiency Bar Chart -->
+      <section class="panel chart-panel" aria-labelledby="chart-heading">
+        <div class="panel-head">
+          <h2 id="chart-heading">Character-Comparison Efficiency</h2>
+          <span class="sub-meta">Actual character checks executed (lower is better)</span>
+        </div>
+
+        <div class="bar-list">
+          <div class="bar-row">
+            <span class="bar-label">KMP Total</span>
+            <div class="bar-track"><div id="bar-kmp" class="bar-fill fill-kmp"></div></div>
+            <span id="bar-kmp-val" class="bar-val">0 cmp</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Z-Algorithm</span>
+            <div class="bar-track"><div id="bar-z" class="bar-fill fill-z"></div></div>
+            <span id="bar-z-val" class="bar-val">0 cmp</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Naive Scan</span>
+            <div class="bar-track"><div id="bar-naive" class="bar-fill fill-naive"></div></div>
+            <span id="bar-naive-val" class="bar-val">0 cmp</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="matcher-footer">
+      <span>TerraInitia · Nonprofit Impact Showcase · Isolated Linear Pattern Matching Engine</span>
+      <span>Shortcuts: <code>Space</code> Play/Pause · <code>←</code>/<code>→</code> Step · <code>Home</code>/<code>End</code> Jump</span>
+    </footer>
+  </div>
+
+  <script type="module" src="./kmp-z-matcher.js"></script>
+</body>
+</html>
