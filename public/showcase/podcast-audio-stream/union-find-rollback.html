@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Waveform — Podcast Audio Stream Rollback DSU</title>
+  <link rel="stylesheet" href="./union-find-rollback.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-brand">
+        <span class="brand-icon" aria-hidden="true">🎙️</span>
+        <div>
+          <p class="eyebrow">WAVEFORM · PODCAST AUDIO STREAM ROUTING</p>
+          <h1>Disjoint Set Union (DSU) with Rollback Snapshots</h1>
+        </div>
+      </div>
+
+      <div class="header-badges">
+        <span class="strategy-pill" id="strategy-pill">Union by Rank</span>
+        <div class="component-badge" id="component-count-badge" aria-live="polite">
+          <span class="component-badge__label">Components</span>
+          <strong class="component-badge__value" id="comp-count">12</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="stats-strip" aria-label="DSU telemetry metrics">
+      <div class="stat-tile">
+        <span class="stat-tile__label">Stream Nodes (n)</span>
+        <strong class="stat-tile__value" id="stat-nodes">12</strong>
+      </div>
+      <div class="stat-tile stat-tile--pink">
+        <span class="stat-tile__label">Active Clusters</span>
+        <strong class="stat-tile__value" id="stat-components">12</strong>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-tile__label">Active Merges</span>
+        <strong class="stat-tile__value" id="stat-merges">0</strong>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-tile__label">Max Tree Depth</span>
+        <strong class="stat-tile__value" id="stat-max-depth">0</strong>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-tile__label">O(log n) Bound</span>
+        <strong class="stat-tile__value" id="stat-height-bound">≤ 3</strong>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-tile__label">Undo Frames</span>
+        <strong class="stat-tile__value" id="stat-history-len">0</strong>
+      </div>
+      <div class="stat-tile stat-tile--amber">
+        <span class="stat-tile__label">Checkpoints</span>
+        <strong class="stat-tile__value" id="stat-checkpoint-count">0</strong>
+      </div>
+    </section>
+
+    <main class="workspace-grid">
+      <section class="panel controls-panel" aria-labelledby="controls-heading">
+        <div class="panel-header">
+          <h2 id="controls-heading">Stream Cluster &amp; Checkpoint Controls</h2>
+          <span class="panel-hint">No path compression · O(1) undo frames</span>
+        </div>
+
+        <div class="controls-group">
+          <div class="field">
+            <label for="node-u">Node u (Source Stream)</label>
+            <select id="node-u"></select>
+          </div>
+          <div class="field">
+            <label for="node-v">Node v (Target Stream)</label>
+            <select id="node-v"></select>
+          </div>
+          <div class="field field--compact">
+            <label for="strategy-select">Heuristic</label>
+            <select id="strategy-select">
+              <option value="rank" selected>Union by Rank</option>
+              <option value="size">Union by Size</option>
+            </select>
+          </div>
+          <div class="field field--compact">
+            <label for="stream-size-select">Topology Size</label>
+            <select id="stream-size-select">
+              <option value="8">8 Nodes</option>
+              <option value="12" selected>12 Nodes</option>
+              <option value="16">16 Nodes</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="button-row">
+          <button type="button" class="btn btn--primary" id="btn-union">union(u, v)</button>
+          <button type="button" class="btn btn--cyan" id="btn-find">find(u)</button>
+          <button type="button" class="btn btn--secondary" id="btn-connected">connected(u, v)</button>
+          <button type="button" class="btn btn--secondary" id="btn-demo">Load Demo</button>
+          <button type="button" class="btn btn--secondary" id="btn-stress">Worst-Case Height</button>
+        </div>
+
+        <div class="controls-divider"></div>
+
+        <div class="checkpoint-controls">
+          <div class="field field--grow">
+            <label for="checkpoint-label">Checkpoint Label</label>
+            <input
+              id="checkpoint-label"
+              type="text"
+              maxlength="48"
+              placeholder="e.g., Pre-Failover Relay State"
+            />
+          </div>
+          <div class="button-row button-row--tight">
+            <button type="button" class="btn btn--amber" id="btn-snap">Snapshot</button>
+            <button type="button" class="btn btn--danger" id="btn-rollback">Rollback</button>
+            <button type="button" class="btn btn--secondary" id="btn-step-back">Step Back</button>
+            <button type="button" class="btn btn--ghost" id="btn-reset">Reset</button>
+          </div>
+        </div>
+
+        <p class="status-banner status-banner--info" id="status-banner" role="status" aria-live="polite">
+          Initializing podcast audio stream DSU engine...
+        </p>
+      </section>
+
+      <section class="panel forest-panel" aria-labelledby="forest-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="forest-heading">Forest Tree Visualizer</h2>
+            <p class="panel-subtitle" id="active-path-label">
+              Click any node to select u / v and trace its parent-pointer link chain up to the root leader.
+            </p>
+          </div>
+          <div class="legend" aria-label="Visualizer legend">
+            <span class="legend-item"><i class="swatch swatch--root"></i>Root Leader</span>
+            <span class="legend-item"><i class="swatch swatch--link"></i>Parent Pointer</span>
+            <span class="legend-item"><i class="swatch swatch--active"></i>find(u) Path</span>
+          </div>
+        </div>
+
+        <div class="svg-viewport">
+          <svg
+            id="forest-svg"
+            class="forest-svg"
+            role="img"
+            aria-label="Directed parent-pointer forest visualizer for podcast audio stream clusters"
+          ></svg>
+        </div>
+
+        <div class="subpanel">
+          <h3>Connected Audio Clusters</h3>
+          <div class="components-list" id="components-list"></div>
+        </div>
+      </section>
+
+      <div class="side-panels">
+        <section class="panel" aria-labelledby="checkpoints-heading">
+          <div class="panel-header">
+            <h2 id="checkpoints-heading">Checkpoint Stack</h2>
+            <span class="panel-hint">Newest on top · LIFO</span>
+          </div>
+          <div class="checkpoints-stack" id="checkpoints-stack"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="history-heading">
+          <div class="panel-header">
+            <h2 id="history-heading">Undo Frame History</h2>
+            <span class="panel-hint">Exact O(1) rollback records</span>
+          </div>
+          <div class="history-list" id="history-list"></div>
+        </section>
+      </div>
+
+      <section class="panel inspector-panel" aria-labelledby="inspector-heading">
+        <div class="panel-header">
+          <h2 id="inspector-heading">Live State Arrays (parent[], rank[], size[])</h2>
+          <span class="panel-hint">Direct memory view without path compression</span>
+        </div>
+        <div class="table-wrap">
+          <table class="array-table">
+            <thead>
+              <tr>
+                <th scope="col">Stream Node</th>
+                <th scope="col">parent[i]</th>
+                <th scope="col">rank[i]</th>
+                <th scope="col">size[i]</th>
+                <th scope="col">Role / Depth</th>
+              </tr>
+            </thead>
+            <tbody id="array-inspector-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./union-find-rollback.js"></script>
+</body>
+</html>
