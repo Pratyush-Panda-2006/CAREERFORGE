@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aetheria Studio — KMP &amp; Z-Algorithm Linear Pattern Matcher</title>
+  <meta
+    name="description"
+    content="Linear-time O(n + m) exact string matching engine for Agency Studio implementing Knuth-Morris-Pratt (LPS prefix table) and Z-Algorithm (Z-box array) with side-by-side comparison-step visualization."
+  />
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./kmp-z-matcher.css" />
+</head>
+<body>
+  <header class="studio-nav">
+    <a class="studio-brand" href="./index.html">AETHERIA &#10022; STUDIO</a>
+    <nav class="studio-nav-meta" aria-label="Module navigation">
+      <span class="nav-pill">LEVEL 3 · KMP &amp; Z-ALGORITHM</span>
+      <a class="nav-back" href="./index.html">&larr; Back to Studio</a>
+    </nav>
+  </header>
+
+  <main class="kz-shell" data-kmp-z-studio>
+    <section class="kz-hero">
+      <p class="kz-eyebrow">// CORE STRING ENGINE · LINEAR O(n + m) PATTERN MATCHING</p>
+      <h1>KMP &amp; Z-Algorithm Exact Pattern Matcher</h1>
+      <p class="kz-subtitle">
+        Compare <code>Knuth-Morris-Pratt</code> (LPS prefix-suffix fallback table) side-by-side
+        with the <code>Z-Algorithm</code> (<code>[L, R]</code> Z-box reuse array) on identical
+        text and pattern inputs with exact match parity and live character-comparison counters.
+      </p>
+    </section>
+
+    <!-- Summary Metrics Row -->
+    <section class="summary-grid" aria-label="Matcher metrics and comparison counters">
+      <article class="summary-card card-matches">
+        <span class="card-kicker">Exact Matches &amp; Parity</span>
+        <strong class="card-value" id="metric-matches">0 Matches</strong>
+        <span class="card-sub" id="metric-matches-sub">KMP ≡ Z verified</span>
+      </article>
+
+      <article class="summary-card card-kmp">
+        <span class="card-kicker">KMP Comparisons</span>
+        <strong class="card-value mono-val" id="metric-kmp">0 cmp</strong>
+        <span class="card-sub" id="metric-kmp-sub">LPS build + search</span>
+      </article>
+
+      <article class="summary-card card-z">
+        <span class="card-kicker">Z-Algorithm Comparisons</span>
+        <strong class="card-value mono-val" id="metric-z">0 cmp</strong>
+        <span class="card-sub" id="metric-z-sub">Combined P + sentinel + T</span>
+      </article>
+
+      <article class="summary-card card-naive">
+        <span class="card-kicker">Naive Baseline O(n·m)</span>
+        <strong class="card-value mono-val" id="metric-naive">0 cmp</strong>
+        <span class="card-sub" id="metric-naive-sub">Brute-force reference</span>
+      </article>
+    </section>
+
+    <!-- Status Banner -->
+    <div class="status-banner" id="kz-status-banner" data-tone="info" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="kz-status-msg">Initializing KMP &amp; Z-Algorithm linear matcher...</span>
+    </div>
+
+    <!-- Input Workspace + Comparison Bars -->
+    <section class="workspace-grid" aria-label="Text and pattern inputs">
+      <article class="panel panel-inputs">
+        <div class="panel-header">
+          <div>
+            <h2>Text &amp; Pattern Inputs</h2>
+            <p class="panel-sub">Edit inputs or pick a preset to compare LPS fallbacks against Z-box reuse.</p>
+          </div>
+          <span class="panel-tag">O(n + m)</span>
+        </div>
+
+        <div class="input-grid">
+          <div class="field-group">
+            <label class="field-label" for="kz-text-input">Target Text (T, length n)</label>
+            <input
+              id="kz-text-input"
+              class="mono-input"
+              type="text"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="Enter target text (e.g. ABABAABABA)"
+            />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="kz-pattern-input">Search Pattern (P, length m)</label>
+            <input
+              id="kz-pattern-input"
+              class="mono-input"
+              type="text"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="Enter pattern (e.g. ABA)"
+            />
+          </div>
+        </div>
+
+        <div class="preset-bar" role="group" aria-label="Sample presets">
+          <span class="micro-label">Presets</span>
+          <div id="kz-preset-rack" class="preset-rack"></div>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" id="kz-run-btn" class="btn btn-primary">Run Both Matchers</button>
+          <button type="button" id="kz-swap-btn" class="btn btn-secondary">Swap T ↔ P</button>
+          <button type="button" id="kz-clear-btn" class="btn btn-ghost">Clear</button>
+          <label class="check-pill" for="kz-live-toggle">
+            <input type="checkbox" id="kz-live-toggle" checked />
+            <span>Live Run</span>
+          </label>
+        </div>
+      </article>
+
+      <article class="panel panel-benchmark">
+        <div class="panel-header">
+          <div>
+            <h2>Character Comparison Counter</h2>
+            <p class="panel-sub">Actual character comparisons executed against worst-case naive scanning.</p>
+          </div>
+          <span class="panel-tag">TELEMETRY</span>
+        </div>
+
+        <div class="bars-stack">
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span class="bar-label">KMP Scan</span>
+              <span class="bar-val mono-val" id="bar-kmp-val">0 cmp</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div class="bar-fill fill-kmp" id="bar-kmp"></div>
+            </div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span class="bar-label">Z-Algorithm</span>
+              <span class="bar-val mono-val" id="bar-z-val">0 cmp</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div class="bar-fill fill-z" id="bar-z"></div>
+            </div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span class="bar-label">Naive O(n·m)</span>
+              <span class="bar-val mono-val" id="bar-naive-val">0 cmp</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div class="bar-fill fill-naive" id="bar-naive"></div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Highlighted Text & Match Position Badges -->
+    <section class="panel panel-highlight" aria-label="Highlighted match positions">
+      <div class="panel-header">
+        <div>
+          <h2>Highlighted Match Positions</h2>
+          <p class="panel-sub">
+            Exact matches glow in purple; overlapping character spans show a dashed cyan underline.
+          </p>
+        </div>
+        <span class="micro-note" id="kz-highlight-note"></span>
+      </div>
+
+      <div
+        id="kz-highlight-output"
+        class="highlight-output"
+        role="region"
+        aria-label="Highlighted text matches"
+        aria-live="polite"
+      ></div>
+
+      <div class="badges-section">
+        <span class="micro-label">Matched Index Badges</span>
+        <div id="kz-match-badges" class="match-badges-rack"></div>
+      </div>
+    </section>
+
+    <!-- Step Playback Controls -->
+    <section class="panel playback-panel" aria-label="Comparison step playback controls">
+      <div class="playback-buttons">
+        <button type="button" id="kz-step-start" class="btn btn-secondary btn-sm">|&laquo; Start</button>
+        <button type="button" id="kz-step-prev" class="btn btn-secondary btn-sm">&larr; Prev</button>
+        <button type="button" id="kz-step-play" class="btn btn-primary btn-sm" aria-pressed="false">Play</button>
+        <button type="button" id="kz-step-next" class="btn btn-secondary btn-sm">Next &rarr;</button>
+        <button type="button" id="kz-step-end" class="btn btn-secondary btn-sm">End &raquo;|</button>
+      </div>
+
+      <div class="playback-scrubber">
+        <label class="sr-only" for="kz-scrubber">Step timeline scrubber</label>
+        <input id="kz-scrubber" type="range" min="0" max="0" value="0" />
+        <span class="frame-label mono-val" id="kz-frame-label">Step 0 / 0</span>
+      </div>
+
+      <div class="speed-control">
+        <label class="micro-label" for="kz-speed-select">Speed</label>
+        <select id="kz-speed-select" class="speed-select">
+          <option value="0.5x">0.5×</option>
+          <option value="1x" selected>1×</option>
+          <option value="2x">2×</option>
+          <option value="4x">4×</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Side-by-Side Comparison Panels -->
+    <section class="side-by-side-grid" aria-label="Side-by-side KMP and Z-Algorithm visualizer">
+      <!-- KMP Panel -->
+      <article class="panel panel-algo panel-kmp">
+        <div class="panel-header">
+          <div>
+            <h2>Knuth-Morris-Pratt (KMP)</h2>
+            <p class="panel-sub">LPS prefix-function table avoids rewinding text pointer <code>i</code>.</p>
+          </div>
+          <div class="algo-pills">
+            <span class="step-badge" id="kmp-step-badge" data-tone="neutral">READY</span>
+            <span class="cmp-pill mono-val" id="kmp-step-cmp">0 cmp</span>
+          </div>
+        </div>
+
+        <div class="sub-block">
+          <div class="sub-head">
+            <h3>LPS Prefix Table</h3>
+            <span class="micro-note">index · pattern char · lps[j]</span>
+          </div>
+          <div id="kmp-lps-table" class="array-strip" role="region" aria-label="LPS prefix table"></div>
+        </div>
+
+        <div class="sub-block">
+          <div class="sub-head">
+            <h3>Text &amp; Shifted Pattern Alignment</h3>
+            <span class="micro-note" id="kmp-align-meta"></span>
+          </div>
+          <div id="kmp-align-track" class="align-track" role="region" aria-label="KMP alignment track"></div>
+        </div>
+
+        <div class="explanation-box" id="kmp-explanation" aria-live="polite">
+          Enter a non-empty pattern to inspect KMP comparisons.
+        </div>
+      </article>
+
+      <!-- Z-Algorithm Panel -->
+      <article class="panel panel-algo panel-z">
+        <div class="panel-header">
+          <div>
+            <h2>Z-Algorithm (Z-Box Array)</h2>
+            <p class="panel-sub">Active <code>[L, R]</code> bracket mirrors prefix lengths inside <code>P + sentinel + T</code>.</p>
+          </div>
+          <div class="algo-pills">
+            <span class="step-badge" id="z-step-badge" data-tone="neutral">READY</span>
+            <span class="cmp-pill mono-val" id="z-step-cmp">0 cmp</span>
+          </div>
+        </div>
+
+        <div class="sub-block">
+          <div class="sub-head">
+            <h3>Z-Array &amp; Active [L, R] Z-Box Bracket</h3>
+            <span class="micro-note" id="z-array-meta"></span>
+          </div>
+          <div id="z-array-track" class="z-array-track" role="region" aria-label="Z-array and Z-box brackets"></div>
+        </div>
+
+        <div class="sub-block">
+          <div class="sub-head">
+            <h3>Recorded Z-Box Intervals</h3>
+            <span class="micro-note">Click any interval to jump to its creation step</span>
+          </div>
+          <div id="z-box-rack" class="zbox-rack"></div>
+        </div>
+
+        <div class="explanation-box" id="z-explanation" aria-live="polite">
+          Enter a non-empty pattern to inspect Z-box computation.
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script type="module" src="./kmp-z-matcher.js"></script>
+</body>
+</html>
