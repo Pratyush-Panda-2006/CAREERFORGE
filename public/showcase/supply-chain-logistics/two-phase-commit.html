@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FREIGHT-FLOW — Two-Phase Commit (2PC) &amp; WAL Recovery Simulator</title>
+  <link rel="stylesheet" href="./two-phase-commit.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>FREIGHT-FLOW</span>
+      <span class="brand-divider">/</span>
+      <span class="brand-sub">2PC COORDINATOR</span>
+    </div>
+    <span class="nav-badge">SUPPLY CHAIN LOGISTICS</span>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">DISTRIBUTED CONSENSUS &amp; DURABILITY</span>
+      <h1>Two-Phase Commit (2PC) &amp; WAL Recovery Simulator</h1>
+      <p>
+        Coordinate atomic logistics transactions across Warehouse, Customs, and Carrier shards using
+        Prepare/Vote and Commit/Abort phases with deterministic Write-Ahead Log (WAL) crash recovery.
+      </p>
+    </section>
+
+    <section class="panel controls-panel" aria-labelledby="tx-controls-heading">
+      <div class="panel-heading">
+        <h2 id="tx-controls-heading">Transaction Payload &amp; Controls</h2>
+        <div class="preset-bar" role="group" aria-label="Quick simulation scenarios">
+          <button type="button" id="preset-commit" class="preset-btn">Unanimous Commit</button>
+          <button type="button" id="preset-abort" class="preset-btn">Customs Abort</button>
+          <button type="button" id="preset-timeout" class="preset-btn">Carrier Timeout</button>
+          <button type="button" id="preset-crash" class="preset-btn preset-warn">Mid-Phase Crash</button>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span class="field-label">Transaction ID</span>
+          <input
+            id="tx-id"
+            class="mono"
+            type="text"
+            value="tx-freight-8031"
+            placeholder="tx-freight-8031"
+            autocomplete="off"
+          />
+        </label>
+        <label class="field field-wide">
+          <span class="field-label">Operations Payload (comma or newline separated)</span>
+          <input
+            id="tx-ops"
+            class="mono"
+            type="text"
+            value="reserve:container-M42, clear:customs-rotterdam, assign:carrier-northsea"
+            placeholder="reserve:container-M42, clear:customs-rotterdam, assign:carrier-northsea"
+            autocomplete="off"
+          />
+        </label>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" id="btn-begin" class="btn btn-primary">1. Begin Transaction</button>
+        <button type="button" id="btn-prepare" class="btn btn-accent">2. Run Prepare Phase</button>
+        <button type="button" id="btn-decide" class="btn btn-accent">3. Commit / Abort</button>
+        <button type="button" id="btn-crash" class="btn btn-danger">Simulate Crash</button>
+        <button type="button" id="btn-recover" class="btn btn-secondary">Recover WAL</button>
+        <button type="button" id="btn-reset" class="btn btn-ghost">Reset</button>
+      </div>
+
+      <div id="status-banner" class="status-banner status-info" role="status" aria-live="polite">
+        Simulator ready. Configure shard vote policies and click Begin Transaction.
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="phase-flow-heading">
+      <div class="panel-heading">
+        <h2 id="phase-flow-heading">Protocol Phase Flow</h2>
+        <span class="panel-meta mono">PRESUMED-ABORT 2PC</span>
+      </div>
+      <div class="phase-flow" role="list" aria-label="Two-Phase Commit protocol stages">
+        <div id="phase-init" class="phase-node phase-active" role="listitem">
+          <span class="phase-node-step">PHASE 0</span>
+          <span class="phase-node-title">INIT</span>
+          <span class="phase-node-state mono">READY</span>
+        </div>
+        <span id="arrow-1" class="phase-arrow arrow-idle" aria-hidden="true">→</span>
+        <div id="phase-prepare" class="phase-node phase-idle" role="listitem">
+          <span class="phase-node-step">PHASE 1</span>
+          <span class="phase-node-title">PREPARE</span>
+          <span class="phase-node-state mono">PENDING</span>
+        </div>
+        <span id="arrow-2" class="phase-arrow arrow-idle" aria-hidden="true">→</span>
+        <div id="phase-prepared" class="phase-node phase-idle" role="listitem">
+          <span class="phase-node-step">QUORUM</span>
+          <span class="phase-node-title">VOTES</span>
+          <span class="phase-node-state mono">VOTE</span>
+        </div>
+        <span id="arrow-3" class="phase-arrow arrow-idle" aria-hidden="true">→</span>
+        <div id="phase-decide" class="phase-node phase-idle" role="listitem">
+          <span class="phase-node-step">PHASE 2</span>
+          <span class="phase-node-title">DECISION</span>
+          <span class="phase-node-state mono">OUTCOME</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="topology-grid" aria-label="Coordinator and participant shard states">
+      <article id="coordinator-card" class="state-card coordinator-card is-init">
+        <div class="card-header">
+          <div>
+            <span class="card-kicker mono">TRANSACTION COORDINATOR</span>
+            <h2>Global Logistics Coordinator</h2>
+          </div>
+          <span id="coord-state" class="state-badge state-init">INIT</span>
+        </div>
+        <div class="coord-metrics">
+          <div class="metric-box">
+            <span class="metric-label">Active Tx</span>
+            <span id="coord-tx-id" class="metric-val mono">—</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Operations</span>
+            <span id="coord-ops-count" class="metric-val mono">0</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">WAL Records</span>
+            <span id="coord-wal-count" class="metric-val mono">0</span>
+          </div>
+        </div>
+        <p class="coord-note">
+          The decision record (<code>COMMIT</code> or <code>ABORT</code>) is flushed to the Write-Ahead Log
+          before instructing participant shards to finalize state.
+        </p>
+      </article>
+
+      <div id="shards" class="shards-grid" aria-label="Participant shards"></div>
+    </section>
+
+    <section class="panel wal-panel" aria-labelledby="wal-heading">
+      <div class="panel-heading">
+        <h2 id="wal-heading">Write-Ahead Log (WAL) Timeline</h2>
+        <div class="legend" aria-label="State legend">
+          <span class="legend-item"><span class="legend-dot dot-init"></span>Init</span>
+          <span class="legend-item"><span class="legend-dot dot-prepared"></span>Prepared</span>
+          <span class="legend-item"><span class="legend-dot dot-committed"></span>Committed</span>
+          <span class="legend-item"><span class="legend-dot dot-aborted"></span>Aborted</span>
+          <span class="legend-item"><span class="legend-dot dot-crashed"></span>Crash</span>
+        </div>
+      </div>
+      <p id="wal-empty" class="wal-empty">
+        No WAL entries yet. Start a transaction to observe sequential write-ahead durability records.
+      </p>
+      <ol id="wal-list" class="wal-timeline" aria-live="polite"></ol>
+    </section>
+  </main>
+
+  <script type="module" src="./two-phase-commit.js"></script>
+</body>
+</html>
