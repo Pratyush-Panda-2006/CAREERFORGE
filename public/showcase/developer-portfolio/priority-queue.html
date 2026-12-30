@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10141b">
+  <title>Priority Event Queue · Developer Portfolio</title>
+  <link rel="stylesheet" href="priority-queue.css">
+</head>
+<body>
+  <main class="shell">
+    <a class="back-link" href="index.html">← Back to Developer Portfolio</a>
+    <header class="hero">
+      <div class="eyebrow"><span class="status-dot"></span> EVENT INFRASTRUCTURE / WORKER POOL A</div>
+      <h1>Priority <span>Event Queue</span></h1>
+      <p>Heap-ranked work, paced delivery, and visible backpressure in a single dispatch lane.</p>
+    </header>
+
+    <div class="dashboard">
+      <section class="panel composer-panel" aria-labelledby="compose-heading">
+        <div class="section-heading"><div><p class="eyebrow">INGEST</p><h2 id="compose-heading">Enqueue an event</h2></div><span class="step-tag">01</span></div>
+        <form id="enqueue-form">
+          <label for="payload">Event payload</label>
+          <input id="payload" type="text" maxlength="120" placeholder="e.g. Publish API changelog" required>
+          <label for="priority">Priority rank</label>
+          <select id="priority">
+            <option value="urgent">Urgent · P4</option>
+            <option value="high">High · P3</option>
+            <option value="normal" selected>Normal · P2</option>
+            <option value="low">Low · P1</option>
+          </select>
+          <div class="form-actions"><button class="primary-button" type="submit">＋ Enqueue event</button><button id="enqueue-sample" class="quiet-button" type="button">Load sample burst</button></div>
+          <p id="enqueue-status" class="helper-status" role="status">Each event joins the stable binary heap.</p>
+        </form>
+      </section>
+
+      <section class="panel queue-panel" aria-labelledby="queue-heading">
+        <div class="section-heading"><div><p class="eyebrow">BUFFER / MAX-HEAP</p><h2 id="queue-heading">Queue pressure</h2></div><span class="live-chip"><i></i> LIVE</span></div>
+        <div class="depth-line"><strong id="queue-depth">00</strong><span id="queue-capacity">/24</span><span class="depth-label">queued events</span></div>
+        <div class="meter-track" role="progressbar" aria-label="Queue capacity used" aria-valuemin="0" aria-valuemax="24"><div id="queue-meter" class="meter-fill"></div></div>
+        <p id="queue-state" class="queue-state" aria-live="polite">Dispatcher buffer ready</p>
+        <div class="metrics-grid">
+          <div><span>Accepted</span><strong id="metric-enqueued">0</strong></div>
+          <div><span>Dispatched</span><strong id="metric-dispatched">0</strong></div>
+          <div><span>Rejected</span><strong id="metric-dropped">0</strong></div>
+          <div><span>High-water</span><strong id="metric-high-water">0</strong></div>
+        </div>
+      </section>
+
+      <section class="panel dispatcher-panel" aria-labelledby="dispatch-heading">
+        <div class="section-heading"><div><p class="eyebrow">TOKEN-BUCKET PACE</p><h2 id="dispatch-heading">Rate dispatcher</h2></div><span class="step-tag">02</span></div>
+        <div class="rate-heading"><label for="dispatch-rate">Minimum interval</label><output id="dispatch-rate-value" for="dispatch-rate">900 ms</output></div>
+        <input id="dispatch-rate" class="rate-slider" type="range" min="200" max="2000" step="100" value="900">
+        <div class="rate-labels"><span>Fast · 200 ms</span><span>Slow · 2 sec</span></div>
+        <button id="start-dispatch" class="dispatch-button" type="button">▶ Start dispatcher</button>
+        <p id="dispatcher-status" class="helper-status" aria-live="polite">Paused · events remain buffered</p>
+        <div class="dispatch-note"><span>↗</span><p>One handler runs at a time. The next dispatch waits for the configured interval.</p></div>
+      </section>
+    </div>
+
+    <section class="feed-panel" aria-labelledby="feed-heading">
+      <div class="feed-header"><div><p class="eyebrow">DELIVERY LOG</p><h2 id="feed-heading">Processed events</h2></div><span class="feed-caption">Highest priority first · FIFO on ties</span></div>
+      <div id="event-feed" class="event-feed" aria-live="polite"><div class="empty-feed"><span>↳</span><p>Dispatched events will appear here once the worker starts.</p></div></div>
+    </section>
+    <footer>Stable binary heap · Priority aware · Backpressure visible</footer>
+  </main>
+  <script type="module" src="priority-queue.js"></script>
+</body>
+</html>
