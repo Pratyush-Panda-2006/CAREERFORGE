@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Two-phase commit · Festival Hub</title>
+  <link rel="stylesheet" href="two-phase-commit.css">
+  <script type="module" src="two-phase-commit.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <strong>♫ &nbsp; FESTIVAL HUB</strong>
+      <h1>Two-phase commit</h1>
+      <p>A festival booking commits only when Tickets, Venue and Payments all vote Ready. Crash the coordinator before or after logging its decision to compare recovery outcomes.</p>
+    </header>
+    <section>
+      <div class="heading">
+        <h2>Coordinator <small id="transaction"></small></h2>
+        <output id="status"></output>
+      </div>
+      <label for="payload">Transaction payload · JSON array · Use a fictional booking payload</label>
+      <textarea id="payload" rows="2" spellcheck="false">[{"eventId":"FEST-042","action":"reserve","tickets":2}]</textarea>
+      <div class="actions">
+        <button id="next"></button>
+        <button id="crash">Crash coordinator</button>
+        <button id="recover">Recover from WAL</button>
+      </div>
+      <p id="replay" role="status" hidden></p>
+      <div id="error" role="alert"></div>
+    </section>
+    <div class="flow">01 &nbsp; Prepare ↓ &nbsp; Vote ↑ <span>→</span> 02 &nbsp; Commit or abort ↓</div>
+    <div id="shards"></div>
+    <template id="template">
+      <article>
+        <div class="heading"><h3></h3><output></output></div>
+        <select></select>
+        <small hidden></small>
+      </article>
+    </template>
+    <section>
+      <div class="heading"><h2>Write-ahead log</h2><small id="count"></small></div>
+      <p>Records survive reloads in this tab. Recovery aborts transactions without a logged decision.</p>
+      <ol id="log" aria-label="WAL timeline" tabindex="0"></ol>
+      <button id="clear" disabled>Clear completed log</button>
+    </section>
+  </main>
+</body>
+</html>
