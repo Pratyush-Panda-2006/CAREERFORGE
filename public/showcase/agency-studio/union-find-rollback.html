@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aetheria Studio — Rollback Disjoint Set Union (DSU)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="union-find-rollback.css" />
+</head>
+<body>
+  <div class="ambient-glow ambient-glow-left" aria-hidden="true"></div>
+  <div class="ambient-glow ambient-glow-right" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand-group">
+      <span class="brand-mark">AETHERIA ✦ STUDIO</span>
+      <span class="module-pill">DSU ENGINE · ROLLBACK</span>
+    </div>
+    <div class="spec-pills" aria-label="Algorithm guarantees">
+      <span class="spec-pill">Union-by-Rank</span>
+      <span class="spec-pill">No Path Compression</span>
+      <span class="spec-pill">O(log n) Find · O(1)/step Undo</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero-card" aria-labelledby="pageTitle">
+      <div class="hero-copy">
+        <p class="hero-kicker">// CORE ENGINE · ISSUE #7893</p>
+        <h1 id="pageTitle">Disjoint Set Union with Rollback Snapshots</h1>
+        <p class="hero-subtitle">
+          In-memory union-by-rank forest preserving parent pointers for deterministic
+          checkpoints, connected-component tracking, and exact O(log n) height-bounded rollback.
+        </p>
+      </div>
+      <div class="hero-metrics">
+        <div class="component-count-badge" id="componentCountBadge" aria-live="polite">10 Components</div>
+        <dl class="metrics-grid">
+          <div class="metric-tile">
+            <dt>Nodes</dt>
+            <dd id="metricNodes">10</dd>
+          </div>
+          <div class="metric-tile">
+            <dt>Max Height</dt>
+            <dd id="metricMaxHeight">0</dd>
+          </div>
+          <div class="metric-tile">
+            <dt>Undo Depth</dt>
+            <dd id="metricHistoryDepth">0</dd>
+          </div>
+          <div class="metric-tile">
+            <dt>Checkpoints</dt>
+            <dd id="metricCheckpoints">0</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="control-column" aria-label="DSU controls and checkpoint stack">
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Union &amp; Find Controls</h2>
+            <div class="panel-header-actions">
+              <label class="inline-label" for="nodeCountSelect">Nodes</label>
+              <select id="nodeCountSelect" class="select-compact">
+                <option value="6">6</option>
+                <option value="8">8</option>
+                <option value="10" selected>10</option>
+                <option value="12">12</option>
+                <option value="14">14</option>
+                <option value="16">16</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="node-pair-grid">
+            <div class="field">
+              <label for="nodeUSelect">Node u</label>
+              <select id="nodeUSelect" class="control-input"></select>
+            </div>
+            <div class="field">
+              <label for="nodeVSelect">Node v</label>
+              <select id="nodeVSelect" class="control-input"></select>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="btnUnion" class="btn btn-primary">Union (u, v)</button>
+            <button type="button" id="btnFind" class="btn btn-secondary">Find (u)</button>
+            <button type="button" id="btnConnected" class="btn btn-secondary">Connected?</button>
+          </div>
+
+          <div class="utility-row">
+            <button type="button" id="btnLoadDemo" class="btn btn-ghost">Load Demo Forest</button>
+            <button type="button" id="btnReset" class="btn btn-ghost">Reset Singletons</button>
+          </div>
+
+          <p id="statusBanner" class="status-banner" role="status" aria-live="polite" data-tone="info">
+            Initializing forest engine...
+          </p>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Checkpoint &amp; Rollback Stack</h2>
+            <span class="panel-tag">LIFO Snapshots</span>
+          </div>
+
+          <div class="snapshot-form">
+            <label class="sr-only" for="checkpointLabelInput">Checkpoint label</label>
+            <input
+              id="checkpointLabelInput"
+              type="text"
+              class="control-input"
+              maxlength="48"
+              placeholder="Label (e.g. Before cluster merge)"
+              autocomplete="off"
+            />
+            <button type="button" id="btnSnapshot" class="btn btn-amber">Snapshot</button>
+          </div>
+
+          <div class="action-row action-row-half">
+            <button type="button" id="btnUndo" class="btn btn-secondary">Step Back (1)</button>
+            <button type="button" id="btnRollbackLatest" class="btn btn-danger-outline">Rollback Latest</button>
+          </div>
+
+          <div id="checkpointStack" class="checkpoint-stack" aria-label="Saved checkpoints"></div>
+
+          <details class="history-drawer" open>
+            <summary>Undo Mutation Log (Top = Next Reverted)</summary>
+            <ul id="historyList" class="history-list" aria-label="Undo stack entries"></ul>
+          </details>
+        </article>
+      </section>
+
+      <section class="visual-column" aria-label="Forest visualization and internal arrays">
+        <article class="panel forest-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Forest Tree Visualizer</h2>
+              <p class="panel-subtitle">Click any node to trace its parent-pointer path to the root leader (alternates filling u and v).</p>
+            </div>
+            <div class="forest-legend" aria-label="Visualizer legend">
+              <span class="legend-item"><span class="legend-dot is-root"></span>Root Leader</span>
+              <span class="legend-item"><span class="legend-dot is-member"></span>Child Node</span>
+              <span class="legend-item"><span class="legend-line is-default"></span>parent →</span>
+              <span class="legend-item"><span class="legend-line is-trace"></span>find() trace</span>
+              <span class="legend-item"><span class="legend-line is-merged"></span>last union</span>
+            </div>
+          </div>
+
+          <div class="forest-scroll">
+            <svg
+              id="forestSvg"
+              class="forest-svg"
+              role="img"
+              aria-label="Disjoint set union forest tree visualizer showing root leader nodes and directed parent-pointer links"
+            ></svg>
+          </div>
+
+          <div class="components-strip">
+            <span class="strip-label">Active Sets</span>
+            <div id="componentChips" class="component-chips" aria-label="Connected component groups"></div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Backing Typed Arrays</h2>
+            <span class="panel-tag">parent[i] === i marks a root leader</span>
+          </div>
+          <div class="table-scroll">
+            <table class="arrays-table">
+              <tbody id="arrayTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="union-find-rollback.js"></script>
+</body>
+</html>
