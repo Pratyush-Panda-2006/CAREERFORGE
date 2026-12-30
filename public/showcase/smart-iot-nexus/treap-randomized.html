@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart IoT Nexus — Randomized Treap Balanced Index</title>
+  <link rel="stylesheet" href="./treap-randomized.css" />
+</head>
+<body>
+  <header class="glass-nav">
+    <div class="nav-left">
+      <a class="back-link" href="./index.html">&larr; Back to Smart IoT Nexus</a>
+      <span class="brand">NEXUS-IOT // RANDOMIZED TREAP</span>
+    </div>
+    <span class="nav-badge">BST + HEAP ENGINE</span>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">LEVEL 3 · BALANCED ORDER-STATISTIC INDEX</p>
+      <h1>Randomized Treap (Split &amp; Merge)</h1>
+      <p class="subtitle">
+        In-memory Cartesian tree combining strict BST ordering by sensor key with randomized heap priority balancing for expected <code>O(log n)</code> insert, erase, split, merge, and k-th order queries.
+      </p>
+    </section>
+
+    <section class="stats-grid" aria-label="Treap metrics">
+      <article class="stat-card">
+        <span class="stat-label">Indexed Nodes</span>
+        <span class="stat-val" id="stat-nodes">0</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Tree Height</span>
+        <span class="stat-val" id="stat-height">0</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Root (Key / Prio)</span>
+        <span class="stat-val mono" id="stat-root">—</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Heap Mode</span>
+        <span class="stat-val accent" id="stat-heap">MAX-HEAP</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Invariants</span>
+        <span class="stat-val tone-ok" id="stat-valid">VALID</span>
+      </article>
+    </section>
+
+    <section class="controls-grid" aria-label="Treap controls">
+      <div class="panel control-card">
+        <h2>Insert / Delete Node</h2>
+        <div class="field-row">
+          <label class="field">
+            <span>Key</span>
+            <input id="key-in" type="number" step="any" value="480" placeholder="e.g. 480" />
+          </label>
+          <label class="field">
+            <span>Priority <small>(optional)</small></span>
+            <input id="prio-in" type="number" step="any" placeholder="random" />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btn-insert" class="btn btn-primary">Insert / Update</button>
+          <button type="button" id="btn-erase" class="btn btn-danger">Erase Key</button>
+        </div>
+      </div>
+
+      <div class="panel control-card">
+        <h2>k-th Order Statistic</h2>
+        <div class="field-row">
+          <label class="field">
+            <span>Rank (1-indexed k)</span>
+            <input id="kth-in" type="number" min="1" step="1" value="3" placeholder="1..n" />
+          </label>
+          <div class="readout-box">
+            <span class="stat-label">Query Result</span>
+            <span id="kth-out" class="kth-badge">k-th: —</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btn-kth" class="btn btn-secondary">Lookup k-th</button>
+        </div>
+      </div>
+
+      <div class="panel control-card">
+        <h2>Split &amp; Merge Boundary</h2>
+        <div class="field-row">
+          <label class="field">
+            <span>Split Threshold (T)</span>
+            <input id="split-in" type="number" step="any" value="400" placeholder="e.g. 400" />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btn-split" class="btn btn-cyan">Split at T</button>
+          <button type="button" id="btn-merge" class="btn btn-emerald" disabled>Merge Back</button>
+        </div>
+        <p class="hint" id="boundary-summary">Preview boundary updates live as you edit T.</p>
+      </div>
+    </section>
+
+    <section class="panel toolbar">
+      <div class="heap-toggle" role="group" aria-label="Heap priority ordering">
+        <button type="button" id="heap-max-btn" class="toggle-btn is-selected" aria-pressed="true">Max-Heap</button>
+        <button type="button" id="heap-min-btn" class="toggle-btn" aria-pressed="false">Min-Heap</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="btn-seed" class="btn btn-ghost">Seed IoT Keys</button>
+        <button type="button" id="btn-shuffle" class="btn btn-ghost">Re-randomize Priorities</button>
+        <button type="button" id="btn-clear" class="btn btn-ghost">Clear</button>
+      </div>
+    </section>
+
+    <p id="status-bar" class="status-bar" role="status" aria-live="polite">Initializing treap index…</p>
+
+    <section class="panel visualizer-panel" aria-label="Balanced treap tree visualization">
+      <div class="viz-header">
+        <h2>Priority-Heap Tree Visualizer</h2>
+        <div class="legend">
+          <span class="legend-item"><i class="dot dot-key"></i>BST Key</span>
+          <span class="legend-item"><i class="dot dot-prio"></i>Heap Priority</span>
+          <span class="legend-item"><i class="dot dot-size"></i>Subtree Size</span>
+          <span class="legend-item"><i class="dot dot-left"></i>Left (&le; T)</span>
+          <span class="legend-item"><i class="dot dot-right"></i>Right (&gt; T)</span>
+          <span class="legend-item"><i class="dot dot-kth"></i>k-th Match</span>
+        </div>
+      </div>
+
+      <div id="tree-stage" class="tree-stage"></div>
+
+      <div class="ribbon-block">
+        <span class="ribbon-title">Sorted In-Order Sequence (with 1-indexed rank &amp; split cutline):</span>
+        <div id="inorder-ribbon" class="inorder-ribbon"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Operation Log</h2>
+      <ul id="op-log" class="op-log"></ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    CAREERFORGE Open-Source Isolated Showcase &copy; 2026 &middot; Smart IoT Nexus
+  </footer>
+
+  <script type="module" src="./treap-randomized.js"></script>
+</body>
+</html>
