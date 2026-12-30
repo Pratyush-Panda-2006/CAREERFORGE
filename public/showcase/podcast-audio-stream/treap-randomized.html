@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Podcast Audio Stream — Randomized Treap Balanced Index</title>
+  <link rel="stylesheet" href="./treap-randomized.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <a class="back-link" href="./index.html">&larr; Back to Podcast Audio Stream</a>
+
+    <header class="app-header">
+      <div class="header-copy">
+        <span class="eyebrow">WAVEFORM &middot; EPISODE TIMELINE INDEX</span>
+        <h1>Randomized Treap (BST + Heap) Index</h1>
+        <p class="header-subtitle">
+          Balance podcast cue-point timestamps with randomized heap priorities for expected O(log n)
+          split, merge, insert, erase, and k-th order statistic lookups.
+        </p>
+      </div>
+      <div class="header-badges">
+        <span class="module-badge">Level 3 &middot; Core Engine</span>
+        <span id="invariant-pill" class="invariant-pill" data-state="valid">BST + Max-Heap Valid</span>
+      </div>
+    </header>
+
+    <section class="metrics-grid" aria-label="Treap metrics">
+      <article class="metric-card">
+        <span class="metric-label">Indexed Markers (n)</span>
+        <strong id="metric-size" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Current Height (h)</span>
+        <strong id="metric-height" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">~2 ln(n+1) Target</span>
+        <strong id="metric-expected" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Partition State</span>
+        <strong id="metric-partition" class="metric-value">Unified</strong>
+      </article>
+    </section>
+
+    <section class="controls-grid" aria-label="Treap operations">
+      <article class="panel control-card">
+        <h2>Insert / Update Cue Marker</h2>
+        <div class="field-row">
+          <label class="field">
+            <span>Key (sec)</span>
+            <input id="insert-key" type="number" step="any" value="815" placeholder="e.g. 815" />
+          </label>
+          <label class="field">
+            <span>Priority</span>
+            <input id="insert-priority" type="number" step="any" placeholder="random" />
+          </label>
+          <label class="field">
+            <span>Cue Label</span>
+            <input id="insert-label" type="text" maxlength="18" placeholder="Deep Dive" />
+          </label>
+        </div>
+        <div class="button-row">
+          <button id="btn-insert" type="button">Insert Node</button>
+          <button id="btn-roll-priority" type="button" class="secondary">Roll Priority</button>
+        </div>
+      </article>
+
+      <article class="panel control-card">
+        <h2>Delete &amp; k-th Order Lookup</h2>
+        <div class="field-row">
+          <label class="field">
+            <span>Erase Key (sec)</span>
+            <input id="erase-key" type="number" step="any" value="420" placeholder="key in sec" />
+          </label>
+          <button id="btn-erase" type="button" class="danger align-end">Erase</button>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>Rank k (1..n)</span>
+            <input id="kth-input" type="number" min="1" step="1" value="4" />
+          </label>
+          <button id="btn-kth" type="button" class="align-end">Find k-th</button>
+        </div>
+        <p id="kth-result" class="inline-readout">Select rank k (1..n) to query order statistic</p>
+      </article>
+
+      <article class="panel control-card">
+        <h2>Split Boundary &amp; Merge</h2>
+        <div class="field-row">
+          <label class="field">
+            <span>Split Threshold T (sec)</span>
+            <input id="split-threshold" type="number" step="any" value="680" placeholder="threshold" />
+          </label>
+          <button id="btn-preview-split" type="button" class="secondary align-end">Highlight</button>
+        </div>
+        <div class="button-row">
+          <button id="btn-split" type="button">Split Tree</button>
+          <button id="btn-merge" type="button" class="secondary" disabled>Merge Back</button>
+          <button id="btn-clear-split" type="button" class="ghost">Reset View</button>
+        </div>
+      </article>
+
+      <article class="panel control-card">
+        <h2>Heap Mode &amp; Presets</h2>
+        <div class="field-row">
+          <label class="field">
+            <span>Priority Heap Ordering</span>
+            <select id="heap-mode-select">
+              <option value="max" selected>Max-Heap (parent &ge; child)</option>
+              <option value="min">Min-Heap (parent &le; child)</option>
+            </select>
+          </label>
+        </div>
+        <div class="button-row">
+          <button id="btn-seed" type="button" class="secondary">Seed Ep #142</button>
+          <button id="btn-random-batch" type="button" class="secondary">+5 Random</button>
+          <button id="btn-clear" type="button" class="danger">Clear</button>
+        </div>
+      </article>
+    </section>
+
+    <p id="status-banner" class="status-banner" role="status" aria-live="polite" data-tone="info"></p>
+
+    <section class="panel visualizer-panel" aria-label="Priority-heap treap visualizer">
+      <div class="legend-row">
+        <span class="legend-item"><span class="swatch swatch-key"></span>BST Key</span>
+        <span class="legend-item"><span class="swatch swatch-prio"></span>Heap Priority</span>
+        <span class="legend-item"><span class="swatch swatch-size"></span>Subtree Size</span>
+        <span class="legend-item"><span class="swatch swatch-left"></span>Left Split (&le; T)</span>
+        <span class="legend-item"><span class="swatch swatch-right"></span>Right Split (&gt; T)</span>
+        <span class="legend-item"><span class="swatch swatch-cut"></span>Split Boundary / Cut Edge</span>
+        <span class="legend-item"><span class="swatch swatch-kth"></span>k-th / Active Match</span>
+      </div>
+      <div id="viz-wrapper" class="viz-wrapper"></div>
+    </section>
+
+    <section class="bottom-grid">
+      <article class="panel">
+        <h2>In-Order Sorted Sequence</h2>
+        <p class="panel-hint">Ascending BST timestamp sequence with priority and subtree size pills; vertical bar marks threshold T.</p>
+        <div id="inorder-strip" class="inorder-strip"></div>
+      </article>
+
+      <article class="panel">
+        <h2>Recent Operations</h2>
+        <ul id="op-log" class="op-log"></ul>
+      </article>
+    </section>
+  </main>
+
+  <script type="module" src="./treap-randomized.js"></script>
+</body>
+</html>
