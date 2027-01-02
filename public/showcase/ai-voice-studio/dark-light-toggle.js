@@ -1,14 +1,26 @@
+function normalizeThemeMode(value) {
+  switch (value) {
+    case 'dark':
+      return 'dark';
+    case 'light':
+      return 'light';
+    default:
+      return 'system';
+  }
+}
+
 export class AiVoiceStudioThemeToggle {
   constructor(storageKey = 'cf-theme-mode') {
     this.storageKey = storageKey;
     this.mode = 'system';
     if (typeof localStorage !== 'undefined') {
-      this.mode = localStorage.getItem(this.storageKey) || 'system';
+      this.mode = normalizeThemeMode(localStorage.getItem(this.storageKey));
     }
   }
 
   resolveEffectiveTheme() {
-    if (this.mode === 'dark' || this.mode === 'light') return this.mode;
+    if (this.mode === 'dark') return 'dark';
+    if (this.mode === 'light') return 'light';
     if (typeof window !== 'undefined' && window.matchMedia) {
       return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
@@ -16,9 +28,16 @@ export class AiVoiceStudioThemeToggle {
   }
 
   setTheme(mode) {
-    this.mode = ['dark', 'light', 'system'].includes(mode) ? mode : 'system';
+    const normalized = normalizeThemeMode(mode);
+    this.mode = normalized;
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(this.storageKey, this.mode);
+      if (normalized === 'dark') {
+        localStorage.setItem(this.storageKey, 'dark');
+      } else if (normalized === 'light') {
+        localStorage.setItem(this.storageKey, 'light');
+      } else {
+        localStorage.setItem(this.storageKey, 'system');
+      }
     }
     const effective = this.resolveEffectiveTheme();
     if (typeof document !== 'undefined') {
